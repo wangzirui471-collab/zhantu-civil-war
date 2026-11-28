@@ -187,7 +187,8 @@
   function loadStore() {
     try {
       const store = JSON.parse(localStorage.getItem(storageKey) || '{}');
-      return { auto: typeof store.auto === 'string' ? store.auto : '', slots: Array.isArray(store.slots) ? store.slots : [] };
+      return { auto: typeof store.auto === 'string' ? store.auto : '', slots: Array.isArray(store.slots) ? store.slots : [],
+        ...(store.autoMeta && typeof store.autoMeta === 'object' ? { autoMeta: store.autoMeta } : {}) };
     } catch { return { auto: '', slots: [] }; }
   }
   const store = loadStore();
@@ -196,14 +197,16 @@
   try { preview3DRenderer = globalThis.CivilWarHuman3D?.createRenderer?.() || null; } catch { preview3DRenderer = null; }
 
   function writeStore(next) {
-    Object.assign(store, next);
+    // 存档是整份文档（自动档 + 手动槽），局部更新必须合并，否则会丢掉另一部分。
+    const payload = { ...store, ...next };
+    Object.assign(store, payload);
     if (storeBackend) {
-      void storeBackend.write(storageKey, next).then((saved) => {
+      void storeBackend.write(storageKey, payload).then((saved) => {
         if (!saved) notify('IndexedDB 不可用或空间不足，当前浏览器备用存储也可能受限；建议导出存档。');
       }).catch(() => notify('存档写入失败，请立即导出存档备份。'));
       return true;
     }
-    try { localStorage.setItem(storageKey, JSON.stringify(next)); return true; }
+    try { localStorage.setItem(storageKey, JSON.stringify(payload)); return true; }
     catch { return false; }
   }
 
@@ -213,7 +216,8 @@
       if (!Object.hasOwn(sides, item.player) || !Array.isArray(item.units) || !Array.isArray(item.log) || !item.owners
         || !item.policies || !item.economy?.ccp || !item.economy?.roc
         || !Object.values(item.owners).every((side) => Object.hasOwn(sides, side))
-        || !Object.hasOwn(item.owners, 'jinzhou') || !Object.hasOwn(item.owners, 'beiping')
+        || (citiesById.has('jinzhou') && !Object.hasOwn(item.owners, 'jinzhou'))
+        || (citiesById.has('beiping') && !Object.hasOwn(item.owners, 'beiping'))
         || item.units.some((unit) => !citiesById.has(unit.city) || !Object.hasOwn(sides, unit.side)
           || typeof unit.name !== 'string' || !Number.isFinite(unit.strength))) {
         throw new Error('存档缺少地图或部队数据。');
@@ -233,7 +237,45 @@
     return result;
   }
 
-  function saveAuto() { /* 当前版本不产生自动存档 */ }
+  let autoSaveTimer = 0;
+  let lastAutoWriteAt = 0;
+  let autoSavedAt = 0;
+  let autoBroken = false;
+
+  function ownedCityCount(side) {
+    let count = 0;
+    for (const city of Data.cities) if (state.owners?.[city.id] === side) count++;
+    return count;
+  }
+
+  function saveFacts() {
+    return {
+      at: Date.now(), date: state.date, side: state.player, era: currentTheaterMode,
+      scenarioId: state.scenarioId || '', cities: ownedCityCount(state.player),
+      units: state.units.filter((unit) => unit.side === state.player && !unit.parent && unit.strength > 0).length,
+      title: (scenarioNow()?.title || '').slice(0, 40),
+    };
+  }
+
+  function saveAuto(force = false, immediate = false) {
+    if (!state || !timeline) return false;
+    const now = Date.now();
+    // 强制写入用于关键操作，也要合并 0.6 秒内的连点；日常推进合并到 2.5 秒一次。
+    // 地图状态是整份序列化，频繁写会卡顿，宁可合并也不要每次点击都落盘。
+    const gap = force ? 600 : 2500;
+    if (!immediate && now - lastAutoWriteAt < gap) {
+      if (!autoSaveTimer) autoSaveTimer = setTimeout(() => { autoSaveTimer = 0; saveAuto(true); }, gap);
+      return true;
+    }
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = 0;
+    lastAutoWriteAt = now;
+    let raw;
+    try { raw = Timeline.serialize(state, timeline); } catch { return false; }
+    const autoMeta = saveFacts();
+    autoSavedAt = autoMeta.at;
+    return writeStore({ auto: raw, autoMeta });
+  }
 
   function notify(text) {
     $('toast').textContent = text;
@@ -1184,6 +1226,48 @@
     }
   }
 
+  function dataForEra(mode) {
+    const UT = globalThis.UnifiedTheaters;
+    if (mode === 'korea' && UT) return UT.buildKoreanWarCivilData(globalThis.KoreanWarData, globalThis.CivilWarWorld) || BaseCivilData;
+    if (mode === 'ww2' && UT) return UT.buildWW2CivilData(globalThis.WW2Data, globalThis.CivilWarWorld) || BaseCivilData;
+    if (mode === 'grand' && UT) return UT.buildGrandWorldData(globalThis.WW2Data, globalThis.KoreanWarData, globalThis.CivilWarWorld) || BaseCivilData;
+    return BaseCivilData;
+  }
+
+  function applyEraData(mode) {
+    if (!mode || mode === currentTheaterMode) return;
+    const nextData = dataForEra(mode);
+    if (!nextData) return;
+    currentTheaterMode = mode;
+    rebuildAppIndexes(nextData);
+    map.setData(nextData);
+  }
+
+  function eraFits(value, data) {
+    const keys = Object.keys(value?.owners || {});
+    if (!keys.length) return false;
+    const ids = new Set((data?.cities || []).map((city) => city.id));
+    return keys.every((id) => ids.has(id));
+  }
+
+  function ensureEra(value, era) {
+    if (era) { applyEraData(era); return true; }
+    if (eraFits(value, Data)) return true;
+    for (const mode of ['korea', 'ww2', 'grand', 'civil']) {
+      const candidate = dataForEra(mode);
+      if (candidate && eraFits(value, candidate)) { applyEraData(mode); return true; }
+    }
+    return false;
+  }
+
+  function loadSave(raw, era) {
+    const parsed = Timeline.parse(raw);
+    ensureEra(parsed.state, era);
+    const restored = validateSave(raw);
+    setActive(restored.state, restored.timeline);
+    return restored;
+  }
+
   function launchUnifiedTheater(mode, scenarioId, playerSide = 'ccp', opts = {}) {
     const UT = globalThis.UnifiedTheaters;
     let nextData = BaseCivilData;
@@ -1242,7 +1326,15 @@
       const sideA = ds?.sideMeta?.ccp?.name || '中国共产党';
       const sideB = ds?.sideMeta?.roc?.name || '中国国民党';
       const list = (ds?.scenarios || []).slice(0, 16);
-      return '<div class="hoi-start-tabs" style="margin-bottom:8px;">'
+      const autoMeta = store.autoMeta;
+      const resumeBlock = store.auto && !autoBroken
+        ? '<div class="hoi-cipher-box" style="margin-bottom:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-color:#9a7a3f;">'
+          + '<strong style="color:#ffd980;">⏵ 上次战局还在本机：'
+          + escape([autoMeta?.date, short[autoMeta?.side] || '', autoMeta?.cities ? autoMeta.cities + ' 城' : '',
+            fmtAt(autoMeta?.at)].filter(Boolean).join(' · ') || '旧版存档') + '</strong>'
+          + '<button type="button" id="uni-resume" class="gold" style="margin-left:auto;">继续上次战局</button></div>'
+        : '';
+      return resumeBlock + '<div class="hoi-start-tabs" style="margin-bottom:8px;">'
         + '<button type="button" data-uni-era="ww2" aria-pressed="' + (era === 'ww2') + '">🌐 第二次世界大战 (1939–1945)</button>'
         + '<button type="button" data-uni-era="civil" aria-pressed="' + (era === 'civil') + '">🇨🇳 国共内战 / 解放战争 (1945–1950)</button>'
         + '<button type="button" data-uni-era="korea" aria-pressed="' + (era === 'korea') + '">🇰🇵 抗美援朝 · 朝鲜战争 (1950–1953)</button>'
@@ -1280,6 +1372,14 @@
       wrap.querySelectorAll('[data-uni-prep]').forEach((b) => b.onclick = () => { pickedPrep = Number(b.dataset.uniPrep); wrap.innerHTML = renderEraHtml(); bind(); });
       wrap.querySelector('#uni-endless-chk')?.addEventListener('change', (ev) => { sandboxEndless = Boolean(ev.target.checked); });
       wrap.querySelector('#lobby-tutorial-btn')?.addEventListener('click', () => startTutorial(true));
+      wrap.querySelector('#uni-resume')?.addEventListener('click', () => {
+        try {
+          if (!state) throw new Error('没有可继续的战局。');
+          dialog.close();
+          setActive(state, timeline, false);
+          notify('已回到上次战局 · ' + state.date);
+        } catch (error) { notify(error.message); }
+      });
       wrap.querySelectorAll('[data-uni-launch]').forEach((b) => b.onclick = () => launchUnifiedTheater(era, b.dataset.uniLaunch, pickedSide, { prepDays: pickedPrep, sandboxEndless }));
     };
     bind();
@@ -1338,6 +1438,7 @@
     if (result?.ok === false) { notify(result.error); return false; }
     undoStack.push(before);
     if (undoStack.length > undoLimit) undoStack.shift();
+    saveAuto();
     return true;
   }
 
@@ -3368,7 +3469,38 @@
     showStep1();
   }
 
-  function saveSlot() { notify('当前版本不保存进度'); return false; }
+  const slotLimit = 12;
+
+  function slotTitle(meta) {
+    return meta.date + ' · ' + (short[meta.side] || '战局') + ' · ' + meta.cities + '城';
+  }
+
+  function saveSlot(name) {
+    if (!state || !timeline) return null;
+    let raw;
+    try { raw = Timeline.serialize(state, timeline); } catch { return null; }
+    const meta = saveFacts();
+    const slot = {
+      id: 's' + meta.at.toString(36) + Math.random().toString(36).slice(2, 5),
+      name: (name || '').trim().slice(0, 40) || slotTitle(meta),
+      raw, at: meta.at, meta,
+    };
+    const slots = [slot, ...(store.slots || [])].slice(0, slotLimit);
+    return writeStore({ slots }) ? slot : null;
+  }
+
+  function fmtAt(at) {
+    if (!Number.isFinite(at) || !at) return '';
+    const date = new Date(at);
+    const pad = (value) => String(value).padStart(2, '0');
+    return (date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+  }
+
+  function slotLine(slot) {
+    const meta = slot.meta || {};
+    return [meta.date, short[meta.side] || '', meta.cities ? meta.cities + ' 城' : '', meta.units ? meta.units + ' 个军' : '',
+      fmtAt(slot.at || meta.at)].filter(Boolean).join(' · ');
+  }
 
   function downloadSave() {
     const url = URL.createObjectURL(new Blob([Timeline.serialize(state, timeline)], { type: 'application/json' }));
@@ -3380,24 +3512,75 @@
   }
 
   function saves() {
-    const body = showDialog('存档与时间线', '<p>浏览器自动保存当前战局。可手动保留多个进度，也可导出为文件。</p>'
-      + '<div class="dialog-actions"><button type="button" id="slot-save" class="gold">保存当前进度</button>'
-      + '<button type="button" id="export-save">导出文件</button><button type="button" id="import-save">导入文件</button></div>'
-      + '<div class="stack" style="margin-top:11px">' + store.slots.map((slot, i) =>
-        '<button type="button" data-load-slot="' + i + '">' + escape(slot.name) + '</button>').join('') + '</div>'
+    const autoMeta = store.autoMeta || null;
+    const autoBlock = store.auto
+      ? '<div class="card" style="display:grid;gap:5px;"><header style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">'
+        + '<strong style="color:#ffe49c;">⏱ 自动存档</strong><span class="subtext">' + escape(fmtAt(autoMeta?.at)) + '</span></header>'
+        + '<span class="subtext">' + escape(autoMeta
+          ? [autoMeta.date, short[autoMeta.side] || '', autoMeta.cities + ' 城', autoMeta.units + ' 个军', autoMeta.title].filter(Boolean).join(' · ')
+          : '旧版存档（无详情）') + '</span>'
+        + '<div class="dialog-actions"><button type="button" id="load-auto" class="gold">继续这局</button>'
+        + '<button type="button" id="del-auto">删除自动档</button></div></div>'
+      : '<div class="card"><span class="subtext">还没有自动存档。开始推演后，每到月初或下达命令都会自动写入本机。</span></div>';
+    const slotRows = (store.slots || []).map((slot, index) =>
+      '<div class="card" style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 9px;">'
+      + '<div style="min-width:0;"><strong style="display:block;font-size:12.5px;color:#ffe9bd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+      + escape(slot.name) + '</strong><span class="subtext">' + escape(slotLine(slot)) + '</span></div>'
+      + '<div style="display:flex;gap:5px;flex-shrink:0;"><button type="button" data-load-slot="' + index + '">载入</button>'
+      + '<button type="button" data-del-slot="' + index + '">删除</button></div></div>').join('');
+    const body = showDialog('存档库 · 本地数据库',
+      '<p class="subtext" style="margin:0 0 8px;">进度保存在这台电脑的浏览器数据库（IndexedDB，localStorage 兜底）。刷新、关页面、重启浏览器都不会丢；清站点数据或换浏览器才会没，重要节点请顺手导出文件。</p>'
+      + autoBlock
+      + '<form id="save-now-form" class="card" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">'
+      + '<label class="field" style="flex:1;min-width:180px;">存档名<input name="name" maxlength="40" placeholder="留空按日期命名"></label>'
+      + '<button type="submit" class="gold">保存当前进度</button></form>'
+      + '<div class="stack" style="margin-top:9px">' + (slotRows || '<p class="subtext" style="margin:0;">还没有手动存档。</p>') + '</div>'
+      + '<div class="dialog-actions" style="margin-top:9px"><button type="button" id="export-save">导出文件</button>'
+      + '<button type="button" id="import-save">导入文件</button></div>'
       + '<form class="card" id="branch-form"><h3>从过去另开时间线</h3><div class="form-grid"><label>回到日期'
       + '<input name="date" required type="date" min="' + timeline.origin.date + '" max="' + state.date
       + '" value="' + timeline.origin.date + '"></label></div><button type="submit">创建存档分支</button></form>');
-    $('slot-save').onclick = () => { const saved = saveSlot(); saves(); notify(saved ? '进度已保存。' : '浏览器存档空间不可用，可导出文件。'); };
+    if (store.auto) {
+      $('load-auto').onclick = () => {
+        try { loadSave(store.auto, store.autoMeta?.era); dialog.close(); notify('已回到自动存档。'); }
+        catch (error) { notify(error.message); }
+      };
+      $('del-auto').onclick = () => {
+        if (!confirm('删除自动存档？不影响手动存档。')) return;
+        writeStore({ auto: '', autoMeta: null });
+        autoSavedAt = 0;
+        saves();
+        notify('自动存档已删除。');
+      };
+    }
+    $('save-now-form').onsubmit = (event) => {
+      event.preventDefault();
+      const name = new FormData(event.currentTarget).get('name');
+      const slot = saveSlot(name);
+      if (!slot) { notify('存档写入失败，请先导出文件备份。'); return; }
+      saves();
+      notify('已保存：' + slot.name);
+    };
     $('export-save').onclick = downloadSave;
     $('import-save').onclick = () => $('import-file').click();
     body.querySelectorAll('[data-load-slot]').forEach((item) => {
       item.onclick = () => {
         try {
-          const restored = validateSave(store.slots[Number(item.dataset.loadSlot)].raw);
-          setActive(restored.state, restored.timeline);
-          notify('进度已载入。');
+          const slot = store.slots[Number(item.dataset.loadSlot)];
+          loadSave(slot.raw, slot.meta?.era);
+          dialog.close();
+          notify('已载入：' + slot.name);
         } catch (error) { notify(error.message); }
+      };
+    });
+    body.querySelectorAll('[data-del-slot]').forEach((item) => {
+      item.onclick = () => {
+        const index = Number(item.dataset.delSlot);
+        const slot = store.slots[index];
+        if (!slot || !confirm('删除存档「' + slot.name + '」？')) return;
+        writeStore({ slots: store.slots.filter((_, i) => i !== index) });
+        saves();
+        notify('已删除存档。');
       };
     });
     $('branch-form').onsubmit = (event) => {
@@ -3405,9 +3588,9 @@
       try {
         const date = new FormData(event.currentTarget).get('date');
         const branch = Timeline.branch(timeline, Engine, Data, date, state.date);
-        const saved = saveSlot();
+        const slot = saveSlot('分支前 · ' + slotTitle(saveFacts()));
         setActive(branch.state, branch.timeline);
-        notify(saved ? '已建立存档分支。原进度可从存档中载入。' : '已建立存档分支。浏览器存档空间不可用。');
+        notify(slot ? '已建立存档分支，原进度可在存档库载回。' : '已建立存档分支。');
       } catch (error) { notify(error.message); }
     };
   }
@@ -5591,7 +5774,7 @@
     }
   });
   document.addEventListener('keydown', (event) => {
-    if (!dialog.open && !event.target.closest('input,select,textarea')) {
+    if (!dialog.open && !event.target?.closest?.('input,select,textarea')) {
       const fMap = { F1: ['layer', 'situation'], F2: ['layer', 'terrain'], F3: ['overlay', 'supply'], F4: ['layer', 'faction'], F6: ['layer', 'clean'] };
       if (fMap[event.key]) {
         event.preventDefault();
@@ -5606,12 +5789,20 @@
       undo();
       return;
     }
-    if (event.code === 'Space' && !dialog.open && !event.target.closest('button,input,select,textarea')) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && !event.target?.closest?.('textarea')) {
+      event.preventDefault();
+      if (saveAuto(true, true)) notify('已保存到本机存档库。');
+      return;
+    }
+    if (event.code === 'Space' && !dialog.open && !event.target?.closest?.('button,input,select,textarea')) {
       event.preventDefault();
       setRun(!running);
     }
   });
-  window.addEventListener('pagehide', () => saveAuto(true));
+  window.addEventListener('pagehide', () => saveAuto(true, true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveAuto(true, true);
+  });
   window.addEventListener('error', (event) => {
     if (event.error) notify('操作遇到问题，请检查当前操作。');
   });
@@ -5619,22 +5810,24 @@
   async function restoreSavedGame() {
     const saved = storeBackend ? await storeBackend.load(storageKey) : loadStore();
     Object.assign(store, saved);
-    let restored;
     if (store.auto) {
-      try { restored = validateSave(store.auto); }
-      catch { notify('旧存档无法读取，已载入默认剧本。'); }
+      try {
+        loadSave(store.auto, store.autoMeta?.era);
+        const meta = store.autoMeta;
+        notify('已恢复上次战局' + (meta ? ' · ' + meta.date + ' · ' + (short[meta.side] || '') + ' ' + meta.cities + ' 城' : '')
+          + '（存档时间 ' + fmtAt(meta?.at || autoSavedAt) + '）');
+        return true;
+      } catch { autoBroken = true; notify('上次的自动存档无法读取，已载入默认剧本；旧档仍保留在存档库。'); }
     }
-    const initial = restored?.state || Engine.createGame(Data, {
-      scenarioId: 'war1946', scope: 'national', side: 'ccp', historyMode: 'dynamic', goal: 'mainland',
-    });
-    setActive(initial, restored?.timeline || Timeline.create(initial, Engine), false);
-  }
-  restoreSavedGame().catch(() => {
     const initial = Engine.createGame(Data, {
       scenarioId: 'war1946', scope: 'national', side: 'ccp', historyMode: 'dynamic', goal: 'mainland',
     });
     setActive(initial, Timeline.create(initial, Engine), false);
-  }).then(() => openUnifiedCampaignLobby('ww2', { isStartup: true }));
+    return false;
+  }
+  restoreSavedGame().catch(() => false).then((restored) => {
+    if (!restored) openUnifiedCampaignLobby('ww2', { isStartup: true });
+  });
 })();
 
 

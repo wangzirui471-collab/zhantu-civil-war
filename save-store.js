@@ -5,10 +5,33 @@
   const databaseVersion = 1;
   const objectStoreName = 'saves';
 
+  const metaKeys = ['at', 'date', 'side', 'era', 'scenarioId', 'cities', 'units', 'title'];
+
+  function metaOf(value) {
+    if (!value || typeof value !== 'object') return undefined;
+    const meta = {};
+    for (const key of metaKeys) {
+      const item = value[key];
+      if (typeof item === 'string' || Number.isFinite(item)) meta[key] = item;
+    }
+    return Object.keys(meta).length ? meta : undefined;
+  }
+
+  function slotOf(slot) {
+    if (!slot || typeof slot.name !== 'string' || typeof slot.raw !== 'string') return null;
+    const normalized = { name: slot.name, raw: slot.raw };
+    if (typeof slot.id === 'string' && slot.id) normalized.id = slot.id;
+    if (Number.isFinite(slot.at)) normalized.at = Math.max(0, slot.at);
+    const meta = metaOf(slot.meta);
+    if (meta) normalized.meta = meta;
+    return normalized;
+  }
+
   function normalize(value) {
-    const slots = Array.isArray(value?.slots) ? value.slots.filter(slot =>
-      slot && typeof slot.name === 'string' && typeof slot.raw === 'string') : [];
+    const slots = Array.isArray(value?.slots) ? value.slots.map(slotOf).filter(Boolean) : [];
+    const autoMeta = metaOf(value?.autoMeta);
     return { auto: typeof value?.auto === 'string' ? value.auto : '', slots,
+      ...(autoMeta ? { autoMeta } : {}),
       updatedAt: Number.isFinite(value?.updatedAt) ? Math.max(0, value.updatedAt) : 0 };
   }
 

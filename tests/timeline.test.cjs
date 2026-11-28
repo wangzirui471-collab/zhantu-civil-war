@@ -37,3 +37,11 @@ test('save round-trip retains date, state, and the history origin', () => {
   assert.throws(() => Timeline.parse('{}'), /存档/);
   assert.throws(() => Timeline.branch(timeline, engine, null, '1947-01-01', state.date), /日期/);
 });
+
+test('存档不写入运行时的地形数据引用', () => {
+  const state = { date: '1948-10-01', player: 'ccp', progress: 0, terrainData: { cities: new Array(500).fill({ id: 'x' }) } };
+  const timeline = Timeline.create(state, engine);
+  const raw = Timeline.serialize(state, timeline);
+  assert.equal(raw.includes('terrainData'), false);
+  assert.deepEqual(Timeline.parse(raw).state, { date: '1948-10-01', player: 'ccp', progress: 0 });
+});

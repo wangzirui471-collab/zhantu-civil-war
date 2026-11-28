@@ -80,3 +80,13 @@ test('连续快速写入时同步更新 localStorage 且旧异步写入不会覆
   assert.equal(JSON.parse(storage.getItem('civil-war-map-v1')).auto, 'second');
   assert.equal(putOrder.at(-1), 'second');
 });
+
+test('自动档与手动档的元信息在写入读取后保留', async () => {
+  const backend = SaveStore.create({ storage: memoryStorage(), database: memoryDatabase() });
+  const meta = { at: 1700000000000, date: '1948-10-01', side: 'ccp', era: 'civil', cities: 120, units: 8, title: '全面内战爆发' };
+  await backend.write('civil-war-map-v1', { auto: 'raw', autoMeta: meta, slots: [{ id: 's1', name: '手动档', raw: 'r', at: meta.at, meta }] });
+  const loaded = await backend.load('civil-war-map-v1');
+  assert.deepEqual(loaded.autoMeta, meta);
+  assert.equal(loaded.slots[0].id, 's1');
+  assert.deepEqual(loaded.slots[0].meta, meta);
+});

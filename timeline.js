@@ -63,8 +63,11 @@
     return { state, timeline: { origin: engine.snapshot(timeline.origin), commands: structuredClone(commands) } };
   }
 
+  // terrainData 只是 prepare 时挂上的数据集引用，读档会重新生成；写进存档会让体积翻倍。
+  const skipDerived = (key, value) => (key === 'terrainData' ? undefined : value);
+
   function serialize(state, timeline) {
-    return JSON.stringify({ format: 'civil-war-map', version: 1, state, timeline });
+    return JSON.stringify({ format: 'civil-war-map', version: 1, state, timeline }, skipDerived);
   }
 
   function parse(raw) {

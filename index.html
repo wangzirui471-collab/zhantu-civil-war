@@ -8,7 +8,6 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23202924'/%3E%3Ctext x='32' y='45' font-size='40' text-anchor='middle' fill='%23e0c18a' font-family='serif'%3E战%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="command-room.css">
-<script>(()=>{ const emptyStorage = Object.freeze({ getItem:()=>null, setItem:()=>{}, removeItem:()=>{}, clear:()=>{}, key:()=>null, length:0 }); Object.defineProperty(window,'localStorage',{value:emptyStorage, configurable:false}); Object.defineProperty(window,'sessionStorage',{value:emptyStorage, configurable:false}); Object.defineProperty(window,'indexedDB',{value:undefined, configurable:false}); })();</script>
   <script defer src="data.js"></script>
   <script defer src="portraits.js"></script>
   <script defer src="engine.js"></script>
@@ -51,7 +50,7 @@
           <summary title="系统菜单：剧本、存档、新开局、战史与说明">⚙ 菜单 ▾</summary>
           <div class="sys-menu-panel">
             <button type="button" id="mobile-scenarios">战役剧本</button>
-            <button type="button" id="save-menu" disabled title="当前版本不保存进度">存档已关闭</button>
+            <button type="button" id="save-menu" title="本地存档库：自动存档、手动存档、导出与时间线">存档 / 时间线</button>
             <button type="button" id="new-game" class="gold">新开局</button>
             <button type="button" id="plans">作战计划</button>
             <button type="button" id="defense">国防建设</button>

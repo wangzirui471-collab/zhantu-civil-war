@@ -367,9 +367,13 @@ async function main() {
     assert.equal((await state()).policies.recruit, 'high');
     for (let day = 0; day < 6; day++) await click('#step');
     assert.equal(await value('#date'), '1948.10.20');
-    assert(await evaluate('document.querySelector("#save-menu").disabled'), '应关闭存档入口');
-    assert.equal(await evaluate(`(() => { localStorage.setItem('smoke', 'x'); return localStorage.getItem('smoke'); })()`), null);
-    assert.equal(await evaluate('typeof indexedDB'), 'undefined');
+    assert(!(await evaluate('document.querySelector("#save-menu").disabled')), '存档入口应可用');
+    assert.equal(await evaluate(`(() => { localStorage.setItem('smoke', 'x'); const value = localStorage.getItem('smoke'); localStorage.removeItem('smoke'); return value; })()`), 'x');
+    assert.notEqual(await evaluate('typeof indexedDB'), 'undefined');
+    await click('#save-menu');
+    assert((await value('#dialog-title')).includes('存档库'), '应打开本地存档库');
+    assert.equal(await evaluate('Boolean(document.querySelector("#save-now-form"))'), true);
+    await click('#dialog-close');
 
     await click('#groups');
     assert((await value('#dialog-body')).includes('桂系'));
@@ -735,7 +739,7 @@ async function main() {
       await fs.writeFile(process.env.CIVIL_WAR_SHIP_SCREENSHOT, Buffer.from(screenshot.data, 'base64'));
     }
     assert.deepEqual(errors, []);
-    console.log('浏览器通过：地图命令、多选作战计划、政治决议与撤销、国策科研生产编制空军指挥情报、铁路补给、工事、实时战斗姿态与地图动效、多日战役与战报、单屏界面、锦州引导、两方案预测与局势隔离、历史日期开局、自动暂停、关闭存档和照片。');
+    console.log('浏览器通过：地图命令、多选作战计划、政治决议与撤销、国策科研生产编制空军指挥情报、铁路补给、工事、实时战斗姿态与地图动效、多日战役与战报、单屏界面、锦州引导、两方案预测与局势隔离、历史日期开局、自动暂停、本地存档库和照片。');
   } finally {
     socket?.close();
     child.kill();
