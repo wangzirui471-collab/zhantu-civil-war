@@ -342,6 +342,7 @@ dialog { background: rgba(22, 26, 24, 0.92); border: 1px solid #8c7853; backdrop
 .comparison-settings select { min-width: 0; }
 .comparison-settings [hidden] { display: none; }
 .comparison-table { table-layout: fixed; }
+.comparison-note { margin: 0 0 6px; padding: 5px 8px; font-size: 11.5px; color: #ffe6b4; background: rgba(120, 96, 52, 0.28); border: 1px solid rgba(196, 166, 108, 0.45); border-radius: 4px; }
 .comparison-table th:first-child { width: 83px; }
 .comparison-table strong { display: block; color: #e4d1a7; }
 .comparison-table small { color: var(--dim); }
@@ -916,8 +917,9 @@ dialog.hoi-ww2-full .dialog-body {
   .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; height: auto; }
   .top-status { display: none; }
   .clock-block { width: auto; gap: 6px; }
-  .workbar { flex-wrap: wrap; padding: 4px 6px; gap: 4px; }
-  .workbar-tools { width: 100%; overflow-x: auto; padding-bottom: 2px; }
+  .workbar { flex-wrap: wrap; padding: 4px 6px; gap: 4px; overflow: visible; }
+  /* 手机竖屏直接换行铺开：横滚虽然省高度，但按钮被硬切一半，用户根本不知道右边还有东西。 */
+  .workbar-tools { width: 100%; flex: 1 1 100%; flex-wrap: wrap; overflow: visible; row-gap: 3px; padding-bottom: 0; }
   .workbar-region { width: 100%; justify-content: space-between; }
   .workspace, .workspace:not(.map-expanded) { display: flex; flex-direction: column; width: 100%; max-width: 100vw; }
   .map-workspace { order: 1; width: 100% !important; min-width: 100%; height: 58dvh; min-height: 360px; }
@@ -928,8 +930,11 @@ dialog.hoi-ww2-full .dialog-body {
   .alert-badges button { white-space: nowrap; font-size: 10.5px; padding: 3px 6px; }
   .map-top-controls { top: 6px; right: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 48%; gap: 3px; }
   .map-top-controls button { white-space: nowrap; font-size: 10px; padding: 3px 5px; }
-  .map-layers { bottom: 6px; right: 6px; left: 6px; max-width: calc(100% - 12px); flex-wrap: wrap; gap: 3px; }
-  .map-layers button { white-space: nowrap; font-size: 10px; padding: 2px 5px; }
+  .map-layers { bottom: 6px; right: 6px; left: 6px; max-width: calc(100% - 12px); display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
+  /* 手机竖屏放不下两排十几个图层键：每组改成单行横滚，整条只占两行高度，不再堆三四行压住地图。 */
+  .map-layer-modes, .map-layer-toggles { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 3px; scrollbar-width: none; }
+  .map-layer-modes::-webkit-scrollbar, .map-layer-toggles::-webkit-scrollbar { display: none; }
+  .map-layers button { flex: 0 0 auto; white-space: nowrap; font-size: 10px; padding: 2px 5px; }
   .hoi-battle-plans { display: none !important; }
   .command-deck { flex-direction: column; align-items: stretch; padding: 5px 6px; gap: 4px; }
   .deck-selection { max-width: 100%; }

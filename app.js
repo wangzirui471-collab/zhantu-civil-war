@@ -3343,7 +3343,12 @@
         }
         simulations.push(Engine.forecast(Data, board, months, planned));
       }
-      $('comparison-output').innerHTML = '<table class="dialog-table comparison-table"><thead><tr><th>日期</th><th>方案 A</th><th>方案 B</th>'
+      // 整补回执单独一行放在表头之上：折叠在“主要变化”里时玩家根本看不到命令到底执行没有。
+      const deferredNote = simulations.map((rows, index) => {
+        const note = rows.flatMap((row) => row.highlights || []).find((entry) => entry.phase === 'deferred');
+        return note ? '<p class="comparison-note">方案 ' + (index === 0 ? 'A' : 'B') + '：' + escape(note.text) + '</p>' : '';
+      }).join('');
+      $('comparison-output').innerHTML = deferredNote + '<table class="dialog-table comparison-table"><thead><tr><th>日期</th><th>方案 A</th><th>方案 B</th>'
         + '</tr></thead><tbody>' + simulations[0].map((row, index) => '<tr><td>' + row.date + '</td>'
           + cell(row) + cell(simulations[1][index]) + '</tr>').join('') + '</tbody></table>';
     };

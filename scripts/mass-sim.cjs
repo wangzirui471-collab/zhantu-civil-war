@@ -108,6 +108,15 @@ function playOne(index, seed, world) {
         + ' plans=' + (state.plans || []).length + '\n');
       Engine.step(data, state, 1);
       day++;
+      // 全自动托管：新征募、整编、事件生成的部队也要交给司令员，否则它们会长期停在“无命令”状态，
+      // 让托管方凭空少掉一大截战力，测出来的胜率也就失真。
+      if (day % 10 === 0) {
+        for (const unit of Engine.activeUnits(state)) {
+          if (!unit.parent && unit.side === side && !unit.delegated) {
+            try { Engine.setDelegated(state, unit.id, true); } catch { /* 编制内单位忽略 */ }
+          }
+        }
+      }
       if (day % 30 === 0) {
         const problems = problemOf(state, data);
         if (problems.length) { issues.push('第' + day + '天：' + problems[0]); }

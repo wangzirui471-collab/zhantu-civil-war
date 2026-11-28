@@ -1678,7 +1678,12 @@
     const civilianFactories = { ccp: buildingCount(data, state, 'ccp', 'civilianFactory'),
       roc: buildingCount(data, state, 'roc', 'civilianFactory') };
     const stationed = { ccp: 0, roc: 0 };
-    for (const city of data.cities) value[state.owners[city.id]] += Number(city.value) || 1;
+    const ownedCount = { ccp: 0, roc: 0 };
+    for (const city of data.cities) {
+      const owner = state.owners[city.id];
+      value[owner] += Number(city.value) || 1;
+      if (ownedCount[owner] !== undefined) ownedCount[owner] += 1;
+    }
     for (const unit of combat) {
       if (unit.strength <= 0 || unit.inactive) continue;
       stationed[unit.side] += unit.strength / 1000;
@@ -1687,6 +1692,16 @@
     const econScale = Math.pow(map.resourceScale, 0.52);
     for (const side of sides) {
       const economy = state.economy[side];
+      // 控制区越大，社会支撑的底线越高：连败几仗不该让仍握大半国土的一方迅速瓦解，
+      // 否则 AI 会在几十天内把几十座城一次性交割，看起来像“被速通”。
+      if (state.warSupport) {
+        const share = ownedCount[side] / Math.max(1, data.cities.length);
+        const floor = clampValue(12 + share * 40, 12, 64);
+        const current = num(state.warSupport[side], 60);
+        if (current > 0 && current < floor) {
+          state.warSupport[side] = Math.min(floor, current + Math.min(1.1, (floor - current) * 0.06));
+        }
+      }
       const production = value[side] * econScale;
       const industry = policyLevel(state, side, 'industry');
       const recruit = policyLevel(state, side, 'recruit');
@@ -2268,6 +2283,7 @@
     const garrisons = groupByCity(tree.combat);
     const pressure = frontPressure(map, state, tree);
     for (const army of tree.armies) {
+      // 按军队 id 错峰，每 7 天轮一次指令；错峰保证每天只有七分之一部队换命令，而不是全国同一天动作。
       if (army.strength <= 0 || army.inactive || (day + hash(army.id)) % 7 !== 0) continue;
       const otherTheater = state.scope === 'theater' && army.area !== state.area;
       const otherGroup = state.group && army.group !== state.group;
@@ -2299,25 +2315,46 @@
         const availableStrength = available.reduce((sum, member) => sum + member.strength, 0);
         const averageOrg = available.reduce((sum, member) => sum + unitOrg(member), 0) / available.length;
         // 同城合编协同：若同城有多支同方空闲 AI 小编制单位，合并计算战力并协同出击，避免编制细碎的一方（如国民党）单薄送兵。
-        const coLocatedIdle = outsideControl
-          ? (garrisons.get(city) ?? []).filter((u) => {
-            if (u.side !== army.side || u.strength <= 0 || u.inactive || u.food < 30 || u.garrison) return false;
-            const ot = u.order?.type;
-            return !ot || ot === 'hold' || (ot === 'defend' && u.order.target === city);
-          })
-          : [];
+        // 同城合编对双方一律生效：编制细碎的一方（如国民党）也要能集中战力，不能只有 AI 侧享受。
+        const coLocatedIdle = (garrisons.get(city) ?? []).filter((u) => {
+          if (u.side !== army.side || u.strength <= 0 || u.inactive || u.food < 30 || u.garrison) return false;
+          if (u.side === state.player && u.manualAssignment) return false;
+          const ot = u.order?.type;
+          return !ot || ot === 'hold' || (ot === 'defend' && u.order.target === city);
+        });
         const strikePool = coLocatedIdle.length > available.length ? coLocatedIdle.slice(0, Math.max(available.length, 4)) : available;
         const attackPower = power(strikePool, false, state);
         const adjacent = map.neighbors.get(city) ?? [];
         const progress = distance === undefined ? adjacent : adjacent.filter(neighbor => distances.get(neighbor) < distance);
-        const targets = progress.filter(neighbor => state.owners[neighbor] !== army.side);
+        // 计划目标仍然是首选方向；只有该方向确实打不动（受阻、守军太强）时，才轮到其他接敌方向，
+        // 否则一支被堵在强城下的军队会原地站到战役结束。
+        const progressTargets = progress.filter(neighbor => state.owners[neighbor] !== army.side);
+        const targets = progressTargets.length ? progressTargets : adjacent.filter(neighbor => state.owners[neighbor] !== army.side);
+        // 计划目标方向只有在"明显打不动"时才让位：兵力不到守军四分之三，或近一个半月强攻被击退过。
+        // 仅仅"这一仗没把握"不该分散兵力去打旁边的软柿子，否则自动战线就形同虚设。
+        const objectiveBlocked = progressTargets.length > 0 && progressTargets.every((neighbor) => {
+          const node = map.cities.get(neighbor);
+          const guard = garrisons.get(neighbor) ?? [];
+          const defense = power(guard, true, state) * (isTaiwan(node) ? 1.55 : 1)
+            * (1 + unitFortDefense({ city: neighbor }, state));
+          if (attackPower / Math.max(defense, 1) < 0.75) return true;
+          return (state.log ?? []).some((entry) => entry.type === 'battle-end' && entry.city === neighbor
+            && entry.side === army.side && entry.result === 'repelled'
+            && entry.date >= shiftDays(state.date, -45));
+        });
+        const flankTargets = objectiveBlocked
+          ? adjacent.filter(neighbor => state.owners[neighbor] !== army.side && !progressTargets.includes(neighbor))
+          : [];
         let target;
         let best = -Infinity;
-        // 空边境比例只对高价值城镇采样；极度过度扩张才暂停推进并回防。
+        // 空边境比例高说明防线过长：抬高出击门槛、优先巩固，但不彻底停摆，否则空城永远填不满会形成死锁。
+        // 全国地图有四五百座城，任何一方都不可能把每条边境都填满，指标只能轻微加权，不能变成停战开关。
         const overstretched = (pressure[army.side] ?? 0) > 0.75;
-        const cautionFront = 1 + (pressure[army.side] ?? 0) * 0.35;
-        if (averageOrg >= 55 && !overstretched) {
-          for (const neighbor of targets) {
+        const cautionFront = 1 + (pressure[army.side] ?? 0) * 0.12;
+        if (averageOrg >= 50) {
+          const candidates = [targets, flankTargets];
+          for (const pool of candidates) {
+          for (const neighbor of pool) {
             const node = map.cities.get(neighbor);
             const garrison = garrisons.get(neighbor) ?? [];
             const terrain = /mountain|plateau|岭|山|高原/.test(node?.terrain ?? '') ? 1.22 : 1;
@@ -2331,16 +2368,19 @@
             const caution = (state.log ?? []).some(entry => entry.type === 'battle-end' && entry.city === neighbor
               && entry.side === army.side && entry.result === 'repelled'
               && entry.date >= shiftDays(state.date, -12)) ? 1.18 : 1;
-            const required = (isTaiwan(node) ? 2.4 : 1.12) * caution * cautionFront / readiness;
+            const required = (isTaiwan(node) ? 2.4 : 1.12) * (overstretched ? 1.08 : 1) * caution * cautionFront / readiness;
             const ongoing = state.battles?.[neighbor];
             const stalling = ongoing && ongoing.side === army.side && ongoing.lastRatio < 0.95;
             const local = otherTheater && army.side === state.player && node?.region === army.area ? 0.35 : 0;
+            const toward = distance !== undefined && (distances.get(neighbor) ?? Infinity) < distance ? 0.3 : 0;
             const score = ratio + (Number(node?.value) || 1) * 0.055
-              + local + (hash(neighbor + state.date + army.id) % 20) / 100;
+              + local + toward + (hash(neighbor + state.date + army.id) % 20) / 100;
             if (!stalling && ratio >= required && score > best) {
               target = neighbor;
               best = score;
             }
+          }
+          if (target) break;
           }
         }
         if (target) {
@@ -2451,10 +2491,13 @@
     const name = map.cities.get(city)?.name ?? city;
     if (!force && state.warSupport && sides.includes(previousSide) && sides.includes(side)) {
       const weight = Number(map.cities.get(city)?.value) || 1;
-      state.warSupport[previousSide] = clampValue(num(state.warSupport[previousSide], 60) - weight * 0.35, 2, 100);
-      state.warSupport[side] = clampValue(num(state.warSupport[side], 60) + weight * 0.2, 2, 100);
+      // 失城惩罚按价值次线性压缩：原来一座大城直接 -5，几十天连丢十几座就把支持度打到个位数，
+      // 出现“地图上还握着七成国土，政权却全境交割”的荒唐场面。
+      const penalty = Math.min(5, Math.pow(weight, 0.7) * 0.42);
+      state.warSupport[previousSide] = clampValue(num(state.warSupport[previousSide], 60) - penalty, 2, 100);
+      state.warSupport[side] = clampValue(num(state.warSupport[side], 60) + penalty * 0.55, 2, 100);
       if (state.capitals?.[previousSide] === city) {
-        state.warSupport[previousSide] = clampValue(num(state.warSupport[previousSide], 60) - 10, 2, 100);
+        state.warSupport[previousSide] = clampValue(num(state.warSupport[previousSide], 60) - 8, 2, 100);
         addLog(state, sideNames[previousSide] + '首都' + name + '失守，战争支持度大幅下降。', 'capital',
           { city, side, previousSide });
       }
@@ -5276,13 +5319,24 @@
       // 全国地图上的一城失守不应令仍控制大片地区的一方立即投降。
       // 小型测试地图保留原规则；全国局需同时出现严重领土丧失（不足 15%）与支持度危机。
       const territorialCrisis = data.cities.length <= 40 || share < 0.15;
-      // 支持度跌破 10 视为政权失去一切合法性，不再受国土门闩保护，
-      // 否则"支持度崩了但地图上还画着大片地盘"的局面永远不会投降。
-      const collapse = support < 10
+      // 支持度跌破 10 曾无条件全境投降，导致开局连败几十天就把几十座城一次性交割。
+      // 现在必须同时丢掉三成国土才算政权瓦解；疆域犹存则退为停战，而不是一夜易手。
+      const legitimacyLost = support < 10 && (data.cities.length <= 40 || share < 0.3);
+      const collapse = legitimacyLost
         || (((capitalLost && support < 25) || support < 8)
             && territorialCrisis)
         || (data.cities.length > 40 && share < 0.1 && support < 25);
-      if (!collapse) continue;
+      if (!collapse) {
+        if (support < 4 && data.cities.length > 40 && share >= 0.3) {
+          state.ceasefire = true;
+          state.endReason = 'exhaustion';
+          addLog(state, sideNames[side] + '国力难以为继，主动寻求停战；' + sideNames[other]
+            + '亦无力续攻，双方沿接触线停火。', 'ceasefire',
+            { side, winner: null, support, share: Math.round(share * 100) / 100, remainingCities: owned });
+          return;
+        }
+        continue;
+      }
       state.winner = other;
       state.endReason = 'capitulation';
       addLog(state, sideNames[side] + '战争支持度崩溃' + (owned > 0 ? '，残余 ' + owned + ' 座城镇相继和平交接，停止抵抗。' : '，停止抵抗。'), 'capitulation',
@@ -5393,11 +5447,12 @@
       const date = shiftMonths(state.date, month);
       const before = { ...projection.owners };
       const sequence = projection.eventSequence ?? projection.log.at(-1)?.seq ?? 0;
+      let deferredNote = null;
       if (pending && due <= date) {
         step(data, projection, Math.round((Date.parse(due) - Date.parse(projection.date)) / dayMillis));
         if (!projection.winner) {
           const result = order(data, projection, deferred.unitId, deferred.type, deferred.target);
-          addLog(projection, result.ok ? '整补结束，已下达计划命令。' : '整补结束，计划命令未能执行。' + result.error,
+          deferredNote = addLog(projection, result.ok ? '整补结束，已下达计划命令。' : '整补结束，计划命令未能执行。' + result.error,
             'operation', { phase: 'deferred', action: deferred.type, city: deferred.target,
               side: projection.player, ...(result.ok ? {} : { error: result.error }) });
         }
@@ -5408,7 +5463,9 @@
       const changed = data.cities.filter(city => projection.owners[city.id] !== before[city.id]).length;
       const newLogs = projection.log.filter(entry => entry.seq > sequence);
       const highlights = newLogs.filter(entry => entry.previousSide || entry.type === 'victory').slice(-4);
-      highlights.push(...newLogs.filter(entry => entry.phase === 'deferred'));
+      // 直接保留本月的整补回执，不再依赖日志序号的区间筛选（读档/预演状态里序号可能不连续）。
+      if (deferredNote && !highlights.includes(deferredNote)) highlights.push(deferredNote);
+      highlights.push(...newLogs.filter(entry => entry.phase === 'deferred' && !highlights.includes(entry)));
       const summary = { date, ...stats(data, projection), changed, ccpFood: projection.economy.ccp.food,
         rocFood: projection.economy.roc.food, highlights };
       if (projection.winner) summary.winner = projection.winner;

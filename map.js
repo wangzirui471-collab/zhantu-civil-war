@@ -2401,33 +2401,47 @@
       });
     }
 
+    // 宏观视角把同一区域内同方军队并成一块「战区集群牌」：全国几十支部队逐支画牌必然叠成数字墙，
+    // 先给"这一带是谁的、有多少人"，要看番号就放大或点开集群。
     function nationalUnits(units) {
       const groups = new Map();
       for (const unit of units) {
-        if (unit.parent || !places.has(unit.city)) continue;
+        if (unit.parent || !places.has(unit.city) || unit.strength <= 0) continue;
         const key = unit.area + '|' + unit.side;
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(unit);
       }
-      for (const members of groups.values()) {
-        const unit = members[0];
+      const rows = [...groups.values()].map((members) => {
         const points = members.map((member) => places.get(member.city));
         const [x, y] = project(...['lon', 'lat'].map((key) => points.reduce((sum, p) => sum + p[key], 0) / points.length));
-        const horizontal = unit.side === 'ccp' ? -46 : 3;
-        const positions = [0, -21, 21, -42, 42, -63, 63].map((dy) => [x + horizontal, y + dy]);
+        const total = members.reduce((sum, member) => sum + (member.strength || 0), 0);
+        return { members, x, y, total };
+      }).sort((a, b) => b.total - a.total);
+      for (const { members, x, y, total } of rows) {
+        const unit = members[0];
+        const text = (regionNames[unit.area] || '战区') + ' ' + (unit.side === 'ccp' ? '共' : '国') + ' '
+          + (total >= 10000 ? (total / 10000).toFixed(1) + '万' : Math.round(total / 1000) + 'k');
+        // 手机窄屏用小一号字，标签按实际文字宽度收紧，避免“东北 共 4.9万”被压缩挤成一团。
+        brush.font = (width < 520 ? '700 9px ' : '700 10px ') + '"Microsoft YaHei UI", sans-serif';
+        const cardWidth = clamp(brush.measureText(text).width + (width < 520 ? 8 : 12), width < 520 ? 40 : 52, 84);
+        const horizontal = unit.side === 'ccp' ? -cardWidth - 8 : 8;
+        const positions = [0, -22, 22, -44, 44, -66, 66].map((dy) => [x + horizontal, y + dy]);
         const fit = positions.find(([left, top]) => inMap(left, top) && !hitCards.some((marker) =>
-          Math.abs(marker.left - left) < 52 && Math.abs(marker.top - top) < 19));
+          Math.abs(marker.left - left) < cardWidth + 2 && Math.abs(marker.top - top) < 20));
         if (!fit) continue;
         const [left, top] = fit;
-        brush.fillStyle = unit.side === 'ccp' ? '#694237f3' : '#39596bf3';
         brush.beginPath();
-        brush.roundRect(left, top, 52, 18, 3);
+        brush.roundRect(left, top, cardWidth, 19, 4);
+        brush.fillStyle = unit.side === 'ccp' ? '#694237f5' : '#39596bf5';
         brush.fill();
-        brush.font = '10px "Microsoft YaHei UI", sans-serif';
+        brush.lineWidth = 1;
+        brush.strokeStyle = '#c9b283cc';
+        brush.stroke();
+        brush.font = (width < 520 ? '700 9px ' : '700 10px ') + '"Microsoft YaHei UI", sans-serif';
         brush.textBaseline = 'middle';
         brush.fillStyle = '#fff2d5';
-        brush.fillText((regionNames[unit.area] || '战区') + ' ' + members.length, left + 4, top + 9);
-        hitCards.push({ unit, stack: members.map((member) => member.id), national: true, left, top, width: 52, height: 18 });
+        brush.fillText(text, left + 5, top + 10, cardWidth - 10);
+        hitCards.push({ unit, stack: members.map((member) => member.id), national: true, left, top, width: cardWidth, height: 19 });
       }
     }
 
@@ -2456,8 +2470,10 @@
       const localStrength = globalThis.CivilWarHuman3D.formationStrengthByCity(state.units);
       const chosen = new Set(selection.units ?? []);
       const national = zoomLevel() === 'national';
+      const macroView = camera.zoom < 26;
       const nightMode = Boolean(state.nightMode);
       const now = performance.now();
+      // 宏观先铺区域集群牌（这张图上的"谁占哪片、多少人"），具体部队牌等放大再逐支展开。
 
       const priority = (unit) => (unit.id === selection.unit ? 10_000 : 0) + (chosen.has(unit.id) ? 9_000 : 0)
         + (unit.id === selection.guideUnit ? 8_000 : 0)
@@ -2500,9 +2516,12 @@
         const [cx, cy] = project(anchorCity.lon, anchorCity.lat);
         if (!inMap(cx, cy)) continue;
 
-        const show3D = Boolean(options.models3d) && Boolean(humanRenderer);
+        // 手机竖屏地图只有三百多像素高，3D 小人缩成一团红黑点还挡住标签，窄屏只看兵牌与城市点。
+        const show3D = Boolean(options.models3d) && Boolean(humanRenderer) && width > 520;
 
         members.forEach((unit, idx) => {
+          // 宏观（全球/全国）视角：兵牌只留势力与兵力，避免番号叠成数字墙。
+          const macro = camera.zoom < 26;
           const totalInSide = members.length;
           const ringSlot = idx === 0 ? 0 : (idx % 2 === 1 ? Math.ceil(idx / 2) : -Math.ceil(idx / 2));
           let ux = cx, uy = cy;
@@ -2530,7 +2549,7 @@
 
           // 宏观/战区缩放下同城次级非选中单位直接聚合进首牌（不再额外堆叠 3D 兵墙与重叠标签），点开首牌即可查看全城纵队
           const focusedEarly = unit.id === selection.unit || unit.id === selection.guideUnit || chosen.has(unit.id);
-          if (idx > 0 && !focusedEarly && camera.zoom < 40) {
+          if (idx > 0 && !focusedEarly && (macro || camera.zoom < 56)) {
             const primaryCard = hitCards.find((rect) => !rect.figureHit && rect.primary && rect.unit?.city === unit.city && rect.unit?.side === unit.side);
             if (primaryCard) {
               if (!primaryCard.stack.includes(unit.id)) primaryCard.stack.push(unit.id);
@@ -2553,7 +2572,7 @@
           // 每支纵队有自己的兵模和可点击区域；小人数量按该驻地的实际基层兵力计算。
           const localCount = localStrength.get(unit.id + '|' + unit.city) ?? (parentIds.has(unit.id) ? 0 : unit.strength);
           const strength = Math.max(0, localCount - (shownChildren.get(unit.id + '|' + unit.city) || 0));
-          if (show3D && strength > 0) {
+          if (show3D && strength > 0 && (!macro || idx === 0)) {
             const battle = state.battles?.[unit.order?.target] || state.battles?.[unit.city];
             const action = globalThis.CivilWarHuman3D.orderAction(unit, Boolean(battle), nightMode);
             const gSet = globalThis.GameSettings || { modelScale: 1, maxModelsMacro: 4 };
@@ -2561,7 +2580,8 @@
             const rawCount = globalThis.CivilWarHuman3D.iconCount(strength);
             // 宏观与中景视角严格限制单队兵模上限，杜绝低地国家/华北堆出几十排兵模高墙；局部放大后自动展开完整人数阵型
             const macroCap = Math.max(1, gSet.maxModelsMacro || 4);
-            const count = camera.zoom < 40 ? Math.min(rawCount, macroCap) : rawCount;
+            // 宏观每城只留 2 个兵模做兵种标识；否则七八十支军队各铺一排小人，直接把地图糊住。
+            const count = macro ? Math.min(rawCount, 2) : camera.zoom < 40 ? Math.min(rawCount, macroCap) : rawCount;
             const columns = Math.min(count, 4);
             const soldierKind = unit.nationModel || 'human';
             const sprite = humanRenderer.frame(unit.side, !['idle', 'hold', 'sleep'].includes(action), now, soldierKind, action, unit.group || '');
@@ -2609,9 +2629,18 @@
             }
           }
 
+          // 宏观下逐支兵牌已被区域集群取代；只有玩家选中的部队仍单独挂牌，方便直接下令。
+          if (macro && unit.id !== selection.unit && unit.id !== selection.guideUnit) return;
           const stanceIcon = { ambush: '🥷', feint: '🎭', forced_march: '⚡', night_infiltrate: '🌙' }[unit.tacticalStance] || '';
-          const label = stanceIcon + shortUnitName(unit);
-          brush.font = (national ? '700 9.5px ' : '700 11px ') + '"Microsoft YaHei UI", sans-serif';
+          // 全国视角下几十支军队挤在华北，写全番号必然叠成数字墙。
+          // 宏观只留「势力 + 兵力」两个信息，放大到战区级再看番号与状态。
+          const sideTag = unit.side === 'ccp' ? '共' : '国';
+          const label = macro
+            ? stanceIcon + sideTag + ' ' + (localCount >= 10000
+              ? (localCount / 10000).toFixed(1) + '万'
+              : Math.max(1, Math.round(localCount / 1000)) + 'k')
+            : stanceIcon + shortUnitName(unit);
+          brush.font = (macro ? '700 9.5px ' : national ? '700 9.5px ' : '700 11px ') + '"Microsoft YaHei UI", sans-serif';
           const status = unit.order
             ? (unit.order.type === 'defend' && unit.city === unit.order.target ? '守阵地'
               : unit.order.type === 'entrench' && unit.city === unit.order.target ? '挖战壕'
@@ -2620,10 +2649,12 @@
             : nightMode ? '宿营中'
             : state.log.slice(-15).some((entry) => entry.unitId === unit.id && entry.phase === 'arrival') ? '已抵达' : '';
 
-          const cardWidth = national
-            ? clamp(brush.measureText(label).width + 12, 42, 74)
-            : clamp(brush.measureText(label).width + 20, status ? 74 : 58, 118);
-          const cardHeight = national ? 18 : 28;
+          const cardWidth = macro
+            ? clamp(brush.measureText(label).width + 12, 34, 54)
+            : national
+              ? clamp(brush.measureText(label).width + 12, 42, 74)
+              : clamp(brush.measureText(label).width + 20, status ? 74 : 58, 118);
+          const cardHeight = macro ? 15 : national ? 18 : 28;
 
           const choices = idx === 0
             ? [[ux - cardWidth / 2, uy + 8], [ux + 9, uy + 5], [ux - cardWidth - 9, uy + 5], [ux - cardWidth / 2, uy + 38], [ux - cardWidth / 2, uy - 38], [ux + 12, uy - 30], [ux - cardWidth - 12, uy - 30], [ux - cardWidth / 2, uy + 66]]
@@ -2635,9 +2666,9 @@
           const fit = choices.find((pt) => pt[0] > 2 && pt[1] > 4 && pt[0] + cardWidth < width - 2 && pt[1] + cardHeight < height - 4 && !collides(pt));
           const focused = unit.id === selection.unit || unit.id === selection.guideUnit || chosen.has(unit.id);
           // 屏幕空间兵牌聚合：在宏观/战区缩放下，若非选中兵牌仍与已有同方兵牌严重重叠，则聚合进该兵牌并更新 ×N 角标，避免华北/西欧文字叠成噪点
-          if (!fit && !focused && camera.zoom < 40) {
+          if (!fit && !focused && (macro || camera.zoom < 56)) {
             const host = collides(choices[0]) || hitCards.find((rect) => !rect.figureHit && rect.unit?.side === unit.side
-              && Math.hypot((rect.left + rect.width / 2) - ux, (rect.top + rect.height / 2) - uy) < 92);
+              && Math.hypot((rect.left + rect.width / 2) - ux, (rect.top + rect.height / 2) - uy) < (macro ? 130 : 92));
             if (host && host.unit?.side === unit.side) {
               if (!host.stack.includes(unit.id)) host.stack.push(unit.id);
               const n = host.stack.length;
@@ -2675,21 +2706,21 @@
 
           brush.fillStyle = '#fff3d7';
           brush.textBaseline = 'middle';
-          brush.fillText(label, left + 5, top + (national ? 9 : 8.5), cardWidth - (idx === 0 && totalInSide > 1 ? 24 : 10));
+          brush.fillText(label, left + 5, top + (macro ? 7.6 : national ? 9 : 8.5), cardWidth - (idx === 0 && totalInSide > 1 ? 17 : 8));
           if (idx === 0 && totalInSide > 1) {
             brush.save();
             brush.fillStyle = '#8c7853';
             brush.beginPath();
-            brush.roundRect(left + cardWidth - 19, top + 2, 17, 11, 3);
+            brush.roundRect(left + cardWidth - (macro ? 16 : 19), top + (macro ? 1.5 : 2), macro ? 14 : 17, macro ? 9 : 11, 3);
             brush.fill();
             brush.fillStyle = '#fff7df';
-            brush.font = '700 8px "Microsoft YaHei UI", sans-serif';
+            brush.font = '700 ' + (macro ? 7 : 8) + 'px "Microsoft YaHei UI", sans-serif';
             brush.textAlign = 'center';
-            brush.fillText('×' + totalInSide, left + cardWidth - 10.5, top + 7.5);
+            brush.fillText('×' + totalInSide, left + cardWidth - (macro ? 9 : 10.5), top + (macro ? 6.2 : 7.5));
             brush.restore();
           }
 
-          if (!national) {
+          if (!national && !macro) {
             brush.font = '500 9px "Microsoft YaHei UI", sans-serif';
             const believed = unit.side === state.player ? localCount : Math.round(localCount / 100) * 100;
             const badge = profileLabels[unit.profile || unit.branch] || '步';
@@ -2715,7 +2746,7 @@
 
           // 仅保留 2D 部队牌与城镇锚点的点击判定（彻底关闭 3D 兵模点击抢焦点！）
           hitCards.push({ unit, stack: [unit.id], anchorX: ux, anchorY: uy + 16, primary: idx === 0, left, top, width: cardWidth, height: cardHeight });
-          if (idx === 0 && !national) {
+          if (idx === 0 && !national && !macro) {
             hitCards.push({ unit, stack: [unit.id], anchorX: cx, anchorY: cy + 16, primaryPin: true, figureHit: true, left: cx - 14, top: cy + 8, width: 28, height: 18 });
           }
           // 选中己方部队且开启射程圈时，实时绘制炮兵真实公里射程圈
@@ -2744,6 +2775,8 @@
           }
         });
       }
+      // 区域集群牌放在兵模之后绘制：否则小人会压在兵力数字上，读不出是哪片、多少人。
+      if (macroView) nationalUnits(state.units);
       // 绘制最近跨距炮兵炮击的抛物线弹道与落点闪光
       for (const st of (state.artilleryStrikes || [])) {
         if (st.date !== state.date && Date.now() - (st.at || 0) > 8000) continue;
