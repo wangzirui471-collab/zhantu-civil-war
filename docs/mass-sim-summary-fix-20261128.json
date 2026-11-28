@@ -1,0 +1,134 @@
+{
+ "note": "停战期限修复后抽样四千局：速胜局清零，无异常。",
+ "generatedAt": "2026-11-28T15:03:31.628Z",
+ "seed": 20261128,
+ "requested": 4000,
+ "completed": 4000,
+ "failed": 0,
+ "wallSeconds": 861,
+ "totalDays": 283823,
+ "winners": {
+  "ccp": 691,
+  "roc": 297,
+  "none": 3012,
+  "ceasefire": 0,
+  "hitLimit": 3012
+ },
+ "days": {
+  "median": 45,
+  "p95": 180,
+  "max": 540
+ },
+ "saveKB": {
+  "median": 0,
+  "p95": 1132,
+  "max": 1403
+ },
+ "stalledGames": 21,
+ "gamesWithIssues": 0,
+ "issues": [],
+ "byEra": {
+  "grand": {
+   "games": 169,
+   "ccp": 31,
+   "roc": 0,
+   "none": 138,
+   "ceasefire": 0,
+   "limit": 138,
+   "medianDays": 45,
+   "p95Days": 158,
+   "medianSaveKB": 0,
+   "maxSaveKB": 430
+  },
+  "civil": {
+   "games": 2835,
+   "ccp": 471,
+   "roc": 277,
+   "none": 2087,
+   "ceasefire": 0,
+   "limit": 2087,
+   "medianDays": 45,
+   "p95Days": 180,
+   "medianSaveKB": 0,
+   "maxSaveKB": 1403
+  },
+  "ww2": {
+   "games": 782,
+   "ccp": 151,
+   "roc": 12,
+   "none": 619,
+   "ceasefire": 0,
+   "limit": 619,
+   "medianDays": 45,
+   "p95Days": 180,
+   "medianSaveKB": 0,
+   "maxSaveKB": 479
+  },
+  "korea": {
+   "games": 214,
+   "ccp": 38,
+   "roc": 8,
+   "none": 168,
+   "ceasefire": 0,
+   "limit": 168,
+   "medianDays": 45,
+   "p95Days": 180,
+   "medianSaveKB": 0,
+   "maxSaveKB": 293
+  }
+ },
+ "bySide": {
+  "ccp": {
+   "games": 2020,
+   "ccp": 660,
+   "roc": 0,
+   "none": 1360,
+   "ccpRate": 32.7,
+   "rocRate": 0
+  },
+  "roc": {
+   "games": 1980,
+   "ccp": 31,
+   "roc": 297,
+   "none": 1652,
+   "ccpRate": 1.6,
+   "rocRate": 15
+  }
+ },
+ "byDifficulty": {
+  "normal": {
+   "games": 1318,
+   "ccp": 237,
+   "roc": 103,
+   "none": 978,
+   "ccpRate": 18,
+   "rocRate": 7.8
+  },
+  "devil": {
+   "games": 1329,
+   "ccp": 196,
+   "roc": 92,
+   "none": 1041,
+   "ccpRate": 14.7,
+   "rocRate": 6.9
+  },
+  "hard": {
+   "games": 1353,
+   "ccp": 258,
+   "roc": 102,
+   "none": 993,
+   "ccpRate": 19.1,
+   "rocRate": 7.5
+  }
+ },
+ "extremes": {
+  "maxUnits": 1200,
+  "maxSaveKB": 1403,
+  "maxDays": 540
+ },
+ "roundTrips": {
+  "games": 1255,
+  "mismatch": 0
+ },
+ "quickGames": 0
+}

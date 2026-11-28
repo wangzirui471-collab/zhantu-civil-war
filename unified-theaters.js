@@ -107,6 +107,7 @@
     return {
       theaterMode: 'korea',
       theaterTitle: '抗美援朝 · 朝鲜战争（1950–1953）',
+      warDeadline: '1953-07-27',
       defaultView: { lon: 127.1, lat: 37.8, zoom: 78 },
       regions,
       sideMeta: {
@@ -223,6 +224,7 @@
     return {
       theaterMode: 'ww2',
       theaterTitle: '第二次世界大战（1937–1945）',
+      warDeadline: '1945-09-02',
       defaultView: { lon: 14, lat: 48, zoom: 22 },
       regions,
       sideMeta: {
@@ -332,6 +334,7 @@
     ];
 
     base.theaterMode = 'ww2';
+    base.warDeadline = null; // 全球沙盒按玩家节奏长期推演，不设自动停战期限。
     base.theaterTitle = '🌍 全球无缝大沙盒（从 0 到 100 · 无限自由征战）';
     base.scenarios = [...grandScenarios, ...base.scenarios];
     return base;

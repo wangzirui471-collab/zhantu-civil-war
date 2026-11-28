@@ -5289,12 +5289,15 @@
         { side, winner: other, support, share: Math.round(share * 100) / 100, remainingCities: owned });
       return;
     }
-    if (state.date >= '1951-12-31') {
+    // 停战期限按剧本所在战争设定：国共 1951 年底、朝鲜 1953 年停战、二战 1945 年受降，全球沙盒不设期限。
+    // 若剧本开局已经在期限之后，说明这是该战争的后期局部战役，不能用同一期限立刻判胜。
+    const deadline = data.warDeadline === null ? null : (data.warDeadline || '1951-12-31');
+    if (deadline && state.date >= deadline && (!state.warStartDate || state.warStartDate <= deadline)) {
       const ccp = data.cities.filter(city => state.owners[city.id] === 'ccp').length;
       const roc = data.cities.length - ccp;
       state.winner = ccp === roc ? null : (ccp > roc ? 'ccp' : 'roc');
       state.endReason = 'timeout';
-      addLog(state, '战争在 1951 年底暂告一段落，'
+      addLog(state, '战争在 ' + deadline.slice(0, 4) + ' 年暂告一段落，'
         + (state.winner ? sideNames[state.winner] + '控制城镇较多。' : '双方势均力敌。'),
         'timeout', { ccp, roc, winner: state.winner });
     }

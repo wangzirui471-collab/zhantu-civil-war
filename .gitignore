@@ -7,3 +7,6 @@ Thumbs.db
 
 # 本地导出的存档
 战图-*.json
+
+# 大规模推演明细（体积大，仅保留汇总）
+docs/mass-sim-2026*.json

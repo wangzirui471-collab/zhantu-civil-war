@@ -8,12 +8,14 @@ const { pathToFileURL } = require('node:url');
 const { setTimeout: wait } = require('node:timers/promises');
 
 async function poll(read, predicate = Boolean) {
-  for (let count = 0; count < 100; count++) {
+  // 低配机器或页面首次加载较慢时 7 秒不够，放宽到约 21 秒。
+  const limit = Number(process.env.SMOKE_POLL) || 300;
+  for (let count = 0; count < limit; count++) {
     try {
       const value = await read();
       if (predicate(value)) return value;
     } catch (error) {
-      if (count === 99) throw error;
+      if (count === limit - 1) throw error;
     }
     await wait(70);
   }
@@ -30,7 +32,7 @@ async function main() {
       if (!filename.startsWith(root + path.sep)) { response.writeHead(403); response.end(); return; }
       let data = await fs.readFile(filename);
       if (relative === 'app.js') {
-        const marker = '  restoreSavedGame().catch(() => {';
+        const marker = '  restoreSavedGame().catch(() => false).then((restored) => {';
         const source = data.toString('utf8');
         assert(source.includes(marker), '找不到测试入口位置');
         data = Buffer.from(source.replace(marker,

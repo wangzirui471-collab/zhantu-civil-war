@@ -1,0 +1,134 @@
+{
+ "note": "两万局压测（停战期限修复前）：用于压力与存档稳定性验证，包含 kw-1952-10 速胜缺陷证据。",
+ "generatedAt": "2026-11-28T14:42:41.971Z",
+ "seed": 20261128,
+ "requested": 20000,
+ "completed": 20000,
+ "failed": 0,
+ "wallSeconds": 4058,
+ "totalDays": 1370148,
+ "winners": {
+  "ccp": 3603,
+  "roc": 1491,
+  "none": 14906,
+  "ceasefire": 0,
+  "hitLimit": 14906
+ },
+ "days": {
+  "median": 45,
+  "p95": 180,
+  "max": 540
+ },
+ "saveKB": {
+  "median": 0,
+  "p95": 1119,
+  "max": 1423
+ },
+ "stalledGames": 98,
+ "gamesWithIssues": 0,
+ "issues": [],
+ "byEra": {
+  "grand": {
+   "games": 804,
+   "ccp": 166,
+   "roc": 1,
+   "none": 637,
+   "ceasefire": 0,
+   "limit": 637,
+   "medianDays": 45,
+   "p95Days": 180,
+   "medianSaveKB": 0,
+   "maxSaveKB": 468
+  },
+  "civil": {
+   "games": 14031,
+   "ccp": 2255,
+   "roc": 1383,
+   "none": 10393,
+   "ceasefire": 0,
+   "limit": 10393,
+   "medianDays": 45,
+   "p95Days": 180,
+   "medianSaveKB": 0,
+   "maxSaveKB": 1423
+  },
+  "ww2": {
+   "games": 3957,
+   "ccp": 765,
+   "roc": 48,
+   "none": 3144,
+   "ceasefire": 0,
+   "limit": 3144,
+   "medianDays": 45,
+   "p95Days": 180,
+   "medianSaveKB": 0,
+   "maxSaveKB": 496
+  },
+  "korea": {
+   "games": 1208,
+   "ccp": 417,
+   "roc": 59,
+   "none": 732,
+   "ceasefire": 0,
+   "limit": 732,
+   "medianDays": 45,
+   "p95Days": 180,
+   "medianSaveKB": 0,
+   "maxSaveKB": 295
+  }
+ },
+ "bySide": {
+  "ccp": {
+   "games": 9982,
+   "ccp": 3350,
+   "roc": 0,
+   "none": 6632,
+   "ccpRate": 33.6,
+   "rocRate": 0
+  },
+  "roc": {
+   "games": 10018,
+   "ccp": 253,
+   "roc": 1491,
+   "none": 8274,
+   "ccpRate": 2.5,
+   "rocRate": 14.9
+  }
+ },
+ "byDifficulty": {
+  "normal": {
+   "games": 6712,
+   "ccp": 1303,
+   "roc": 527,
+   "none": 4882,
+   "ccpRate": 19.4,
+   "rocRate": 7.9
+  },
+  "devil": {
+   "games": 6611,
+   "ccp": 1059,
+   "roc": 439,
+   "none": 5113,
+   "ccpRate": 16,
+   "rocRate": 6.6
+  },
+  "hard": {
+   "games": 6677,
+   "ccp": 1241,
+   "roc": 525,
+   "none": 4911,
+   "ccpRate": 18.6,
+   "rocRate": 7.9
+  }
+ },
+ "extremes": {
+  "maxUnits": 1200,
+  "maxSaveKB": 1423,
+  "maxDays": 540
+ },
+ "roundTrips": {
+  "games": 6170,
+  "mismatch": 0
+ },
+ "quickGames": 244
+}

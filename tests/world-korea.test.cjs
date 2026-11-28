@@ -306,3 +306,12 @@ test('统一单窗口战区适配器：朝鲜战争与二战全球原生跑在 C
   assert.equal(Engine.declareSandboxWar(grand, g1, 'ussr').ok, true);
   assert.equal(g1.winner, null, '无尽沙盒模式下绝不强制结束');
 });
+
+test('1952 年上甘岭剧本不会因统一的停战期限在开局立刻判胜', () => {
+  const UT = require('../unified-theaters.js');
+  const data = UT.buildKoreanWarCivilData(Korea, World);
+  const state = Engine.createGame(data, { scenarioId: 'kw-1952-10', side: 'ccp', historyMode: 'dynamic', scope: 'national', goal: 'mainland' });
+  for (let day = 0; day < 5; day++) Engine.step(data, state, 1);
+  assert.equal(state.winner, null, '1952 年剧本不应在第 1 天触发 1951 年停战判定');
+  assert.equal(state.date, '1952-10-19');
+});
