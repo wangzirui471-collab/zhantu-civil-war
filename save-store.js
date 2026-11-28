@@ -40,8 +40,17 @@
     catch { return normalize(null); }
   }
 
+  function sizeOf(value) {
+    return (value.auto?.length || 0) + (value.autoMeta ? 200 : 0)
+      + value.slots.reduce((total, slot) => total + slot.name.length + slot.raw.length + 120, 0);
+  }
+
   function writeLocalBackup(storage, key, normalized) {
     if (!storage) return false;
+    // 接近 localStorage 5MB 配额时直接只备份自动档：否则每次失败都要把整份存档重新序列化一遍。
+    if (normalized.slots.length && sizeOf(normalized) > 4_500_000) {
+      return writeLocalBackup(storage, key, { ...normalized, slots: [] });
+    }
     try {
       storage.setItem(key, JSON.stringify(normalized));
       return true;

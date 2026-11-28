@@ -90,3 +90,15 @@ test('自动档与手动档的元信息在写入读取后保留', async () => {
   assert.equal(loaded.slots[0].id, 's1');
   assert.deepEqual(loaded.slots[0].meta, meta);
 });
+
+test('存档接近 localStorage 配额时只写自动档，不反复重试', async () => {
+  let writes = 0;
+  const storage = {
+    getItem() { return null; },
+    setItem(_key, value) { writes += 1; if (String(value).length > 1_000_000) throw new Error('quota'); },
+  };
+  const backend = SaveStore.create({ storage, database: { async get() { return null; }, async put() {} } });
+  const slots = Array.from({ length: 4 }, (_, index) => ({ name: '档' + index, raw: 'x'.repeat(1_200_000) }));
+  assert.equal(await backend.write('civil-war-map-v1', { auto: 'a'.repeat(600_000), slots }), true);
+  assert.equal(writes, 1, '超配额时应直接降级为只备份自动档');
+});
