@@ -3359,9 +3359,29 @@
     const body = showDialog(order ? '选择命令目标' : '定位地图城镇',
       '<form><div class="form-grid">' + citySelect('target', '城镇') + '</div><button class="gold" type="submit">'
       + (order ? '下达命令' : '查看城镇') + '</button></form>');
-    body.querySelector('form').onsubmit = (event) => {
+    // 全国 400 多个城镇，下拉里翻找太费劲；给一个输入框边打边筛。
+    const select = body.querySelector('select');
+    const form = body.querySelector('form');
+    if (select && form) {
+      const all = [...select.options].map((option) => ({ value: option.value, text: option.textContent }));
+      const search = document.createElement('input');
+      search.type = 'search';
+      search.placeholder = '输入地名筛选，如 北平 / 济南 / 锦州';
+      search.setAttribute('aria-label', '按名称筛选城镇');
+      search.style.cssText = 'margin-bottom:6px;';
+      form.insertBefore(search, form.firstElementChild);
+      search.oninput = () => {
+        const key = search.value.trim();
+        const keep = key ? all.filter((item) => item.text.includes(key)) : all;
+        select.innerHTML = keep.map((item) => '<option value="' + escape(item.value) + '">' + escape(item.text) + '</option>').join('');
+        if (keep.length) select.value = keep[0].value;
+      };
+      search.focus();
+    }
+    form.onsubmit = (event) => {
       event.preventDefault();
       const city = new FormData(event.currentTarget).get('target');
+      if (!city) { notify('没有匹配的城镇，换个关键字试试。'); return; }
       dialog.close();
       selectCity(city, order, true);
     };
