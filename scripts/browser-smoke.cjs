@@ -84,7 +84,13 @@ async function main() {
       if (reply.exceptionDetails) throw new Error(reply.exceptionDetails.exception?.description || reply.exceptionDetails.text);
       return reply.result.value;
     };
-    const click = (query) => evaluate('document.querySelector(' + JSON.stringify(query) + ').click()');
+    // 命令条把进阶命令收进「更多」；测试点到隐藏命令时先展开，再点。
+    const click = async (query) => {
+      await evaluate(`(() => { if (document.querySelector(${JSON.stringify(query)})) return;
+        const more = document.querySelector('[data-deck-more]');
+        if (more && more.getAttribute('aria-pressed') !== 'true') more.click(); })()`);
+      return evaluate('document.querySelector(' + JSON.stringify(query) + ').click()');
+    };
     const value = (query) => evaluate('document.querySelector(' + JSON.stringify(query) + ').textContent');
     const set = (query, next) => evaluate('document.querySelector(' + JSON.stringify(query) + ').value=' + JSON.stringify(next));
     const choose = (query, next) => evaluate('(() => { const node = document.querySelector(' + JSON.stringify(query)

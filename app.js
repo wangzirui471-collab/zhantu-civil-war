@@ -100,6 +100,8 @@
   let selectedUnit;
   let selectedUnits = new Set();
   let pendingOrder;
+  let deckMoreOpen = false;
+  let battleBarOpen = false;
   let pane = 'city';
   let rosterSide = 'player';
   let rosterRegion = 'current';
@@ -563,7 +565,8 @@
         + '<button type="button" class="hoi-stat-pill ' + rifleClass + '" data-open-panel="production" title="枪炮库存盈余/缺口">🔫 枪炮 <b>' + (rifleDelta >= 0 ? '+' : '') + format(rifles) + '</b></button>'
         + '<button type="button" class="hoi-stat-pill" data-open-panel="economy" title="机械化与海空石油燃油储备">🛢️ 燃油 <b>' + fuelVal + '%</b></button>'
         + '<button type="button" class="hoi-stat-pill' + (supRatio < 70 ? ' deficit' : '') + '" data-open-panel="supply" title="全军补给覆盖率与机动化">📦 补给 <b>' + supRatio + '%</b></button>'
-        + '<button type="button" class="hoi-stat-pill" data-open-panel="politics" title="政治点数 / 军心支持度">🏛️ 政治 <b>' + pp + '</b> · ' + ws + '%</button>'
+        + '<button type="button" class="hoi-stat-pill" data-open-panel="politics" title="政治点数：可用于内阁、民族精神与限时决议">🏛️ 政治 <b>' + pp + '</b></button>'
+        + '<button type="button" class="hoi-stat-pill" data-open-panel="politics" title="民心 / 战争支持度：低于 25% 会引发崩溃">❤️ 民心 <b>' + ws + '%</b></button>'
         + '<button type="button" class="hoi-stat-pill' + (cipher.activeDays > 0 ? ' surplus' : '') + '" data-open-panel="intel" title="隐蔽战线情报网与电台密码破译">' + cipherLabel + '</button>';
       if ($('hoi-hud-stats').dataset.lastHtml !== nextHudHtml) {
         $('hoi-hud-stats').dataset.lastHtml = nextHudHtml;
@@ -1334,7 +1337,15 @@
             fmtAt(autoMeta?.at)].filter(Boolean).join(' · ') || '旧版存档') + '</strong>'
           + '<button type="button" id="uni-resume" class="gold" style="margin-left:auto;">继续上次战局</button></div>'
         : '';
-      return resumeBlock + '<div class="hoi-start-tabs" style="margin-bottom:8px;">'
+      const quickStart = opts.isStartup && era === 'civil'
+        ? '<div class="hoi-cipher-box" style="margin-bottom:8px;border-color:#9a7a3f;background:linear-gradient(180deg,rgba(70,56,26,.55),rgba(26,24,16,.6));">'
+          + '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">'
+          + '<div style="min-width:0;"><strong style="color:#ffe494;font-size:13px;">▶ 不想挑剧本？点这里直接开局</strong>'
+          + '<p style="margin:3px 0 0;font-size:11.5px;color:#d8cfb4;">1946 年全面内战 · 共产党 · 全国指挥。进去以后先点地图上的部队牌，再点「进攻」。</p></div>'
+          + '<button type="button" id="uni-quickstart" class="gold" style="margin-left:auto;font-size:12.5px;padding:7px 18px;">▶ 推荐：直接开始</button>'
+          + '</div></div>'
+        : '';
+      return resumeBlock + quickStart + '<div class="hoi-start-tabs" style="margin-bottom:8px;">'
         + '<button type="button" data-uni-era="ww2" aria-pressed="' + (era === 'ww2') + '">🌐 第二次世界大战 (1939–1945)</button>'
         + '<button type="button" data-uni-era="civil" aria-pressed="' + (era === 'civil') + '">🇨🇳 国共内战 / 解放战争 (1945–1950)</button>'
         + '<button type="button" data-uni-era="korea" aria-pressed="' + (era === 'korea') + '">🇰🇵 抗美援朝 · 朝鲜战争 (1950–1953)</button>'
@@ -1372,6 +1383,12 @@
       wrap.querySelectorAll('[data-uni-prep]').forEach((b) => b.onclick = () => { pickedPrep = Number(b.dataset.uniPrep); wrap.innerHTML = renderEraHtml(); bind(); });
       wrap.querySelector('#uni-endless-chk')?.addEventListener('change', (ev) => { sandboxEndless = Boolean(ev.target.checked); });
       wrap.querySelector('#lobby-tutorial-btn')?.addEventListener('click', () => startTutorial(true));
+      wrap.querySelector('#uni-quickstart')?.addEventListener('click', () => {
+        era = 'civil';
+        pickedSide = 'ccp';
+        pickedPrep = 0;
+        launchUnifiedTheater('civil', 'war1946', 'ccp', { prepDays: 0, sandboxEndless: false });
+      });
       wrap.querySelector('#uni-resume')?.addEventListener('click', () => {
         try {
           if (!state) throw new Error('没有可继续的战局。');
@@ -1389,9 +1406,18 @@
     const bar = $('hoi-battle-plans');
     if (!bar || !state) return;
     const airLabel = state.player === 'ccp' ? '⚡ 武工奇袭' : '🪂 空降奇袭';
+    const execButton = '<button type="button" class="hoi-bp-btn exec" data-bp-quick="exec" title="开始/暂停推演（空格键）">' + (running ? '⏸ 暂停' : '▶ 执行') + '</button>';
+    // 默认收起：新手先只会点「执行」，需要画战线、焦土、奇袭这些时再展开。
+    if (!battleBarOpen) {
+      bar.innerHTML = '<button type="button" class="hoi-bp-btn" data-bp-open aria-pressed="false" title="展开高级战术：画进攻战线、钳形包抄、焦土、铁路破袭、敌后奇袭、炮火准备、按距开炮">🎯 战术 ▾</button>'
+        + execButton;
+      return;
+    }
     // 已去除与底栏作战命令重复的【支援牵制/守港/后撤】，保持悬浮战略工具条精简无重复！
     bar.innerHTML =
-      '<button type="button" class="hoi-bp-btn" data-bp-quick="drawfront" aria-pressed="' + civilDrawFront + '" title="HOI4 手绘进攻战线：点此按钮后在地图上按住左键拖向敌城，松手即刻吹号全线突击">' + (civilDrawFront ? '✏️ 正在画线(拖动)' : '✏️ 画进攻战线') + '</button>'
+      '<button type="button" class="hoi-bp-btn" data-bp-open aria-pressed="true" title="收起高级战术，只留执行键">🎯 战术 ▴</button>'
+      + '<span class="hoi-bp-sep"></span>'
+      + '<button type="button" class="hoi-bp-btn" data-bp-quick="drawfront" aria-pressed="' + civilDrawFront + '" title="HOI4 手绘进攻战线：点此按钮后在地图上按住左键拖向敌城，松手即刻吹号全线突击">' + (civilDrawFront ? '✏️ 正在画线(拖动)' : '✏️ 画进攻战线') + '</button>'
       + '<button type="button" class="hoi-bp-btn" data-map-tool="pincer" aria-pressed="' + (pendingMapTool === 'pincer') + '" title="HOI4 地图直接包抄：点此后再点地图上任意敌城，自动从多方向调兵钳形合围">🔄 钳形包抄</button>'
       + '<span class="hoi-bp-sep"></span>'
       + '<button type="button" class="hoi-bp-btn" data-map-tool="scorched" aria-pressed="' + (pendingMapTool === 'scorched') + '" title="HOI4 撤退焦土：点此后再点己方城镇（15 政治点），炸毁铁路与工事 15 天">💣 焦土</button>'
@@ -1404,7 +1430,7 @@
       + '<button type="button" class="hoi-bp-btn" data-bp-quick="blitz" title="同步二战模式：装甲闪电总攻，选定/前线主力全线高速突击">⚡ 闪电战</button>'
       + '<button type="button" class="hoi-bp-btn" data-bp-quick="naval3" title="同步二战模式：发动 HOI4 三排海战阵型决战">🚢 三排海战</button>'
       + '<span class="hoi-bp-sep"></span>'
-      + '<button type="button" class="hoi-bp-btn exec" data-bp-quick="exec" title="开始/暂停推演（空格键）">' + (running ? '⏸ 暂停' : '▶ 执行') + '</button>';
+      + execButton;
   }
 
   function selectCity(city, useOrder = false, jump = false) {
@@ -1563,24 +1589,45 @@
     $('deck-hint').textContent = count > 1
       ? '已选 ' + count + ' 支纵队：点战术命令再点城镇可协同行动'
       : pendingOrder ? '已选「' + commands[pendingOrder] + '」：点击目标城镇，或点「就地执行」'
-        : unit && permitted(unit) ? '5000人/兵 · 5坦/标（估算）· 3机/标 · 1舰/标'
+        : unit && permitted(unit) ? '按住 Ctrl 点更多部队可编队，一起下令'
           : '直接点击地图上的任一纵队/军即可单独调遣（Ctrl 多选）';
     const commandButton = (type) => '<button type="button" data-command="' + type + '" data-deck-command="' + type
       + '" aria-pressed="' + (pendingOrder === type) + '">' + commands[type] + '</button>';
     const canHere = pendingOrder && ['defend', 'entrench', 'rest'].includes(pendingOrder)
       && unit && permitted(unit) && state.owners[unit.city] === state.player;
-    $('command-bar').innerHTML = ['advance', 'support', 'siege', 'defend', 'entrench', 'intercept', 'move', 'rest', 'hold'].map(commandButton).join('')
-      + '<button type="button" data-hoi-port title="钢4钓鱼执法：派兵专守己方沿海港口并挖战壕">⚓ 守港口</button>'
-      + '<button type="button" data-hoi-fallback title="钢4后撤线：主动撤往黄河/山地城镇挖壕固守">↩️ 后撤线</button>'
-      + '<button type="button" data-command="bombard" data-deck-command="bombard" aria-pressed="'
-      + (pendingOrder === 'bombard') + '"' + (unit && permitted(unit) && (state.airWar?.[state.player]?.planes ?? 0) >= 10
-        ? '' : ' disabled') + '>轰炸</button>'
+    // 新手先只看最常用的四条命令，其余收进「更多」；没有选部队时不摆一排看不懂的按钮。
+    if (!unit || !permitted(unit)) {
+      // 不能下令的原因要分开说，别把「已歼灭」「超出战区」都笼统说成敌方部队。
+      const why = !unit ? '① 点地图上的部队牌　② 选一条命令　③ 点目标城镇'
+        : unit.side !== state.player ? '这是敌方部队，只能看情报；点自己颜色的部队牌才能下命令'
+          : unit.strength <= 0 ? '这支部队已被歼灭，去右侧「部队名册」换一支'
+            : unit.inactive ? '这支部队正在整编/整补，暂时不能下令'
+              : '超出当前指挥范围：点顶部「全国」，或把战区切到它所在的区域';
+      $('command-bar').innerHTML = '<span class="deck-guide">' + why + '</span>';
+      return;
+    }
+    const here = citiesById.get(unit.city);
+    const ownHere = state.owners[unit.city] === state.player;
+    const canPort = Boolean(here && here.port);
+    const canBomb = (state.airWar?.[state.player]?.planes ?? 0) >= 10;
+    const primary = ['advance', 'siege', 'defend', 'move'].map(commandButton).join('')
+      + (ownHere ? commandButton('rest') : '');
+    const extra = ['support', 'entrench', 'intercept', 'hold'].map(commandButton).join('')
+      + (canPort ? '<button type="button" data-hoi-port title="派兵专守己方沿海港口并挖战壕">⚓ 守港口</button>' : '')
+      + '<button type="button" data-hoi-fallback title="主动撤往黄河/山地城镇挖壕固守">↩️ 后撤线</button>'
+      + (canBomb ? '<button type="button" data-command="bombard" data-deck-command="bombard" aria-pressed="'
+        + (pendingOrder === 'bombard') + '">轰炸</button>' : '');
+    $('command-bar').innerHTML = primary
+      + '<button type="button" class="deck-more-toggle" data-deck-more aria-pressed="' + deckMoreOpen + '">'
+      + (deckMoreOpen ? '收起 ▴' : '更多 ▾') + '</button>'
+      + (deckMoreOpen ? '<span class="deck-more-group">' + extra + '</span>' : '')
+      + '<span class="deck-utility">'
       + (canHere ? '<button type="button" class="gold" data-deck-here>就地' + commands[pendingOrder] + '</button>' : '')
       + '<button type="button" data-deck-plan' + (count > 1 || unit ? '' : ' disabled') + '>编成计划</button>'
       + (count > 1 ? '<button type="button" data-deck-clear>清空编队</button>' : '')
-      + '<button type="button" data-deck-undo' + (undoStack.length ? '' : ' disabled') + '>撤销</button>'
-      + '<button type="button" data-deck-target' + (pendingOrder ? '' : ' disabled') + '>选目标</button>'
-      + '<button type="button" data-deck-cancel' + (pendingOrder ? '' : ' disabled') + '>取消</button>';
+      + (undoStack.length ? '<button type="button" data-deck-undo>撤销</button>' : '')
+      + (pendingOrder ? '<button type="button" data-deck-target>选目标</button><button type="button" data-deck-cancel>取消</button>' : '')
+      + '</span>';
   }
 
   function changeScope(scope, region) {
@@ -2108,7 +2155,7 @@
 
   function startTutorial(required = false) {
     $('dialog-close').disabled = required;
-    showDialog('锦州第一局 · 新手必修', '<p>先学习选部队、进攻和查看战报。教程完成后，可从左侧选择1946年全面内战或其他剧本。当前版本不保存进度，刷新后需要重新学习。</p>'
+    showDialog('锦州第一局 · 新手必修', '<p>用两分钟走一遍「选部队 → 点进攻 → 看战报」，就能上手。不想学也行，关掉这个窗口，直接选剧本开局。进度会自动存在本机，刷新后从上次处继续。</p>'
       + '<button type="button" id="tutorial-start" class="gold">开始锦州引导</button>');
     const skipButton = $('tutorial-skip');
     skipButton.hidden = !required;
@@ -3034,7 +3081,10 @@
     const current = tab || 'focus';
     const tabs = [['focus', '国策'], ['doctrine', '学说'], ['tech', '科研'], ['production', '生产'], ['design', '编制'],
       ['air', '空军'], ['navy', '海军'], ['command', '指挥'], ['intel', '情报']];
-    const body = showDialog('国防与建设', '<div class="defense-tabs">' + tabs.map(([id, label]) =>
+    const ownTitle = { air: '✈️ 空军指挥 · 制空与轰炸', navy: '⚓ 海军指挥 · 舰队与封锁',
+      command: '🎖️ 指挥体系', intel: '🔍 情报与侦察' }[current];
+    const body = showDialog(ownTitle || '国防与建设',
+      '<div class="defense-tabs">' + tabs.map(([id, label]) =>
       '<button type="button" data-defense-tab="' + id + '" aria-pressed="' + (current === id) + '">' + label + '</button>').join('')
       + '</div><div id="defense-body">' + defenseBody(current, options.unitId) + '</div>');
     const productionForm = body.querySelector('#production-form');
@@ -4110,6 +4160,7 @@
     const button = event.target.closest('button');
     if (!button) return;
     const args = button.dataset;
+    if (args.deckMore !== undefined) { deckMoreOpen = !deckMoreOpen; renderCommandDeck(); return; }
     if (args.command) chooseCommand(args.command);
     else if (args.hoiPort !== undefined) {
       const ids = selectedUnits.size ? [...selectedUnits] : (selectedUnit ? [selectedUnit] : []);
@@ -4161,68 +4212,6 @@
     else if (btn.dataset.openPanel === 'supply') logisticsPanel();
     else if (btn.dataset.openPanel === 'intel') defensePanel('intel');
   });
-  function openWorldMapPanel(initialMode = 'hybrid', selectedId = 'china') {
-    const World = globalThis.CivilWarWorld;
-    if (!World) { notify('世界态势图模块未加载。'); return; }
-    let mode = initialMode;
-    let picked = selectedId;
-    const legendHtml = Object.values(World.blocs).map((b) =>
-      '<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#ded6be;"><i style="width:10px;height:10px;border-radius:2px;background:' + b.color + ';border:1px solid ' + b.border + ';display:inline-block;"></i>' + escape(b.name) + '</span>').join('');
-    const body = showDialog('🌍 1946–1953 世界势力与全球地形态势图',
-      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">'
-      + '<div class="hoi-seg-pills">'
-      + '<button type="button" data-wm-mode="factions" aria-pressed="' + (mode === 'factions') + '">冷战势力范围</button>'
-      + '<button type="button" data-wm-mode="terrain" aria-pressed="' + (mode === 'terrain') + '">全球地形图</button>'
-      + '<button type="button" data-wm-mode="hybrid" aria-pressed="' + (mode === 'hybrid') + '">势力 + 地形叠加</button>'
-      + '</div>'
-      + '<div style="display:flex;gap:6px;flex-wrap:wrap;">'
-      + '<button type="button" class="gold" id="wm-open-ww2">🌐 启动《二战全球战役》HOI4 沙盘</button>'
-      + '<button type="button" class="gold" id="wm-open-korea">🇰🇵 启动《抗美援朝》HOI4 全屏沙盘</button>'
-      + '</div>'
-      + '</div>'
-      + '<canvas id="world-map-canvas" width="940" height="450" style="width:100%;height:auto;border-radius:5px;border:1px solid #8f7a52;cursor:pointer;display:block;"></canvas>'
-      + '<div style="display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0;">' + legendHtml + '</div>'
-      + '<div id="wm-dossier" class="hoi-parchment" style="margin-top:4px;"></div>');
-    dialog.classList.add('hoi-ww2-full');
-
-    const canvas = body.querySelector('#world-map-canvas');
-    const dossier = body.querySelector('#wm-dossier');
-    let hitBoxes = [];
-    const renderDossier = (nid) => {
-      const n = World.nations.find((x) => x.id === nid) || World.nations[0];
-      const b = World.blocs[n.bloc] || {};
-      dossier.innerHTML = '<h4>' + escape(n.name) + ' · 首都/枢纽：' + escape(n.capital) + '（' + escape(b.name || '') + '）</h4>'
-        + '<p>' + escape(n.summary) + '</p>'
-        + (n.clickableKorea ? '<div style="margin-top:6px;"><button type="button" class="gold" id="wm-korea-inline">⚔ 进入朝鲜战争参战国编制与 3D 武器/航母库</button></div>' : '');
-      dossier.querySelector('#wm-korea-inline')?.addEventListener('click', () => openKoreanWarPanel('pva', 'carrier'));
-    };
-    const redraw = () => {
-      hitBoxes = World.renderWorldCanvas(canvas, mode, picked);
-      renderDossier(picked);
-    };
-    redraw();
-    body.querySelectorAll('[data-wm-mode]').forEach((btn) => {
-      btn.onclick = () => {
-        mode = btn.dataset.wmMode;
-        body.querySelectorAll('[data-wm-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-        redraw();
-      };
-    });
-    body.querySelector('#wm-open-korea').onclick = () => openKoreanWarPanel('pva', 'carrier');
-    body.querySelector('#wm-open-ww2')?.addEventListener('click', () => openWW2LeaderSelect('china_united', 'all'));
-    canvas.onclick = (ev) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = (ev.clientX - rect.left) * (canvas.width / rect.width);
-      const y = (ev.clientY - rect.top) * (canvas.height / rect.height);
-      const hit = hitBoxes.find((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
-      if (hit) {
-        picked = hit.id;
-        redraw();
-        if (hit.nation.clickableKorea) notify('已选中朝鲜半岛：可点击下方按钮进入《抗美援朝》参战国与航母/喷气机武器库。');
-      }
-    };
-  }
-
   let kwState = null;
   let kwTimer = null;
   let kwUndoStack = [];
@@ -5569,7 +5558,6 @@
     ev.currentTarget.textContent = ww2AudioOn ? '🔊 音效' : '🔇 静音';
     if (ww2AudioOn) WarAudio.click();
   });
-  $('world-map-btn')?.addEventListener('click', () => openWorldMapPanel('hybrid', 'china'));
   $('ww2-campaign-btn')?.addEventListener('click', () => openUnifiedCampaignLobby('ww2'));
   $('korean-war-btn')?.addEventListener('click', () => openUnifiedCampaignLobby('korea'));
   $('hoi-theaters')?.addEventListener('click', (event) => {
@@ -5578,6 +5566,7 @@
     changeScope('theater', btn.dataset.hoiTheater);
   });
   $('hoi-battle-plans')?.addEventListener('click', (event) => {
+    if (event.target.closest('[data-bp-open]')) { battleBarOpen = !battleBarOpen; renderBattlePlansBar(); return; }
     const btn = event.target.closest('button');
     if (!btn) return;
     const d = btn.dataset;
@@ -5826,7 +5815,7 @@
     return false;
   }
   restoreSavedGame().catch(() => false).then((restored) => {
-    if (!restored) openUnifiedCampaignLobby('ww2', { isStartup: true });
+    if (!restored) openUnifiedCampaignLobby('civil', { isStartup: true });
   });
 })();
 

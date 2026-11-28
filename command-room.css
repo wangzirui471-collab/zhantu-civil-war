@@ -161,7 +161,7 @@ dialog { background: rgba(22, 26, 24, 0.92); border: 1px solid #8c7853; backdrop
 .hoi-stat-pill.warn b { color: #ff8e7a; }
 .self-banner { display: inline-flex; align-items: center; padding: 1px 6px; margin-right: 5px; border-radius: 3px; border: 1px solid #d4a64a; background: #3b2d14; color: #ffe49c; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
 .self-banner[hidden] { display: none; }
-.general-dock { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); z-index: 5; display: flex; gap: 5px; max-width: calc(100% - 260px); overflow-x: auto; padding: 4px 6px; border-radius: 7px; border: 1px solid #596959; background: linear-gradient(180deg, #212b25e8, #151d19f2); box-shadow: 0 6px 20px #0d1410b0; backdrop-filter: blur(5px); scrollbar-width: none; }
+.general-dock { position: absolute; left: 50%; bottom: 122px; transform: translateX(-50%); z-index: 5; display: flex; gap: 5px; max-width: calc(100% - 260px); overflow-x: auto; padding: 4px 6px; border-radius: 7px; border: 1px solid #596959; background: linear-gradient(180deg, #212b25e8, #151d19f2); box-shadow: 0 6px 20px #0d1410b0; backdrop-filter: blur(5px); scrollbar-width: none; }
 .general-dock:empty { display: none; }
 .gen-card { display: flex; align-items: center; gap: 5px; min-width: 106px; max-width: 138px; padding: 3px 6px 3px 4px; border-radius: 5px; border: 1px solid #4d5d50; background: #27342cf0; color: #f1ecd8; text-align: left; cursor: pointer; transition: .12s; }
 .gen-card:hover { border-color: var(--gold); background: #344339; }
@@ -295,6 +295,11 @@ dialog { background: rgba(22, 26, 24, 0.92); border: 1px solid #8c7853; backdrop
 .command-actions button[data-deck-command=intercept] { border-color: #6f7c4f; }
 .command-actions button[data-deck-command=rest] { border-color: #5b8266; }
 .command-actions button[aria-pressed=true] { border-color: #ead3a1; background: #403e2d; }
+/* 新手友好：未选部队时只给一句引导，选中后先摆最常用的四条命令 */
+.deck-guide { font-size: 11.5px; color: #b9c6b4; letter-spacing: .2px; padding-right: 6px; margin-right: auto; }
+.command-actions .deck-more-toggle { border-color: #59634f; background: #2b342c; color: #cfd8c8; font-size: 10.5px; }
+.deck-more-group { display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px 2px 6px; border: 1px solid #59634f; border-radius: 5px; background: #202a23; }
+.command-actions .deck-utility { display: inline-flex; align-items: center; gap: 3px; padding-left: 6px; margin-left: 4px; border-left: 1px solid #4d5849; }
 .command-tactics { display: flex; align-items: center; gap: 4px; }
 .command-tactics > summary { min-height: 32px; display: grid; place-items: center; padding: 0 11px; border: 1px solid #59634f; border-radius: 4px; background: #303a30; color: var(--ink); cursor: pointer; font-size: 11px; white-space: nowrap; }
 .command-tactics[open] { padding: 2px 4px; border: 1px solid #59634f; border-radius: 5px; background: #202a23; }
@@ -691,7 +696,7 @@ select:focus, input:focus { outline: none; border-color: #e6c67e !important; box
   color: #fff3c7 !important;
   font-weight: 700;
 }
-@media (max-width: 980px) { .hoi-battle-plans { bottom: 56px; max-width: calc(100% - 20px); } }
+@media (max-width: 980px) { .hoi-battle-plans { bottom: 56px; max-width: calc(100% - 20px); } .general-dock { bottom: 60px; } }
 
 /* ═════════ HOI4 端游级全屏二战主界面 & 树状连线国策图 ═════════ */
 dialog.hoi-ww2-full {
