@@ -39,9 +39,24 @@ body { overflow: hidden; }
 .workspace.map-expanded { grid-template-columns: minmax(0, 1fr); }
 .workspace.map-expanded > .rail { display: none; }
 .rail { display: block; background: rgba(22, 26, 24, 0.92); border-right: 1px solid rgba(140, 120, 83, 0.55); font-variant-numeric: tabular-nums; }
-.alert-badges { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 7; display: flex; gap: 6px; }
+/* 右上角：战区提醒与地图视角同处一个流式容器，窄屏自动换行——两者不再互相压住 */
+.map-top-right { position: absolute; top: 12px; right: 12px; left: 186px; z-index: 8; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 6px 10px; pointer-events: none; }
+.map-top-right > * { pointer-events: auto; }
+.map-top-right .alert-badges { position: static; top: auto; left: auto; transform: none; display: flex; flex-wrap: wrap; gap: 6px; z-index: auto; }
+.map-top-right .map-top-controls { position: static; top: auto; right: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; }
 .alert-flag { min-height: 26px; padding: 2px 10px; border-radius: 4px 4px 10px 10px; border: 1px solid #8c7853; border-top: 2px solid #d9b56c; background: rgba(28, 34, 30, 0.88); color: #f7e4b2; font-size: 11px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); backdrop-filter: blur(6px); }
 .alert-flag:hover { background: rgba(58, 52, 34, 0.94); border-color: #f0cf84; color: #fff6d6; }
+/* 视图模式面板：左上角、战役名下方，四种模式 + 全屏 */
+.map-view-modes { position: absolute; top: 82px; left: 12px; width: 156px; z-index: 7; display: grid; gap: 5px; padding: 6px 6px 7px; border-radius: 6px; border: 1px solid rgba(140, 120, 83, 0.6); background: rgba(20, 25, 22, 0.86); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); backdrop-filter: blur(7px); }
+.map-view-modes .view-label { padding-bottom: 3px; border-bottom: 1px solid rgba(140, 120, 83, 0.35); font-size: 9.5px; letter-spacing: .16em; color: #c9b98f; }
+.map-view-modes .view-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+.map-view-modes button { min-height: 23px; padding: 2px 6px; font-size: 11px; color: #e6e5d5; background: #1d2922ee; border: 1px solid #5b6d58; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.map-view-modes button:hover { border-color: #d8bc7e; color: #fff6d9; }
+.map-view-modes button[aria-pressed=true] { color: #fff0bd; background: #4d4b36f5; border-color: #bda674; }
+.map-view-modes #view-fullscreen { grid-column: 1 / -1; }
+.view-exit { position: absolute; top: 12px; right: 12px; z-index: 30; padding: 5px 11px; font-size: 11px; font-weight: 600; border-radius: 5px; border: 1px solid #8c7853; background: rgba(28, 34, 30, 0.92); color: #f7e4b2; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); backdrop-filter: blur(6px); }
+.view-exit:hover { border-color: #f0cf84; color: #fff6d6; }
+.view-exit[hidden] { display: none; }
 .scenario-rail, .ledger-section { padding: 12px 11px; }
 .section-title { margin-bottom: 6px; }
 .scenario-card { min-height: 41px; }
@@ -54,7 +69,7 @@ body { overflow: hidden; }
 .territory-status { margin: 7px 0; color: var(--dim); font-size: 10px; }
 .map-heading { top: 15px; left: 15px; }
 .map-heading strong { font-size: 22px; }
-.battle-hud { position: absolute; z-index: 6; top: 57px; right: 12px; width: min(410px, calc(100% - 24px)); max-height: min(42vh, 360px); overflow: auto; padding: 9px; border: 1px solid #c39a65; border-radius: 7px; color: #f3edda; background: linear-gradient(145deg, #202b25f4, #17211deF); box-shadow: 0 9px 26px #141c17a0; backdrop-filter: blur(7px); }
+.battle-hud { position: absolute; z-index: 6; top: calc(18px + var(--map-top-h, 30px)); right: 12px; width: min(410px, calc(100% - 24px)); max-height: min(42vh, 360px); overflow: auto; padding: 9px; border: 1px solid #c39a65; border-radius: 7px; color: #f3edda; background: linear-gradient(145deg, #202b25f4, #17211deF); box-shadow: 0 9px 26px #141c17a0; backdrop-filter: blur(7px); }
 .battle-hud[hidden] { display: none; }
 .battle-hud-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .battle-hud-head strong { color: #f3d4a1; font: 700 16px var(--serif); letter-spacing: .04em; }
@@ -85,7 +100,7 @@ body { overflow: hidden; }
 .map-legend { left: 12px; bottom: 38px; background: #1d2922e0; }
 .territory-note { position: absolute; left: 12px; bottom: 67px; z-index: 1; padding: 3px 7px; border-radius: 3px; font-size: 10px; color: #f3e7c5; background: #1d2922e8; pointer-events: none; }
 .territory-note[hidden] { display: none; }
-.faction-key { position: absolute; left: 12px; top: 82px; z-index: 1; display: grid; gap: 3px; max-height: 40%; overflow: auto; padding: 6px 8px; color: #f3e7c5; background: #1d2922e8; border-radius: 4px; font-size: 10px; }
+.faction-key { position: absolute; left: 12px; top: 196px; z-index: 1; display: grid; gap: 3px; max-height: 40%; overflow: auto; padding: 6px 8px; color: #f3e7c5; background: #1d2922e8; border-radius: 4px; font-size: 10px; }
 .faction-key[hidden] { display: none; }
 .faction-key span { display: flex; gap: 5px; align-items: center; }
 .faction-key i { width: 9px; height: 9px; border-radius: 2px; }
@@ -501,7 +516,7 @@ dialog { background: rgba(22, 26, 24, 0.92); border: 1px solid #8c7853; backdrop
 .hoi-flag-badge { width: 42px; height: 28px; border-radius: 3px; display: grid; place-items: center; font-size: 16px; font-weight: 900; border: 1px solid #d4b46a; box-shadow: 0 2px 6px rgba(0,0,0,0.55), inset 0 0 8px rgba(255,255,255,0.12); flex-shrink: 0; }
 .hoi-flag-badge.ccp { background: linear-gradient(135deg, #9e1b1b 0%, #c72e2e 70%, #e0b443 100%); color: #ffe380; }
 .hoi-flag-badge.roc { background: linear-gradient(135deg, #183d82 0%, #2457ad 52%, #b52626 52%, #c93333 100%); color: #ffffff; }
-.hoi-theaters { position: absolute; top: 52px; right: 10px; z-index: 6; display: grid; gap: 4px; width: 176px; pointer-events: auto; }
+.hoi-theaters { position: absolute; top: calc(18px + var(--map-top-h, 30px)); right: 10px; z-index: 6; display: grid; gap: 4px; width: 176px; pointer-events: auto; }
 .hoi-theater-card { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px; border-radius: 4px; border: 1px solid #6b5e43; background: rgba(20, 25, 22, 0.88); backdrop-filter: blur(5px); color: #ede5ce; font-size: 11px; cursor: pointer; text-align: left; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
 .hoi-theater-card:hover { border-color: #e6c67e; background: rgba(34, 42, 36, 0.94); }
 .hoi-theater-card[aria-pressed="true"] { border-color: #f0cc7a; background: linear-gradient(90deg, rgba(66, 56, 34, 0.94), rgba(26, 33, 28, 0.92)); }
@@ -926,10 +941,18 @@ dialog.hoi-ww2-full .dialog-body {
   .map-workspace > canvas#map { width: 100% !important; height: 100% !important; display: block; }
   .rail { order: 2; width: 100%; max-height: none; border-right: 0 !important; border-top: 1px solid #7f6c47; }
   .hoi-theaters, .map-heading, .map-legend { display: none !important; }
-  .alert-badges { top: 6px; left: 6px; right: auto; flex-wrap: wrap; gap: 4px; max-width: 55%; }
+  .map-top-right { top: 6px; left: 6px; right: 6px; gap: 4px; justify-content: flex-start; }
+  .map-top-right .alert-badges { flex-wrap: wrap; gap: 4px; }
   .alert-badges button { white-space: nowrap; font-size: 10.5px; padding: 3px 6px; }
-  .map-top-controls { top: 6px; right: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 48%; gap: 3px; }
+  .map-top-right .map-top-controls { flex-wrap: wrap; justify-content: flex-start; gap: 3px; flex: 1 1 auto; }
   .map-top-controls button { white-space: nowrap; font-size: 10px; padding: 3px 5px; }
+  /* 窄屏改成整条横排，别让这块面板糊在地图中央挡住兵力 */
+  .map-view-modes { top: calc(8px + var(--map-top-h, 34px)); left: 6px; right: 6px; padding: 3px 4px; gap: 2px; }
+  .map-view-modes .view-label { display: none; }
+  .map-view-modes .view-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .map-view-modes #view-fullscreen { grid-column: auto; }
+  .map-view-modes button { font-size: 9.5px; min-height: 20px; padding: 1px 2px; }
+  .view-exit { top: 6px; right: 6px; font-size: 10.5px; padding: 4px 8px; }
   .map-layers { bottom: 6px; right: 6px; left: 6px; max-width: calc(100% - 12px); display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
   /* 手机竖屏放不下两排十几个图层键：每组改成单行横滚，整条只占两行高度，不再堆三四行压住地图。 */
   .map-layer-modes, .map-layer-toggles { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 3px; scrollbar-width: none; }
@@ -1087,3 +1110,39 @@ dialog.hoi-ww2-full .dialog-body {
   .workspace.inspector-open .map-layers { left: 8px; right: auto; justify-items: start; max-width: calc(100% - min(290px, 81%) - 20px); }
   .workspace.inspector-open .map-zoom { right: calc(min(290px, 81%) + 10px); }
 }
+
+/* ===== 显示模式：只看地图 / 只看师团 / 详细（放在末尾，压过上面的定位规则） ===== */
+/* 只看地图：整套界面只剩画布，退出键与快捷键兜底 */
+body.view-map-only .topbar,
+body.view-map-only .workbar,
+body.view-map-only .rail,
+body.view-map-only .inspector,
+body.view-map-only .command-deck,
+body.view-map-only .bottom,
+body.view-map-only .map-layers,
+body.view-map-only .map-legend,
+body.view-map-only .map-zoom,
+body.view-map-only .map-help,
+body.view-map-only .map-heading,
+body.view-map-only .map-top-right,
+body.view-map-only .map-view-modes,
+body.view-map-only .territory-note,
+body.view-map-only .faction-key,
+body.view-map-only .hoi-theaters,
+body.view-map-only .general-dock,
+body.view-map-only .hoi-battle-plans,
+body.view-map-only .battle-hud,
+body.view-map-only .tutorial-card { display: none !important; }
+body.view-map-only .app { grid-template-rows: minmax(0, 1fr); }
+body.view-map-only .workspace { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
+body.view-map-only .map-workspace { order: 0; width: 100% !important; min-width: 0; height: auto; min-height: 0; }
+
+/* 只看师团：清掉压在地图上的装饰浮层，只留兵牌与城点 */
+body.view-divisions .hoi-theaters,
+body.view-divisions .hoi-battle-plans,
+body.view-divisions .general-dock,
+body.view-divisions .map-layers,
+body.view-divisions .map-legend,
+body.view-divisions .territory-note,
+body.view-divisions .faction-key { display: none !important; }
+body.view-divisions .map-workspace { background: #6f7566; }

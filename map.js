@@ -329,7 +329,7 @@
     }
     rebuildDataIndex(data);
     const options = { mode: 'situation', terrainBack: true, satellite: true, rail: true, province: true, battle: true, maritime: false,
-      supply: false, fort: true, models3d: true, globalLayer: true };
+      supply: false, fort: true, models3d: true, globalLayer: true, view: 'normal' };
     let width = 1;
     let height = 1;
     let camera = { lon: 105, lat: 35, zoom: 12 };
@@ -343,6 +343,8 @@
     let hitCards = [];
     let battleBubbles = [];
     let backgroundKey;
+    // 详细模式会临时打开补给/战役线/工事/兵模，退出时按这份快照还原
+    let detailBackup;
     let lastBattleDays = {};
     let battleEffects = [];
     let commandEffects = [];
@@ -2181,8 +2183,12 @@
 
     function drawCities(layers) {
       const level = zoomLevel();
+      // detail：全部地名按优先级贪心排布；divisions：只留城点与兵牌，隐去地名与装饰图标
+      const labelAll = options.view === 'detail';
+      const plain = options.view === 'divisions';
       const marked = new Set(layers.flatMap((layer) => layer.points || []));
       const awarded = [];
+      let labeled = 0;
       const rank = (city) => (city.id === selection.city ? 80 : 0) + (city.id === highlightedCity ? 60 : 0)
         + (cityPreview(city.id)?.result.ok ? 30 : 0)
         + (marked.has(city.id) ? 24 : 0) + (important.has(city.id) ? 12 : 0) + city.value;
@@ -2215,7 +2221,7 @@
         brush.lineWidth = .8;
         brush.fill();
         brush.stroke();
-        if (city.terrain === 'port' && level !== 'national') {
+        if (city.terrain === 'port' && level !== 'national' && !plain) {
           brush.save();
           brush.font = '700 9px "Microsoft YaHei UI", sans-serif';
           brush.fillStyle = '#9be0ff';
@@ -2225,7 +2231,7 @@
           brush.fillText('⚓', x - 11, y - 5);
           brush.restore();
         }
-        if (options.supply && (Number(city.value) || 0) >= 5 && level !== 'national') {
+        if (options.supply && (Number(city.value) || 0) >= 5 && level !== 'national' && !plain) {
           brush.save();
           brush.font = '700 9px "Microsoft YaHei UI", sans-serif';
           brush.fillStyle = '#ffe599';
@@ -2243,19 +2249,23 @@
           brush.fillText(cool, x - 14, y - 13);
           brush.restore();
         }
-        if (selected || major || highlight && level !== 'national' || focused || valid && selection.command
-          || level === 'detail' || level === 'theater' && station && camera.zoom > 45) {
+        if (!plain && (selected || major || highlight && level !== 'national' || focused || valid && selection.command
+          || level === 'detail' || level === 'theater' && station && camera.zoom > 45
+          || labelAll && labeled < (level === 'national' ? 150 : level === 'theater' ? 280 : 420)
+            && (level === 'national' ? (Number(city.value) || 0) >= 4 : camera.zoom >= 9))) {
           const name = city.name.split('（')[0];
-          brush.font = (major || selected ? '700 ' : '500 ') + (selected ? 14 : major ? 12 : 10) + 'px "Microsoft YaHei UI", sans-serif';
+          const small = labelAll && !major && !selected ? (level === 'national' ? 9.5 : 10) : (selected ? 14 : major ? 12 : 10);
+          brush.font = (major || selected ? '700 ' : '500 ') + small + 'px "Microsoft YaHei UI", sans-serif';
           brush.textBaseline = 'middle';
           const length = brush.measureText(name).width;
           const spacing = valid ? 13 : 7;
           const candidates = [[x + spacing, y], [x - spacing - length, y], [x - length / 2, y - 13], [x - length / 2, y + 14]];
           const position = candidates.find(([left, center]) => left > 2 && left + length < width - 2
-            && !awarded.some((box) => left + length + 3 > box[0] && left - 3 < box[1] && Math.abs(center - box[2]) < 12));
+            && !awarded.some((box) => left + length + 3 > box[0] && left - 3 < box[1] && Math.abs(center - box[2]) < (small >= 12 ? 14 : 10)));
           if (!position) continue;
           const [left, center] = position;
           awarded.push([left, left + length, center]);
+          labeled += 1;
           brush.strokeStyle = '#eee4c6de';
           brush.lineWidth = 2.8;
           brush.strokeText(name, left, center);
@@ -2778,7 +2788,7 @@
         });
       }
       // 区域集群牌放在兵模之后绘制：否则小人会压在兵力数字上，读不出是哪片、多少人。
-      if (macroView) nationalUnits(state.units);
+      if (macroView && options.view !== 'divisions') nationalUnits(state.units);
       // 绘制最近跨距炮兵炮击的抛物线弹道与落点闪光
       for (const st of (state.artilleryStrikes || [])) {
         if (st.date !== state.date && Date.now() - (st.at || 0) > 8000) continue;
@@ -3596,6 +3606,7 @@
       brush.clearRect(0, 0, width, height);
       brush.drawImage(cache, 0, 0, width, height);
       const layers = activeBattleLayers();
+      const plain = options.view === 'divisions';
       drawControl();
       if (state.nightMode) {
         brush.save();
@@ -3613,19 +3624,23 @@
         }
         brush.restore();
       }
-      drawGlobalBackdrop();
-      drawRoutes();
-      drawBattleFronts(performance.now());
-      drawCampaigns(layers);
-      drawSupply();
+      if (!plain) {
+        drawGlobalBackdrop();
+        drawRoutes();
+        drawBattleFronts(performance.now());
+        drawCampaigns(layers);
+        drawSupply();
+      }
       drawCities(layers);
       drawBattles();
-      drawNavy();
-      drawForts();
-      drawIndustry();
-      drawAirForce();
-      drawPlans();
-      drawOrders();
+      if (!plain) {
+        drawNavy();
+        drawForts();
+        drawIndustry();
+        drawAirForce();
+        drawPlans();
+        drawOrders();
+      }
       drawUnits();
       drawOrderActivity(performance.now());
       drawFieldActions(performance.now());
@@ -4012,6 +4027,24 @@
         const legend = document.getElementById('faction-key');
         if (legend && mode !== 'faction') legend.hidden = true;
         draw();
+      },
+      view(name) {
+        const next = ['normal', 'map', 'divisions', 'detail'].includes(name) ? name : 'normal';
+        if (next === 'detail') {
+          if (!detailBackup) {
+            detailBackup = { supply: options.supply, battle: options.battle, fort: options.fort, models3d: options.models3d, rail: options.rail };
+          }
+          options.supply = true; options.battle = true; options.fort = true; options.models3d = true; options.rail = true;
+        } else if (detailBackup) {
+          Object.assign(options, detailBackup);
+          detailBackup = null;
+        }
+        options.view = next;
+        const note = document.getElementById('territory-note');
+        if (note) note.hidden = !['situation', 'faction', 'clean'].includes(options.mode);
+        draw();
+        return { view: next, supply: Boolean(options.supply), battle: Boolean(options.battle),
+          fort: Boolean(options.fort), models3d: Boolean(options.models3d), rail: Boolean(options.rail) };
       },
       overlay(id, enabled) {
         options[id] = enabled;

@@ -1,0 +1,221 @@
+// 视图模式回归：默认 / 只看地图 / 只看师团 / 详细 + 全屏按钮 + 顶部控件不重叠。
+// 用法：node scripts/view-check.cjs
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const http = require('node:http');
+const { setTimeout: wait } = require('node:timers/promises');
+
+async function poll(read, predicate = Boolean) {
+  for (let count = 0; count < 300; count++) {
+    try { const value = await read(); if (predicate(value)) return value; } catch { /* 页面未就绪 */ }
+    await wait(70);
+  }
+  throw new Error('页面加载超时');
+}
+
+const failures = [];
+function check(name, ok, detail = '') {
+  if (ok) console.log('  ✓ ' + name);
+  else { failures.push(name + (detail ? ' — ' + detail : '')); console.log('  ✗ ' + name + (detail ? ' — ' + detail : '')); }
+}
+
+async function main() {
+  const root = path.resolve(__dirname, '..');
+  const server = http.createServer(async (request, response) => {
+    try {
+      const relative = decodeURIComponent(new URL(request.url, 'http://localhost').pathname).replace(/^\/+/, '') || 'index.html';
+      const filename = path.resolve(root, relative);
+      if (!filename.startsWith(root + path.sep)) { response.writeHead(403); response.end(); return; }
+      const data = await fs.readFile(filename);
+      const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+        '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' }[path.extname(filename)] || 'application/octet-stream';
+      response.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store' }); response.end(data);
+    } catch { response.writeHead(404); response.end(); }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const binary = process.env.CIVIL_WAR_CHROMIUM
+    || path.join(process.env.ProgramFiles || 'C:/Program Files', 'Google/Chrome/Application/chrome.exe');
+  const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'civil-war-viewcheck-'));
+  const child = spawn(binary, ['--headless', '--no-sandbox', '--disable-gpu', '--no-first-run',
+    '--remote-debugging-port=0', '--window-size=1280,860', '--user-data-dir=' + profile, 'about:blank'],
+  { windowsHide: true, stdio: 'ignore' });
+  try {
+    const endpoint = await poll(() => fs.readFile(path.join(profile, 'DevToolsActivePort'), 'utf8'));
+    const port = endpoint.split(/\s+/)[0];
+    const targets = await poll(async () => (await fetch('http://127.0.0.1:' + port + '/json/list')).json(),
+      (items) => items.some((item) => item.type === 'page'));
+    const socket = new WebSocket(targets.find((item) => item.type === 'page').webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      socket.addEventListener('open', resolve, { once: true });
+      socket.addEventListener('error', reject, { once: true });
+    });
+    let id = 0;
+    const callbacks = new Map();
+    socket.addEventListener('message', (event) => {
+      const reply = JSON.parse(event.data);
+      const callback = callbacks.get(reply.id);
+      if (!callback) return;
+      callbacks.delete(reply.id);
+      if (reply.error) callback.reject(Error(reply.error.message));
+      else callback.resolve(reply.result);
+    });
+    const request = (method, params = {}) => new Promise((resolve, reject) => {
+      callbacks.set(++id, { resolve, reject });
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+    const evaluate = async (expression) => {
+      const reply = await request('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+      if (reply.exceptionDetails) throw new Error(reply.exceptionDetails.exception?.description || reply.exceptionDetails.text);
+      return reply.result.value;
+    };
+    await request('Runtime.enable');
+    await request('Page.enable');
+    await request('Page.addScriptToEvaluateOnNewDocument', { source: `
+      Object.defineProperty(globalThis, 'CivilWarMap', { configurable: true, set(object) {
+        const mount = object.mount;
+        object.mount = function (...args) { window.testMap = mount(...args); return window.testMap; };
+        Object.defineProperty(globalThis, 'CivilWarMap', { value: object });
+      } });
+    ` });
+    await request('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/' });
+    await poll(() => evaluate('document.querySelector("#date") && document.querySelector("#date").textContent'),
+      (label) => label === '1946.06.26');
+    await evaluate('(() => { const skip = document.querySelector("#tutorial-skip"); if (skip) skip.click(); })()');
+    await evaluate('(() => { const close = document.querySelector("#dialog-close"); if (close && !close.disabled) close.click(); const s = document.querySelector("[data-scenario=war1946]"); if (s) s.click(); const form = document.querySelector("#start-form"); if (form) form.requestSubmit(); })()');
+    await poll(() => evaluate('!!window.testMap'), Boolean);
+    await wait(1400);
+
+    const overlapProbe = `(() => {
+      const rect = (selector) => { const node = document.querySelector(selector); if (!node) return null; const box = node.getBoundingClientRect(); return box.width ? { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height } : null; };
+      const hit = (a, b) => a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const badges = rect('.alert-badges');
+      const controls = rect('.map-top-controls');
+      const heading = rect('.map-heading');
+      const modes = rect('.map-view-modes');
+      const theaters = rect('.hoi-theaters');
+      const canvas = rect('#map');
+      const raw = document.querySelector('#map').getBoundingClientRect();
+      return {
+        rawCanvas: Math.round(raw.width) + 'x' + Math.round(raw.height),
+        workspace: (() => { const w = document.querySelector('.workspace').getBoundingClientRect(); return Math.round(w.width) + 'x' + Math.round(w.height); })(),
+        badgesVsControls: hit(badges, controls), badgesVsHeading: hit(badges, heading), modesVsHeading: hit(modes, heading),
+        controlsVsTheaters: hit(controls, theaters), modesVsTheaters: hit(modes, theaters),
+        canvasWidth: canvas ? Math.round(canvas.width) : 0,
+        badgeCount: document.querySelectorAll('.alert-badges button').length,
+        badgesRight: badges ? Math.round(badges.right) : 0, controlsLeft: controls ? Math.round(controls.left) : 0,
+      };
+    })()`;
+
+    const pressView = async (label) => {
+      await evaluate(`(() => { const button = [...document.querySelectorAll('[data-view]')].find(item => item.textContent.includes(${JSON.stringify(label)})); button.click(); })()`);
+      await wait(650);
+    };
+    const pressOverlay = async (key) => { await evaluate(`document.querySelector('[data-overlay="${key}"]').click()`); await wait(120); };
+
+    const state = `(() => ({
+      body: document.body.className,
+      topbar: getComputedStyle(document.querySelector('.topbar')).display,
+      rail: getComputedStyle(document.querySelector('.rail')).display,
+      layers: getComputedStyle(document.querySelector('.map-layers')).display,
+      deck: getComputedStyle(document.querySelector('.command-deck')).display,
+      exitHidden: document.querySelector('#view-exit').hidden,
+      pressed: [...document.querySelectorAll('[data-view]')].map(b => (b.textContent.trim() + '=' + b.getAttribute('aria-pressed'))).join(','),
+      overlays: ['supply','battle','fort','models3d'].map(k => k + '=' + document.querySelector('[data-overlay="' + k + '"]').getAttribute('aria-pressed')).join(','),
+    }))()`;
+
+    console.log('【默认视图】');
+    let probe = await evaluate(overlapProbe);
+    check('提醒与视角控件不重叠', !probe.badgesVsControls, 'badgesRight=' + probe.badgesRight + ' controlsLeft=' + probe.controlsLeft);
+    check('提醒不压战役标题', !probe.badgesVsHeading);
+    check('视图面板不压战役标题', !probe.modesVsHeading);
+    check('顶部控件不压战区速览', !probe.controlsVsTheaters);
+    check('视图面板不压战区速览', !probe.modesVsTheaters);
+    let view = await evaluate(state);
+    check('默认模式无 body 视图类', view.body.trim() === '', view.body);
+    check('默认模式图层条可见', view.layers !== 'none');
+
+    console.log('【只看地图】');
+    await pressView('只看地图');
+    view = await evaluate(state);
+    probe = await evaluate(overlapProbe);
+    check('body 加上 view-map-only', view.body.includes('view-map-only'), view.body);
+    check('顶栏隐藏', view.topbar === 'none');
+    check('左侧栏隐藏', view.rail === 'none');
+    check('命令栏隐藏', view.deck === 'none');
+    check('图层条隐藏', view.layers === 'none');
+    check('退出按钮出现', view.exitHidden === false);
+    const wideCanvas = probe.canvasWidth;
+    check('画布铺满（宽>1000）', wideCanvas > 1000, String(wideCanvas));
+    await evaluate('document.querySelector("#view-exit").click()');
+    await wait(500);
+    probe = await evaluate(overlapProbe);
+    check('退出后画布退回栏内', probe.canvasWidth < wideCanvas - 100, String(probe.canvasWidth) + ' < ' + wideCanvas);
+
+    console.log('【只看师团】');
+    await pressView('只看师团');
+    view = await evaluate(state);
+    check('body 加上 view-divisions', view.body.includes('view-divisions'), view.body);
+    check('图层条与图例收起', view.layers === 'none');
+    check('面板仍在（可继续操作）', view.rail !== 'none');
+    check('按钮态同步', view.pressed.includes('只看师团=true'), view.pressed);
+
+    console.log('【详细】');
+    await pressView('详细');
+    view = await evaluate(state);
+    check('body 加上 view-detail', view.body.includes('view-detail'), view.body);
+    check('补给自动打开', view.overlays.includes('supply=true'), view.overlays);
+    check('战役线自动打开', view.overlays.includes('battle=true'), view.overlays);
+    check('工事自动打开', view.overlays.includes('fort=true'), view.overlays);
+    check('三维兵模自动打开', view.overlays.includes('models3d=true'), view.overlays);
+
+    console.log('【退出详细还原图层】');
+    await pressOverlay('supply'); // 关闭补给
+    await pressView('默认');
+    view = await evaluate(state);
+    check('回到默认无视图类', view.body.trim() === '', view.body);
+    check('补给关闭', view.overlays.includes('supply=false'), view.overlays);
+    check('图层条恢复', view.layers !== 'none');
+
+    console.log('【快捷键】');
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }))`);
+    await wait(450);
+    check('M 进入只看地图', (await evaluate(state)).body.includes('view-map-only'));
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await wait(450);
+    check('Esc 退出只看地图', (await evaluate(state)).body.trim() === '');
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', bubbles: true }))`);
+    await wait(450);
+    check('D 进入只看师团', (await evaluate(state)).body.includes('view-divisions'));
+    await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', bubbles: true }))`);
+    await wait(450);
+    check('再按 D 回到默认', (await evaluate(state)).body.trim() === '');
+
+    console.log('【窄屏 1024×760】');
+    await request('Emulation.setDeviceMetricsOverride', { width: 1024, height: 760, deviceScaleFactor: 1, mobile: false });
+    await wait(700);
+    probe = await evaluate(overlapProbe);
+    check('窄屏提醒不压视角控件', !probe.badgesVsControls, 'badgesRight=' + probe.badgesRight + ' controlsLeft=' + probe.controlsLeft);
+    check('窄屏视角控件不压战区速览', !probe.controlsVsTheaters);
+    check('窄屏视图面板不压战役标题', !probe.modesVsHeading);
+    await request('Emulation.clearDeviceMetricsOverride');
+    await wait(400);
+
+    console.log('【窄屏 980×720 + 详情抽屉】');
+    await request('Emulation.setDeviceMetricsOverride', { width: 980, height: 720, deviceScaleFactor: 1, mobile: false });
+    await evaluate(`(() => { const city = window.CivilWarData.cities.find(c => c.id === 'beijing') || window.CivilWarData.cities[0]; window.testMap.focus('national'); })()`);
+    await evaluate(`document.querySelector('#mobile-inspector').click()`);
+    await wait(800);
+    probe = await evaluate(overlapProbe);
+    check('抽屉展开时提醒不压视角控件', !probe.badgesVsControls, 'badgesRight=' + probe.badgesRight + ' controlsLeft=' + probe.controlsLeft);
+    await request('Emulation.clearDeviceMetricsOverride');
+  } finally {
+    child.kill();
+    server.close();
+  }
+  console.log(failures.length ? '失败 ' + failures.length + ' 项：' + failures.join(' | ') : '视图模式全部通过');
+  if (failures.length) process.exitCode = 1;
+}
+
+main().catch((error) => { console.error(error.message); process.exit(1); });

@@ -105,17 +105,30 @@
       <section class="map-workspace" aria-label="战役地图">
         <canvas id="map" tabindex="0" aria-label="可缩放中国战区地图"></canvas>
         <div class="map-heading"><span class="map-tag" id="map-tag">东北战区</span><strong id="map-title">辽沈战役</strong></div>
-        <div class="alert-badges" aria-label="战区提醒">
-          <button type="button" id="tutorial-open" class="alert-flag" title="打开锦州战役新手引导">⚑ 锦州引导</button>
-          <button type="button" id="forecast" class="alert-flag" title="推演未来数月局势预测">⚑ 局势预测</button>
+        <div class="map-top-right" aria-label="地图工具与视角">
+          <div class="alert-badges" aria-label="战区提醒">
+            <button type="button" id="tutorial-open" class="alert-flag" title="打开锦州战役新手引导">⚑ 锦州引导</button>
+            <button type="button" id="forecast" class="alert-flag" title="推演未来数月局势预测">⚑ 局势预测</button>
+          </div>
+          <div class="map-top-controls" aria-label="地图视角">
+            <button type="button" id="global-view" title="一键缩放到全球战略视野，查看全球布兵与重大城市港口">全球</button><button type="button" id="national-view">全国</button><button type="button" id="theater-view">战区</button><button type="button" id="detail-view" title="放大查看选中部队或城镇周边">局部</button>
+            <button type="button" id="night-toggle" aria-pressed="false" title="切换昼间姿态与夜间宿营睡觉姿态">🌙 夜间宿营</button>
+            <button type="button" id="map-expand" aria-pressed="false" title="隐藏左侧栏，全屏沙盘视角">展开地图</button>
+            <button type="button" id="find-city">查找城镇</button>
+          </div>
         </div>
+        <div class="map-view-modes" role="group" aria-label="显示模式">
+          <span class="view-label">视图</span>
+          <div class="view-grid">
+            <button type="button" data-view="normal" aria-pressed="true" title="默认：兵牌与地名按缩放自动疏密（Esc 退出特殊视图）">默认</button>
+            <button type="button" data-view="map" aria-pressed="false" title="隐去全部面板与浮层，整屏只剩地图（M）">只看地图</button>
+            <button type="button" data-view="divisions" aria-pressed="false" title="只显示各师团兵牌，隐去地名、铁路与装饰图层（D）">只看师团</button>
+            <button type="button" data-view="detail" aria-pressed="false" title="全部地名 + 补给热区 + 战役线 + 工事 + 三维兵模（V）">详细</button>
+            <button type="button" id="view-fullscreen" aria-pressed="false" title="浏览器全屏，地图可再配「只看地图」用（F）">⛶ 全屏</button>
+          </div>
+        </div>
+        <button type="button" id="view-exit" class="view-exit" hidden title="退出只看地图（Esc）">✕ 退出只看地图</button>
         <section id="battle-hud" class="battle-hud" aria-label="战场指挥" hidden></section>
-        <div class="map-top-controls" aria-label="地图视角">
-          <button type="button" id="global-view" title="一键缩放到全球战略视野，查看全球布兵与重大城市港口">全球</button><button type="button" id="national-view">全国</button><button type="button" id="theater-view">战区</button><button type="button" id="detail-view" title="放大查看选中部队或城镇周边">局部</button>
-          <button type="button" id="night-toggle" aria-pressed="false" title="切换昼间姿态与夜间宿营睡觉姿态">🌙 夜间宿营</button>
-          <button type="button" id="map-expand" aria-pressed="false" title="隐藏左侧栏，全屏沙盘视角">展开地图</button>
-          <button type="button" id="find-city">查找城镇</button>
-        </div>
         <div class="map-layers" aria-label="地图图层">
           <div class="map-layer-modes"><button type="button" data-layer="situation" aria-pressed="true" title="根据游戏城镇控制权推算的势力范围，非历史边界">势力范围(F1)</button><button type="button" data-layer="satellite" aria-pressed="false" title="高清全球实景卫星地图（对齐八九/谷歌卫星图）">卫星</button><button type="button" data-layer="terrain" aria-pressed="false" title="F2 地形图">地形(F2)</button><button type="button" data-layer="terrain3d" aria-pressed="false" title="三维立体山体光影、高地标高与1937-1953年代微观地形">3D地形</button><button type="button" data-layer="faction" aria-pressed="false" title="根据驻军派系推算，非确切行政疆界">派系</button><button type="button" data-layer="contour" aria-pressed="false">等高线</button><button type="button" data-layer="clean" aria-pressed="false" title="浅灰素图：无地形阴影与密集地名，势力色与部队标记最清晰，适合调兵">素图</button></div>
           <div class="map-layer-toggles"><button type="button" data-overlay="satellite" aria-pressed="true" title="在势力范围与3D地形下叠加真实高清卫星实景底图">卫星底图</button><button type="button" data-overlay="terrainBack" aria-pressed="true" title="在势力范围下显示地形，可独立关闭">地形底图</button><button type="button" data-overlay="rail" aria-pressed="true">铁路</button><button type="button" data-overlay="province" aria-pressed="true" title="现代省界参照">省界</button><button type="button" data-overlay="battle" aria-pressed="true" title="史料中的主要地点和大致方向">战役线</button><button type="button" data-overlay="supply" aria-pressed="false" title="F3 蓝区补给充足、黄区偏紧、红区断粮">补给(F3)</button><button type="button" data-overlay="fort" aria-pressed="true" title="已修筑的工事">工事</button><button type="button" data-overlay="maritime" aria-pressed="false">海路</button><button type="button" data-overlay="models3d" aria-pressed="true" title="显示或隐藏地图上的三维兵模">3D兵模</button><button type="button" data-overlay="globalLayer" aria-pressed="true" title="显示或隐藏全球重大城市港口与全球布兵图">全球布兵</button></div>

@@ -2150,7 +2150,12 @@
       + '<div class="card"><h3>工事与编制</h3><p>城镇面板的「修筑工事」由驻军工兵施工，可修战壕、掩体、障碍、'
       + '碉堡、固定炮位与补给站。部队面板的「调整编制」可分配装甲、炮兵、工兵、医护和运输支援。</p></div>'
       + '<div class="card"><h3>看战局</h3><p>空格暂停或继续。滚轮缩放，拖动空白处平移。通过工具栏选择战区和地图图层。'
-      + '战报会列出伤亡、伤员、俘虏和缴获，左侧的「变化」会显示两方从开局至今的城镇归属变化。</p></div></div>');
+      + '战报会列出伤亡、伤员、俘虏和缴获，左侧的「变化」会显示两方从开局至今的城镇归属变化。</p></div>'
+      + '<div class="card"><h3>显示模式</h3><p>左上角「视图」有四种模式：<b>默认</b>按缩放自动疏密；'
+      + '<b>只看地图</b>（M）收起全部面板与浮层，整屏只剩沙盘，按 Esc 返回；'
+      + '<b>只看师团</b>（D）只留各师团兵牌与城点，隐去地名、铁路与装饰图层，看编成最清楚；'
+      + '<b>详细</b>（V）把所有地名排开，并自动打开补给热区、战役线、工事与三维兵模，退出时自动还原。'
+      + '旁边的「全屏」（F）进入浏览器全屏，可和「只看地图」叠着用。</p></div></div>');
   }
 
   function startTutorial(required = false) {
@@ -4175,6 +4180,70 @@
     event.currentTarget.textContent = expanded ? '恢复面板' : '展开地图';
     event.currentTarget.title = expanded ? '恢复两侧面板' : '展开地图，隐藏两侧面板';
   };
+  // ── 显示模式：默认 / 只看地图 / 只看师团 / 详细（+ 浏览器全屏） ──
+  const viewButtons = [...document.querySelectorAll('[data-view]')];
+  let viewMode = 'normal';
+  const viewHints = {
+    normal: '已回到默认视图：兵牌与地名按缩放自动疏密。',
+    map: '只看地图：面板和浮层都收起了，按 Esc 或点右上角「退出」返回。',
+    divisions: '只看师团：地图只留各师团兵牌与城点，地名、铁路与装饰图层已隐去。',
+    detail: '详细模式：全部地名排开，并自动打开补给热区、战役线、工事与三维兵模。',
+  };
+  function applyView(mode) {
+    viewMode = ['normal', 'map', 'divisions', 'detail'].includes(mode) ? mode : 'normal';
+    document.body.classList.toggle('view-map-only', viewMode === 'map');
+    document.body.classList.toggle('view-divisions', viewMode === 'divisions');
+    document.body.classList.toggle('view-detail', viewMode === 'detail');
+    viewButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === viewMode)));
+    // 详细模式在引擎侧自动开图层，这里把按钮状态同步过来，避免界面与实际不符
+    const flags = map.view?.(viewMode) || {};
+    for (const key of ['supply', 'battle', 'fort', 'models3d', 'rail']) {
+      const button = document.querySelector('[data-overlay="' + key + '"]');
+      if (button && key in flags) button.setAttribute('aria-pressed', String(Boolean(flags[key])));
+    }
+    const exit = $('view-exit');
+    if (exit) exit.hidden = viewMode !== 'map';
+    if (viewMode === 'map' && document.querySelector('.workspace')?.classList.contains('inspector-open')) {
+      setInspectorOpen(false);
+    }
+    requestAnimationFrame(() => map.resize?.());
+  }
+  viewButtons.forEach((button) => {
+    button.onclick = () => {
+      const next = button.dataset.view;
+      applyView(next === viewMode ? 'normal' : next);
+      notify(viewHints[viewMode] || viewHints.normal);
+    };
+  });
+  if ($('view-exit')) $('view-exit').onclick = () => { applyView('normal'); notify(viewHints.normal); };
+  if ($('view-fullscreen')) {
+    const fullscreenButton = $('view-fullscreen');
+    const syncFullscreen = () => {
+      const on = Boolean(document.fullscreenElement);
+      fullscreenButton.setAttribute('aria-pressed', String(on));
+      fullscreenButton.textContent = on ? '⛶ 退出全屏' : '⛶ 全屏';
+      requestAnimationFrame(() => map.resize?.());
+    };
+    fullscreenButton.onclick = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch {
+        notify('浏览器拒绝了全屏请求（可能被权限策略拦截），可用 F11 进入全屏。');
+      }
+    };
+    document.addEventListener('fullscreenchange', syncFullscreen);
+  }
+  // 右上工具条换行后高度会变，右侧「战区速览」与战场面板跟着下移，避免压住
+  {
+    const bar = document.querySelector('.map-top-right');
+    const host = document.querySelector('.map-workspace');
+    if (bar && host) {
+      const sync = () => host.style.setProperty('--map-top-h', Math.round(bar.getBoundingClientRect().height) + 'px');
+      new ResizeObserver(sync).observe(bar);
+      sync();
+    }
+  }
   $('find-city').onclick = () => cityPicker();
   $('sector-select').innerHTML = Object.entries(regions).map((item) => option(...item)).join('');
   $('sector-select').onchange = (event) => {
@@ -5796,6 +5865,19 @@
         document.querySelector('[data-' + kind + '="' + val + '"]')?.click();
         return;
       }
+    }
+    if (!event.ctrlKey && !event.metaKey && !event.altKey && !dialog.open
+      && !event.target?.closest?.('input,select,textarea')) {
+      const key = event.key.toLowerCase();
+      const toggle = { m: 'map', d: 'divisions', v: 'detail' }[key];
+      if (toggle) {
+        event.preventDefault();
+        applyView(viewMode === toggle ? 'normal' : toggle);
+        notify(viewHints[viewMode]);
+        return;
+      }
+      if (key === 'f') { event.preventDefault(); $('view-fullscreen')?.click(); return; }
+      if (event.key === 'Escape' && viewMode === 'map') { event.preventDefault(); applyView('normal'); notify(viewHints.normal); return; }
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !dialog.open
       && !event.target.closest('input,select,textarea')) {
