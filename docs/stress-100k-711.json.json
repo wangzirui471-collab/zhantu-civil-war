@@ -1,0 +1,109 @@
+{
+ "seed": 20261129,
+ "iterations": 100000,
+ "workers": 4,
+ "at": "2026-11-29T06:50:28.364Z",
+ "modules": [
+  {
+   "module": "save",
+   "meta": {
+    "iterations": 100000,
+    "workers": 4,
+    "missing": 0,
+    "timeouts": 0,
+    "seconds": 1366
+   },
+   "stats": {
+    "iterations": 100000,
+    "maxKB": 1280.1630859375,
+    "minKB": 218.95703125,
+    "continueChecks": 100,
+    "steps": 800,
+    "maxGen": 0
+   },
+   "failures": []
+  },
+  {
+   "module": "engine",
+   "meta": {
+    "iterations": 100000,
+    "workers": 4,
+    "missing": 0,
+    "timeouts": 0,
+    "seconds": 1581
+   },
+   "stats": {
+    "days": 100000,
+    "games": 1159,
+    "maxDays": 208,
+    "maxUnits": 1200,
+    "changes": 83462,
+    "stalledGames": 4,
+    "holdingStalemates": 4,
+    "holdingStalematesMaxRatio": 2.1,
+    "byMode": {
+     "grand": {
+      "games": 194,
+      "days": 15335
+     },
+     "civil": {
+      "games": 564,
+      "days": 51536
+     },
+     "korea": {
+      "games": 207,
+      "days": 19784
+     },
+     "ww2": {
+      "games": 194,
+      "days": 13345
+     }
+    },
+    "victories": {
+     "ccp": 349,
+     "roc": 181
+    },
+    "ceasefire": 114,
+    "unfinished": 515,
+    "avgChangesPer30": 100.14000000000001
+   },
+   "failures": []
+  },
+  {
+   "module": "render",
+   "meta": {
+    "iterations": 100000,
+    "workers": 4,
+    "missing": 0,
+    "timeouts": 0,
+    "seconds": 2
+   },
+   "stats": {
+    "iterations": 100000,
+    "cards": 661728,
+    "dropped": 75806,
+    "maxCards": 16,
+    "narrow": 28553,
+    "wide": 71447,
+    "viewports": {
+     "768x1024": 14296,
+     "1280x720": 14186,
+     "1920x1080": 14147,
+     "2560x1440": 14501,
+     "1440x900": 14317,
+     "414x896": 14325,
+     "390x780": 14228
+    },
+    "dropHistogram": {
+     "0": 51934,
+     "<50%": 14378,
+     "<20%": 30093,
+     ">=50%": 3595
+    }
+   },
+   "failures": []
+  }
+ ],
+ "seconds": 2949,
+ "complete": true
+}

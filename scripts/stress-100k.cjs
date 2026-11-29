@@ -616,7 +616,8 @@ async function main() {
     }
     const t0 = Date.now();
     process.stdout.write('[' + name + '] ' + iterations + ' 次 / ' + workers + ' 进程 …\n');
-    const timeoutMs = Number(process.env.STRESS_TIMEOUT || 900) * 1000;
+    // 711 城后单分片要 1300s 以上；900s 会把整片杀掉却仍报“0 失败”，默认放到 40 分钟
+    const timeoutMs = Number(process.env.STRESS_TIMEOUT || 2400) * 1000;
     const done = await Promise.all(jobs.map((job) => spawnWorker(name, job.start, job.end, seed, job.file, timeoutMs)));
     const parts = [];
     for (const job of done) {
@@ -628,15 +629,24 @@ async function main() {
     const merged = merge(name, parts, { iterations, workers, missing, timeouts, seconds: Math.round((Date.now() - t0) / 1000) });
     report.modules.push(merged);
     const bad = merged.failures.length;
-    process.stdout.write('[' + name + '] 完成 ' + merged.meta.seconds + 's  失败样本 ' + bad + (missing ? '  缺片 ' + missing : '') + '\n');
+    const lossy = missing > 0 || timeouts > 0;
+    process.stdout.write('[' + name + '] 完成 ' + merged.meta.seconds + 's  失败样本 ' + bad
+      + (missing ? '  缺片 ' + missing : '') + (timeouts ? '  超时 ' + timeouts : '') + '\n');
+    if (lossy) {
+      // 分片被杀等于样本根本没跑，写“0 失败”会被误读成全绿
+      process.stdout.write('   ! 结果不完整：' + (missing || timeouts) + ' 个分片没跑完，本次数据不能作为通过依据\n');
+      report.complete = false;
+    }
     for (const failure of merged.failures.slice(0, 6)) {
       process.stdout.write('   ✗ ' + failure.message + '  ' + JSON.stringify(failure.sample || {}) + '\n');
     }
   }
   report.seconds = Math.round((Date.now() - started) / 1000);
+  report.complete = report.complete !== false;
   const outFile = outPrefix + '.json';
   fs.writeFileSync(outFile, JSON.stringify(report, null, 1), 'utf8');
-  process.stdout.write('\n结果写入 ' + outFile + '（总 ' + report.seconds + 's）\n');
+  process.stdout.write('\n结果写入 ' + outFile + '（总 ' + report.seconds + 's，'
+    + (report.complete ? '完整' : '不完整') + '）\n');
 }
 
 main().catch((error) => { console.error(error); process.exit(1); });
