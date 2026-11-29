@@ -95,7 +95,8 @@ async function main() {
       const heading = rect('.map-heading');
       const modes = rect('.map-view-modes');
       const theaters = rect('.hoi-theaters');
-      const layersBox = rect('.map-layers');
+      const deck = rect('.command-deck');
+      const generals = rect('.general-dock');
       const zoomBox = rect('.map-zoom');
       const legend = rect('.map-legend');
       const canvas = rect('#map');
@@ -105,7 +106,14 @@ async function main() {
         workspace: (() => { const w = document.querySelector('.workspace').getBoundingClientRect(); return Math.round(w.width) + 'x' + Math.round(w.height); })(),
         badgesVsControls: hit(badges, controls), badgesVsHeading: hit(badges, heading), modesVsHeading: hit(modes, heading),
         controlsVsTheaters: hit(controls, theaters), modesVsTheaters: hit(modes, theaters),
-        modesVsLayers: hit(modes, layersBox), modesVsZoom: hit(modes, zoomBox), modesVsLegend: hit(modes, legend),
+        modesVsZoom: hit(modes, zoomBox), modesVsLegend: hit(modes, legend),
+        modesVsDeck: hit(modes, deck), modesVsGenerals: hit(modes, generals),
+        dockInMap: (() => { const m = rect('.map-workspace'); return Boolean(modes && m && modes.top >= m.top - 1 && modes.bottom <= m.bottom + 1 && modes.left >= m.left - 1 && modes.right <= m.right + 1); })(),
+        dockButtons: (() => {
+          const all = [...document.querySelectorAll('.map-view-modes button')];
+          const dead = all.filter((b) => { const r = b.getBoundingClientRect(); if (!r.width) return true; const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !(at === b || b.contains(at) || at?.contains(b)); });
+          return all.length + '/' + dead.map((b) => { const r = b.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return b.textContent.trim() + '@' + (at ? at.tagName.toLowerCase() + '.' + String(at.className || '').split(' ')[0] : 'none'); }).join('|');
+        })(),
         canvasWidth: canvas ? Math.round(canvas.width) : 0,
         badgeCount: document.querySelectorAll('.alert-badges button').length,
         badgesRight: badges ? Math.round(badges.right) : 0, controlsLeft: controls ? Math.round(controls.left) : 0,
@@ -127,7 +135,8 @@ async function main() {
       body: document.body.className,
       topbar: getComputedStyle(document.querySelector('.topbar')).display,
       rail: getComputedStyle(document.querySelector('.rail')).display,
-      layers: getComputedStyle(document.querySelector('.map-layers')).display,
+      layers: (() => { const row = document.querySelector('.map-dock .dock-body'); return row && row.getBoundingClientRect().height > 0 ? 'flex' : 'none'; })(),
+      dock: getComputedStyle(document.querySelector('.map-view-modes')).display,
       deck: getComputedStyle(document.querySelector('.command-deck')).display,
       exitHidden: document.querySelector('#view-exit').hidden,
       pressed: [...document.querySelectorAll('[data-view]')].map(b => (b.textContent.trim() + '=' + b.getAttribute('aria-pressed'))).join(','),
@@ -142,12 +151,15 @@ async function main() {
     check('视图面板不压战役标题', !probe.modesVsHeading);
     check('顶部控件不压战区速览', !probe.controlsVsTheaters);
     check('视图面板不压战区速览', !probe.modesVsTheaters);
-    check('视图面板不压图层条', !probe.modesVsLayers);
+    check('面板不压命令栏', !probe.modesVsDeck);
+    check('面板不压将领栏', !probe.modesVsGenerals);
+    check('面板整体在地图区内', probe.dockInMap);
+    check('面板按钮全部可点', probe.dockButtons.split('/')[1] === '', probe.dockButtons);
     check('视图面板不压缩放键', !probe.modesVsZoom);
     check('视图面板不压图例', !probe.modesVsLegend);
     let view = await evaluate(state);
     check('默认模式无 body 视图类', view.body.trim() === '', view.body);
-    check('默认模式图层条可见', view.layers !== 'none');
+    check('默认模式图层按钮可见', view.layers !== 'none');
 
     console.log('【只看地图】');
     await pressView('地图');
@@ -157,7 +169,7 @@ async function main() {
     check('顶栏隐藏', view.topbar === 'none');
     check('左侧栏隐藏', view.rail === 'none');
     check('命令栏隐藏', view.deck === 'none');
-    check('图层条隐藏', view.layers === 'none');
+    check('面板整体隐藏', view.dock === 'none');
     check('退出按钮出现', view.exitHidden === false);
     const wideCanvas = probe.canvasWidth;
     check('画布铺满（宽>1000）', wideCanvas > 1000, String(wideCanvas));
@@ -170,7 +182,7 @@ async function main() {
     await pressView('师团');
     view = await evaluate(state);
     check('body 加上 view-divisions', view.body.includes('view-divisions'), view.body);
-    check('图层条与图例收起', view.layers === 'none');
+    check('底图与叠加收起', view.layers === 'none');
     check('面板仍在（可继续操作）', view.rail !== 'none');
     check('按钮态同步', view.pressed.includes('师团=true'), view.pressed);
     check('师团视图不改动兵牌粒度', view.density.includes('自动=true'), view.density);
@@ -190,7 +202,7 @@ async function main() {
     view = await evaluate(state);
     check('回到默认无视图类', view.body.trim() === '', view.body);
     check('补给关闭', view.overlays.includes('supply=false'), view.overlays);
-    check('图层条恢复', view.layers !== 'none');
+    check('图层按钮恢复', view.layers !== 'none');
 
     console.log('【兵牌粒度】');
     await pressDensity('region');
@@ -206,6 +218,23 @@ async function main() {
     tier = await tierNow();
     check('自动粒度回到 auto', tier.density === 'auto', JSON.stringify(tier));
     check('粒度按钮互斥', (await evaluate(state)).density.split(',').filter(x => x.endsWith('true')).length === 1);
+
+    console.log('【面板收起】');
+    const dockState = `(() => ({
+      collapsed: document.querySelector('.map-dock').classList.contains('dock-collapsed'),
+      h: Math.round(document.querySelector('.map-dock').getBoundingClientRect().height),
+      rows: [...document.querySelectorAll('.map-dock .dock-body')].map((row) => getComputedStyle(row).display).join(','),
+      expanded: document.querySelector('#dock-collapse').getAttribute('aria-expanded'),
+    }))()`;
+    await evaluate('document.querySelector("#dock-collapse").click()');
+    await wait(400);
+    let dock = await evaluate(dockState);
+    check('收起后只剩视图与兵牌两行', dock.collapsed && dock.h < 60, JSON.stringify(dock));
+    check('收起后底图与叠加行隐藏', dock.rows.split(',').every((d) => d === 'none'), dock.rows);
+    await evaluate('document.querySelector("#dock-collapse").click()');
+    await wait(400);
+    dock = await evaluate(dockState);
+    check('再展开恢复四行', !dock.collapsed && dock.h > 70 && dock.expanded === 'true', JSON.stringify(dock));
 
     console.log('【快捷键】');
     await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }))`);

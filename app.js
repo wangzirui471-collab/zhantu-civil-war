@@ -2158,7 +2158,10 @@
       + '「⛶」（F）进入浏览器全屏。</p>'
       + '<p>第二行是兵牌粒度：<b>自动</b>按缩放切换（拉远看战区合计，中景看军/纵队，近景看师）；'
       + '<b>地区</b>每个战区一张牌只写多少人；<b>纵队</b>一张牌代表整支军并按合计兵力标注；<b>师</b>把团折进师。'
-      + '折叠后的牌点一下就会把整支部队一起选中，不用一个个点。</p></div></div>');
+      + '折叠后的牌点一下就会把整支部队一起选中，不用一个个点。</p>'
+      + '<p>第三、四行是地图图层：<b>底图</b>在势力范围、卫星、地形、派系、素图之间切换（F1/F2/F4/F6）；'
+      + '<b>叠加</b>控制卫星底图、地形底图、铁路、省界、战役线、补给（F3）、工事、海路、3D兵模与全球布兵。'
+      + '右上角的「▾」可以把这个面板收成只剩视图一行（T），给地图让出视野。</p></div></div>');
   }
 
   function startTutorial(required = false) {
@@ -4266,7 +4269,30 @@
       notify(densityHints[densityMode]);
     };
   });
-  // 面板实际高度写进 --view-h，右下角的图层条与缩放键跟着上移，避免叠在一起
+  // 右下角面板可收起：收起后只留「视图」一行，给地图让出视野；状态记在本地
+  {
+    const dock = document.querySelector('.map-dock');
+    const toggle = $('dock-collapse');
+    if (dock && toggle) {
+      let stored = null;
+      try { stored = localStorage.getItem('mapDockCollapsed'); } catch { /* 隐私模式禁用存储 */ }
+      const applyDock = (collapsed) => {
+        dock.classList.toggle('dock-collapsed', collapsed);
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.textContent = collapsed ? '▸' : '▾';
+        toggle.title = collapsed ? '展开底图与叠加图层（T）' : '收起底图与叠加图层，只留视图与兵牌（T）';
+      };
+      applyDock(stored === null ? window.innerWidth < 760 : stored === '1');
+      toggle.onclick = () => {
+        const collapsed = !dock.classList.contains('dock-collapsed');
+        applyDock(collapsed);
+        try { localStorage.setItem('mapDockCollapsed', collapsed ? '1' : '0'); } catch { /* 忽略 */ }
+        requestAnimationFrame(() => map.resize?.());
+      };
+      window.toggleMapDock = () => toggle.click();
+    }
+  }
+  // 面板实际高度写进 --view-h，右侧缩放键跟着上移，避免叠在一起
   {
     const panel = document.querySelector('.map-view-modes');
     const host = document.querySelector('.map-workspace');
@@ -5919,6 +5945,7 @@
         return;
       }
       if (key === 'f') { event.preventDefault(); $('view-fullscreen')?.click(); return; }
+      if (key === 't') { event.preventDefault(); window.toggleMapDock?.(); return; }
       if (event.key === 'Escape' && viewMode === 'map') { event.preventDefault(); applyView('normal'); notify(viewHints.normal); return; }
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !dialog.open

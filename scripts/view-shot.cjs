@@ -103,7 +103,7 @@ async function main() {
       view: document.body.className,
       topbar: getComputedStyle(document.querySelector('.topbar')).display,
       rail: getComputedStyle(document.querySelector('.rail')).display,
-      layers: getComputedStyle(document.querySelector('.map-layers')).display,
+      layers: getComputedStyle(document.querySelector('.map-view-modes .map-layer-toggles')).display,
       canvas: (() => { const box = document.querySelector('#map').getBoundingClientRect(); return Math.round(box.width) + 'x' + Math.round(box.height); })(),
       cards: (window.testMap.markers?.() || []).length,
       tier: (() => { const on = document.querySelector('[data-density][aria-pressed=true]'); return window.testMap.density ? window.testMap.density(on ? on.dataset.density : 'auto') : null; })(),
