@@ -252,9 +252,10 @@ async function main() {
     assert(await evaluate('document.documentElement.scrollHeight <= innerHeight'));
     assert(await evaluate('CivilWarGeography.grids.length === 3 && CivilWarGeography.provinces.length > 30'));
     const mapImageBefore = await evaluate('document.querySelector("#map").toDataURL().length');
-    await click('[data-layer=contour]');
-    assert.notEqual(await evaluate('document.querySelector("#map").toDataURL().length'), mapImageBefore);
+    // 3D地形与等高线图层已删除，改用「地形」验证切换会重绘底图
     await click('[data-layer=terrain]');
+    assert.notEqual(await evaluate('document.querySelector("#map").toDataURL().length'), mapImageBefore);
+    await click('[data-layer=situation]');
     assert(await evaluate('CivilWarData.cities.some(city => city.name === "旅顺")'));
     assert(await evaluate('CivilWarData.routeTypes["shanghai|taipei"] !== "rail"'));
 
@@ -691,7 +692,7 @@ async function main() {
 
     if (process.env.CIVIL_WAR_SCREENSHOT) {
       await request('Emulation.clearDeviceMetricsOverride');
-      await click('[data-layer=contour]');
+      await click('[data-layer=terrain]');
       const result = await request('Page.captureScreenshot', { format: 'png' });
       await fs.writeFile(process.env.CIVIL_WAR_SCREENSHOT, Buffer.from(result.data, 'base64'));
     }

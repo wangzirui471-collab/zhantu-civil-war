@@ -329,7 +329,7 @@
     }
     rebuildDataIndex(data);
     const options = { mode: 'situation', terrainBack: true, satellite: true, rail: true, province: true, battle: true, maritime: false,
-      supply: false, fort: true, models3d: true, globalLayer: true, view: 'normal' };
+      supply: false, fort: true, models3d: true, globalLayer: true, view: 'normal', density: 'auto' };
     let width = 1;
     let height = 1;
     let camera = { lon: 105, lat: 35, zoom: 12 };
@@ -494,15 +494,11 @@
         dark: false,
         url: (z, x, y) => 'https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/' + z + '/' + y + '/' + x,
       },
-      terrain3d: {
+      // 地形底图（晕渲）：势力范围下垫底用，不再是独立图层
+      relief: {
         maxZ: 13,
         dark: false,
         url: (z, x, y) => 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/' + z + '/' + y + '/' + x,
-      },
-      contour: {
-        maxZ: 17,
-        dark: false,
-        url: (z, x, y) => 'https://tile.opentopomap.org/' + z + '/' + x + '/' + y + '.png',
       },
       // 素图：Esri 浅灰矢量底图，全球到 z16，颜色极浅、无地形阴影与地名堆叠，兵力标记最清晰
       clean: {
@@ -690,12 +686,12 @@
         for (let i = 1; i < ring.length; i++) ctx.lineTo(px(ring[i][0]), py(ring[i][1]));
         ctx.closePath();
       }
-      ctx.fillStyle = options.mode === 'contour' ? '#e3d7b7' : '#d3c9a7';
+      ctx.fillStyle = '#d3c9a7';
       ctx.fill();
-      if (options.mode === 'terrain' || options.mode === 'terrain3d' || options.mode === 'contour' || options.terrainBack) {
+      if (options.mode === 'terrain' || options.terrainBack) {
         ctx.save();
         ctx.clip();
-        const demAlpha = options.mode === 'contour' ? .52 : .97;
+        const demAlpha = .97;
         ctx.globalAlpha = demAlpha;
         ctx.imageSmoothingEnabled = true;
         for (const grid of worldGrids) {
@@ -843,88 +839,6 @@
       }
     }
 
-    function showContours(ctx) {
-      const activeGrids = [...worldGrids, ...grids];
-      if (!activeGrids.length) return;
-      const southwest = unproject(0, height);
-      const northeast = unproject(width, 0);
-      const step = camera.zoom >= 1200 ? 25 : camera.zoom >= 260 ? 50 : camera.zoom >= 100 ? 100 : camera.zoom >= 48 ? 200 : camera.zoom >= 24 ? 400 : 800;
-      const paths = new Map();
-      for (const [index, grid] of activeGrids.entries()) {
-        const stride = camera.zoom < 19 ? 3 : camera.zoom < 35 ? 2 : 1;
-        const left = Math.max(0, Math.floor((southwest[0] - grid.west) / grid.step / stride) * stride);
-        const top = Math.max(0, Math.floor((grid.north - northeast[1]) / grid.step / stride) * stride);
-        const right = Math.min(grid.width - stride, Math.ceil((northeast[0] - grid.west) / grid.step));
-        const bottom = Math.min(grid.height - stride, Math.ceil((grid.north - southwest[1]) / grid.step));
-        const later = activeGrids.slice(index + 1);
-        for (let row = top; row < bottom; row += stride) for (let col = left; col < right; col += stride) {
-          const lon = grid.west + col * grid.step;
-          const lat = grid.north - row * grid.step;
-          if (later.some((item) => lon >= item.west && lon < item.east && lat <= item.north && lat > item.south)) continue;
-          const corners = [grid.at(row, col), grid.at(row, col + stride), grid.at(row + stride, col + stride), grid.at(row + stride, col)];
-          const start = Math.max(step, Math.ceil(Math.min(...corners) / step) * step);
-          const end = Math.max(...corners);
-          const size = grid.step * stride;
-          const coord = [[lon, lat], [lon + size, lat], [lon + size, lat - size], [lon, lat - size]];
-          for (let level = start; level < end; level += step) {
-            const intersections = [];
-            for (let side = 0; side < 4; side++) {
-              const other = (side + 1) % 4;
-              const a = corners[side], b = corners[other];
-              if ((a < level) === (b < level)) continue;
-              const fraction = (level - a) / (b - a);
-              intersections.push(project(coord[side][0] + fraction * (coord[other][0] - coord[side][0]),
-                coord[side][1] + fraction * (coord[other][1] - coord[side][1])));
-            }
-            if (!paths.has(level)) paths.set(level, new Path2D());
-            const path = paths.get(level);
-            for (let i = 1; i < intersections.length; i += 2) {
-              path.moveTo(...intersections[i - 1]);
-              path.lineTo(...intersections[i]);
-            }
-          }
-        }
-      }
-      for (const [level, path] of paths) {
-        const main = level % (step * 5) === 0;
-        ctx.strokeStyle = main ? '#694d37af' : '#775c416e';
-        ctx.lineWidth = main ? 1.08 : .62;
-        ctx.stroke(path);
-      }
-      ctx.font = '10px "Microsoft YaHei UI", sans-serif';
-      ctx.fillStyle = '#614c37';
-      ctx.fillText('等高距 ' + step + ' 米', 15, height - 115);
-    }
-
-    function sampleElevation(rawLon, lat) {
-      const lon = normalizeLon(rawLon);
-      for (let i = grids.length - 1; i >= 0; i--) {
-        const g = grids[i];
-        if (lon >= g.west && lon <= g.east && lat <= g.north && lat >= g.south) {
-          const fc = (lon - g.west) / g.step;
-          const fr = (g.north - lat) / g.step;
-          const c0 = clamp(Math.floor(fc), 0, g.width - 2);
-          const r0 = clamp(Math.floor(fr), 0, g.height - 2);
-          const tx = fc - c0, ty = fr - r0;
-          const h00 = g.at(r0, c0), h10 = g.at(r0, c0 + 1), h01 = g.at(r0 + 1, c0), h11 = g.at(r0 + 1, c0 + 1);
-          return (h00 * (1 - tx) + h10 * tx) * (1 - ty) + (h01 * (1 - tx) + h11 * tx) * ty;
-        }
-      }
-      for (let i = worldGrids.length - 1; i >= 0; i--) {
-        const g = worldGrids[i];
-        if (lon >= g.west && lon <= g.east && lat <= g.north && lat >= g.south) {
-          const fc = (lon - g.west) / g.step;
-          const fr = (g.north - lat) / g.step;
-          const c0 = clamp(Math.floor(fc), 0, g.width - 2);
-          const r0 = clamp(Math.floor(fr), 0, g.height - 2);
-          const tx = fc - c0, ty = fr - r0;
-          const h00 = g.at(r0, c0), h10 = g.at(r0, c0 + 1), h01 = g.at(r0 + 1, c0), h11 = g.at(r0 + 1, c0 + 1);
-          return (h00 * (1 - tx) + h10 * tx) * (1 - ty) + (h01 * (1 - tx) + h11 * tx) * ty;
-        }
-      }
-      return 0;
-    }
-
     function drawCroppedGrid(ctx, grid, alpha) {
       for (const off of visibleWorldOffsets()) {
         const [a, b] = projectAt(grid.west, grid.north, off);
@@ -947,82 +861,6 @@
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(grid.relief, sx, sy, sw, sh, dx0, dy0, dx1 - dx0, dy1 - dy0);
       }
-    }
-
-    function drawTerrain3DRelief(ctx) {
-      const is3DMode = options.mode === 'terrain3d';
-      if (!is3DMode) return;
-      const cell = 32;
-      const cols = Math.ceil(width / cell) + 1;
-      const rows = Math.ceil(height / cell) + 1;
-      const elev = new Float32Array(cols * rows);
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const [lon, lat] = unproject(c * cell, r * cell);
-          elev[r * cols + c] = sampleElevation(lon, lat);
-        }
-      }
-      ctx.save();
-      const liftScale = is3DMode ? clamp(camera.zoom * 0.012, 0.008, 0.032) : 0.007;
-      // 绘制 3D 立体山脊斜坡光影与高程透视层叠（完全符合 1937–1953 历史地貌）
-      for (let r = 1; r < rows - 1; r++) {
-        for (let c = 1; c < cols - 1; c++) {
-          const h = elev[r * cols + c];
-          if (h < 160) continue;
-          const hx = elev[r * cols + (c + 1)] - elev[r * cols + (c - 1)];
-          const hy = elev[(r + 1) * cols + c] - elev[(r - 1) * cols + c];
-          const slope = Math.hypot(hx, hy);
-          if (slope < 22 && h < 900) continue;
-          const px = c * cell;
-          const py = r * cell;
-          const lift = clamp(h * liftScale, 2, is3DMode ? 26 : 12);
-          // 东南背阴山坡立体投影
-          if (is3DMode || slope > 45) {
-            ctx.fillStyle = h > 2600 ? 'rgba(46, 56, 72, 0.24)' : 'rgba(54, 48, 36, 0.20)';
-            ctx.beginPath();
-            ctx.moveTo(px - cell * 0.45, py + cell * 0.15);
-            ctx.lineTo(px + cell * 0.05, py - lift);
-            ctx.lineTo(px + cell * 0.62, py + cell * 0.28);
-            ctx.closePath();
-            ctx.fill();
-            // 西北向阳山坡暖光高光
-            ctx.fillStyle = h > 3200 ? 'rgba(250, 248, 240, 0.34)' : 'rgba(244, 224, 174, 0.20)';
-            ctx.beginPath();
-            ctx.moveTo(px - cell * 0.55, py + cell * 0.18);
-            ctx.lineTo(px + cell * 0.05, py - lift);
-            ctx.lineTo(px - cell * 0.05, py + cell * 0.20);
-            ctx.closePath();
-            ctx.fill();
-          }
-        }
-      }
-      // 局部最高峰标高三角点（△ 842m）
-      const peaks = [];
-      for (let r = 2; r < rows - 2; r += 2) {
-        for (let c = 2; c < cols - 2; c += 2) {
-          const h = elev[r * cols + c];
-          if (h < 350) continue;
-          if (h >= elev[(r - 1) * cols + c] && h >= elev[(r + 1) * cols + c]
-            && h >= elev[r * cols + (c - 1)] && h >= elev[r * cols + (c + 1)]) {
-            peaks.push({ x: c * cell, y: r * cell, h: Math.round(h) });
-          }
-        }
-      }
-      peaks.sort((a, b) => b.h - a.h);
-      const placed = [];
-      ctx.font = '600 9.5px "Microsoft YaHei UI", sans-serif';
-      ctx.textAlign = 'center';
-      for (const pk of peaks.slice(0, is3DMode ? 18 : 10)) {
-        if (placed.some((p) => Math.hypot(p.x - pk.x, p.y - pk.y) < 95)) continue;
-        placed.push(pk);
-        const label = '△ ' + pk.h + 'm';
-        ctx.strokeStyle = 'rgba(242, 232, 206, 0.85)';
-        ctx.lineWidth = 2.4;
-        ctx.strokeText(label, pk.x, pk.y - 4);
-        ctx.fillStyle = '#4a3520';
-        ctx.fillText(label, pk.x, pk.y - 4);
-      }
-      ctx.restore();
     }
 
     function drawHistoricalMicroDetails(ctx) {
@@ -1269,9 +1107,7 @@
       const activeTileStyle = options.mode === 'clean' ? 'clean'
         : options.mode === 'satellite' ? 'satellite'
         : options.mode === 'terrain' ? 'terrain'
-        : options.mode === 'terrain3d' ? 'terrain3d'
-        : options.mode === 'contour' ? 'contour'
-        : options.satellite ? 'satellite' : (options.terrainBack ? 'terrain3d' : null);
+        : options.satellite ? 'satellite' : (options.terrainBack ? 'relief' : null);
       const useSatellite = Boolean(activeTileStyle);
       const isDarkTiles = activeTileStyle === 'satellite';
       const isCleanTiles = activeTileStyle === 'clean';
@@ -1286,12 +1122,6 @@
         }
         const tilesOk = drawOnlineTiles(ctx, activeTileStyle);
         satDrawn = tilesOk && isDarkTiles;
-        if (options.mode === 'terrain3d') {
-          drawTerrain3DRelief(ctx);
-          showContours(ctx);
-        } else if (options.mode === 'contour' && !tilesOk) {
-          showContours(ctx);
-        }
         // 叠加清晰国界与水系
         if (options.province && worldGeo?.borders?.length) {
           ctx.save();
@@ -1314,7 +1144,7 @@
           ctx.restore();
         }
         if (camera.zoom >= 85 && !isCleanTiles) drawHistoricalMicroDetails(ctx);
-      } else if (camera.zoom < 45 && options.mode !== 'contour') {
+      } else if (camera.zoom < 45) {
         // 宏观/全球/战区视角直接使用 WebGL GPU 着色器（或 4096×2048 纹理贴图）完成 360° 球形底图渲染！
         ensureWorldAtlas();
         if (gpuPipe) {
@@ -1361,10 +1191,6 @@
           ctx.fillRect(0, 0, width, height);
           blitWorldTexture(ctx, worldAtlas, worldAtlas.width, worldAtlas.height);
         }
-        if (options.mode === 'terrain3d') {
-          drawTerrain3DRelief(ctx);
-          showContours(ctx);
-        }
       } else {
         const sea = ctx.createLinearGradient(0, 0, width, height);
         if (data.theaterMode === 'ww2' || data.theaterMode === 'korea') {
@@ -1377,17 +1203,15 @@
         ctx.fillStyle = sea;
         ctx.fillRect(0, 0, width, height);
         shape(ctx, land);
-        ctx.fillStyle = options.mode === 'contour' ? '#e3d7b7' : '#d3c9a7';
+        ctx.fillStyle = '#d3c9a7';
         ctx.fill();
-        if (options.mode === 'terrain' || options.mode === 'terrain3d' || options.mode === 'contour' || options.terrainBack) {
+        if (options.mode === 'terrain' || options.terrainBack) {
           ctx.save();
           ctx.clip();
-          const demAlpha = options.mode === 'contour' ? .52 : .97;
+          const demAlpha = .97;
           // 视口精准裁剪绘制全球 AWS Mapzen DEM + 东亚 0.1° 超高清 SRTM DEM（支持 24000 倍超大缩放）
           for (const grid of worldGrids) drawCroppedGrid(ctx, grid, demAlpha);
           for (const grid of grids) drawCroppedGrid(ctx, grid, demAlpha);
-          // 3D 立体地形光影与高地标高
-          drawTerrain3DRelief(ctx);
           // 叠加真实世界主要河流线
           const worldRivers = globalThis.CivilWarWorld?.rivers || [];
           if (worldRivers.length) {
@@ -1407,7 +1231,6 @@
         ctx.lineWidth = (data.theaterMode === 'ww2' || data.theaterMode === 'korea') ? 1.05 : .85;
         shape(ctx, land);
         ctx.stroke();
-        if (options.mode === 'contour' || options.mode === 'terrain3d') showContours(ctx);
 
         if (options.province && worldGeo?.borders?.length) {
           ctx.save();
@@ -2474,6 +2297,18 @@
         brush.drawImage(sprite, bounds.left, bounds.top, bounds.width, bounds.height, x + (w-dw)/2, y + h-dh, dw, dh);
       }
 
+    // 兵牌分级：一个城里能塞几十支师团，全画出来等于把地图盖住。
+    // region 只给战区合计（「华北 共 23 万」），corps 给军/纵队一张牌并把下辖折进去，
+    // division 给师一张牌（团折进师），all 才逐支画。auto 按缩放切换。
+    function unitTier() {
+      const density = ['region', 'corps', 'division', 'all'].includes(options.density) ? options.density : 'auto';
+      if (density !== 'auto') return density;
+      if (camera.zoom < 26) return 'region';
+      if (camera.zoom < detailZoom) return 'corps';
+      if (camera.zoom < 260) return 'division';
+      return 'all';
+    }
+
     function drawUnits() {
       hitCards = [];
       const units = deployed();
@@ -2482,7 +2317,7 @@
       const localStrength = globalThis.CivilWarHuman3D.formationStrengthByCity(state.units);
       const chosen = new Set(selection.units ?? []);
       const national = zoomLevel() === 'national';
-      const macroView = camera.zoom < 26;
+      const tier = unitTier();
       const nightMode = Boolean(state.nightMode);
       const now = performance.now();
       // 宏观先铺区域集群牌（这张图上的"谁占哪片、多少人"），具体部队牌等放大再逐支展开。
@@ -2490,7 +2325,40 @@
       const priority = (unit) => (unit.id === selection.unit ? 10_000 : 0) + (chosen.has(unit.id) ? 9_000 : 0)
         + (unit.id === selection.guideUnit ? 8_000 : 0)
         + (unit.side === state.player ? 1_000 : 0) + Math.min(unit.strength / 100, 900);
-      const candidates = units.filter((unit) => !national || !unit.parent || unit.id === selection.unit)
+
+      // 把下辖折进锚点：corps 折到军/纵队，division 只折到师，all 各自独立。
+      // 折进来的是同一城同一方的实际部队，跨城的仍单独立牌，不然远处那支会从图上消失。
+      const anchorDepth = tier === 'corps' ? 0 : tier === 'division' ? 1 : -1;
+      const anchorOf = (unit) => {
+        if (anchorDepth < 0) return unit;
+        let current = unit;
+        for (let step = 0; step < anchorDepth; step += 1) {
+          const parent = current.parent ? unitById.get(current.parent) : null;
+          if (!parent) break;
+          current = parent;
+        }
+        return current;
+      };
+      const groups = new Map();
+      for (const unit of units) {
+        const anchor = anchorOf(unit);
+        const lead = anchor && anchor.city === unit.city && anchor.side === unit.side ? anchor : unit;
+        const key = lead.id + '|' + unit.city + '|' + unit.side;
+        let record = groups.get(key);
+        if (!record) {
+          record = { unit: lead, ids: [], strength: 0 };
+          groups.set(key, record);
+        }
+        if (!record.ids.includes(unit.id)) record.ids.push(unit.id);
+        record.strength += localStrength.get(unit.id + '|' + unit.city) ?? (parentIds.has(unit.id) ? 0 : unit.strength);
+      }
+      const groupOf = (unit) => groups.get(unit.id + '|' + unit.city + '|' + unit.side);
+
+      // region 由区域合计牌负责，这里只留选中的那支，方便直接下令。
+      const candidates = (tier === 'region'
+        ? units.filter((unit) => unit.id === selection.unit || unit.id === selection.guideUnit)
+        : [...groups.values()].map((record) => record.unit))
+        .filter((unit, index, list) => Boolean(unit) && list.indexOf(unit) === index)
         .sort((a, b) => priority(b) - priority(a));
 
       // 已显示的下级从上级的显示人物中扣除，避免同一兵员重复绘制。
@@ -2532,9 +2400,10 @@
         const show3D = Boolean(options.models3d) && Boolean(humanRenderer) && width > 520;
 
         members.forEach((unit, idx) => {
-          // 宏观（全球/全国）视角：兵牌只留势力与兵力，避免番号叠成数字墙。
-          const macro = camera.zoom < 26;
-          const totalInSide = members.length;
+          // 同城同级的其它部队已经在上面折进这张牌，这里只取折叠结果。
+          const group = groupOf(unit);
+          const totalInSide = group ? group.ids.length : 1;
+          const groupStrength = group && group.strength > 0 ? group.strength : unit.strength;
           const ringSlot = idx === 0 ? 0 : (idx % 2 === 1 ? Math.ceil(idx / 2) : -Math.ceil(idx / 2));
           let ux = cx, uy = cy;
           if (unit.camp?.distKm > 0 && Number.isFinite(unit.camp.lon) && Number.isFinite(unit.camp.lat)) {
@@ -2555,36 +2424,15 @@
             brush.restore();
           } else if (ringSlot !== 0) {
             const spread = national ? 48 : zoomLevel() === 'detail' ? 86 : 68;
-            ux = cx + ringSlot * spread;
+            // 同城部队扇形排开，但要收在画布内：原来最远能甩出两千像素，牌直接画到屏幕外，等于凭空消失。
+            ux = clamp(cx + ringSlot * spread, 46, Math.max(46, width - 130));
             uy = cy + (unit.side === 'ccp' ? -Math.abs(ringSlot) * 7 : Math.abs(ringSlot) * 7);
-          }
-
-          // 宏观/战区缩放下同城次级非选中单位直接聚合进首牌（不再额外堆叠 3D 兵墙与重叠标签），点开首牌即可查看全城纵队
-          const focusedEarly = unit.id === selection.unit || unit.id === selection.guideUnit || chosen.has(unit.id);
-          if (idx > 0 && !focusedEarly && (macro || camera.zoom < 56)) {
-            const primaryCard = hitCards.find((rect) => !rect.figureHit && rect.primary && rect.unit?.city === unit.city && rect.unit?.side === unit.side);
-            if (primaryCard) {
-              if (!primaryCard.stack.includes(unit.id)) primaryCard.stack.push(unit.id);
-              const n = primaryCard.stack.length;
-              brush.save();
-              brush.fillStyle = '#a67d37';
-              brush.beginPath();
-              brush.roundRect(primaryCard.left + primaryCard.width - 21, primaryCard.top + 1.5, 19, 11.5, 3);
-              brush.fill();
-              brush.fillStyle = '#fff9e6';
-              brush.font = '700 8px "Microsoft YaHei UI", sans-serif';
-              brush.textAlign = 'center';
-              brush.textBaseline = 'middle';
-              brush.fillText('×' + n, primaryCard.left + primaryCard.width - 11.5, primaryCard.top + 7.5);
-              brush.restore();
-              return;
-            }
           }
 
           // 每支纵队有自己的兵模和可点击区域；小人数量按该驻地的实际基层兵力计算。
           const localCount = localStrength.get(unit.id + '|' + unit.city) ?? (parentIds.has(unit.id) ? 0 : unit.strength);
-          const strength = Math.max(0, localCount - (shownChildren.get(unit.id + '|' + unit.city) || 0));
-          if (show3D && strength > 0 && (!macro || idx === 0)) {
+          const strength = Math.max(0, (groupStrength || localCount) - (shownChildren.get(unit.id + '|' + unit.city) || 0));
+          if (show3D && strength > 0 && idx === 0) {
             const battle = state.battles?.[unit.order?.target] || state.battles?.[unit.city];
             const action = globalThis.CivilWarHuman3D.orderAction(unit, Boolean(battle), nightMode);
             const gSet = globalThis.GameSettings || { modelScale: 1, maxModelsMacro: 4 };
@@ -2593,7 +2441,7 @@
             // 宏观与中景视角严格限制单队兵模上限，杜绝低地国家/华北堆出几十排兵模高墙；局部放大后自动展开完整人数阵型
             const macroCap = Math.max(1, gSet.maxModelsMacro || 4);
             // 宏观每城只留 2 个兵模做兵种标识；否则七八十支军队各铺一排小人，直接把地图糊住。
-            const count = macro ? Math.min(rawCount, 2) : camera.zoom < 40 ? Math.min(rawCount, macroCap) : rawCount;
+            const count = camera.zoom < 26 ? Math.min(rawCount, 2) : camera.zoom < 40 ? Math.min(rawCount, macroCap) : rawCount;
             const columns = Math.min(count, 4);
             const soldierKind = unit.nationModel || 'human';
             const sprite = humanRenderer.frame(unit.side, !['idle', 'hold', 'sleep'].includes(action), now, soldierKind, action, unit.group || '');
@@ -2641,18 +2489,14 @@
             }
           }
 
-          // 宏观下逐支兵牌已被区域集群取代；只有玩家选中的部队仍单独挂牌，方便直接下令。
-          if (macro && unit.id !== selection.unit && unit.id !== selection.guideUnit) return;
+          // 区域合计牌由 nationalUnits 负责，这里只剩选中的那支单独挂牌。
           const stanceIcon = { ambush: '🥷', feint: '🎭', forced_march: '⚡', night_infiltrate: '🌙' }[unit.tacticalStance] || '';
-          // 全国视角下几十支军队挤在华北，写全番号必然叠成数字墙。
-          // 宏观只留「势力 + 兵力」两个信息，放大到战区级再看番号与状态。
-          const sideTag = unit.side === 'ccp' ? '共' : '国';
-          const label = macro
-            ? stanceIcon + sideTag + ' ' + (localCount >= 10000
-              ? (localCount / 10000).toFixed(1) + '万'
-              : Math.max(1, Math.round(localCount / 1000)) + 'k')
-            : stanceIcon + shortUnitName(unit);
-          brush.font = (macro ? '700 9.5px ' : national ? '700 9.5px ' : '700 11px ') + '"Microsoft YaHei UI", sans-serif';
+          // 分级后一张牌代表整支军/师，番号旁直接标合计兵力，不用点开才知道多少人。
+          const troops = groupStrength >= 10000
+            ? (groupStrength / 10000).toFixed(1) + '万'
+            : Math.max(1, Math.round(groupStrength / 1000)) + 'k';
+          const label = stanceIcon + shortUnitName(unit) + (tier === 'all' ? '' : ' ' + troops);
+          brush.font = (national ? '700 9.5px ' : '700 11px ') + '"Microsoft YaHei UI", sans-serif';
           const status = unit.order
             ? (unit.order.type === 'defend' && unit.city === unit.order.target ? '守阵地'
               : unit.order.type === 'entrench' && unit.city === unit.order.target ? '挖战壕'
@@ -2661,12 +2505,10 @@
             : nightMode ? '宿营中'
             : state.log.slice(-15).some((entry) => entry.unitId === unit.id && entry.phase === 'arrival') ? '已抵达' : '';
 
-          const cardWidth = macro
-            ? clamp(brush.measureText(label).width + 12, 34, 54)
-            : national
-              ? clamp(brush.measureText(label).width + 12, 42, 74)
-              : clamp(brush.measureText(label).width + 20, status ? 74 : 58, 118);
-          const cardHeight = macro ? 15 : national ? 18 : 28;
+          const cardWidth = national
+            ? clamp(brush.measureText(label).width + 12, 42, 84)
+            : clamp(brush.measureText(label).width + 20, status ? 82 : 58, 132);
+          const cardHeight = national ? 18 : 28;
 
           const choices = idx === 0
             ? [[ux - cardWidth / 2, uy + 8], [ux + 9, uy + 5], [ux - cardWidth - 9, uy + 5], [ux - cardWidth / 2, uy + 38], [ux - cardWidth / 2, uy - 38], [ux + 12, uy - 30], [ux - cardWidth - 12, uy - 30], [ux - cardWidth / 2, uy + 66]]
@@ -2677,10 +2519,10 @@
             && top < rect.top + rect.height + 2 && top + cardHeight > rect.top - 2);
           const fit = choices.find((pt) => pt[0] > 2 && pt[1] > 4 && pt[0] + cardWidth < width - 2 && pt[1] + cardHeight < height - 4 && !collides(pt));
           const focused = unit.id === selection.unit || unit.id === selection.guideUnit || chosen.has(unit.id);
-          // 屏幕空间兵牌聚合：在宏观/战区缩放下，若非选中兵牌仍与已有同方兵牌严重重叠，则聚合进该兵牌并更新 ×N 角标，避免华北/西欧文字叠成噪点
-          if (!fit && !focused && (macro || camera.zoom < 56)) {
+          // 屏幕空间兜底聚合：实在摆不下就并进同方最近那张牌，避免字压字糊成一片。
+          if (!fit && !focused && (tier !== 'all' || camera.zoom < 56)) {
             const host = collides(choices[0]) || hitCards.find((rect) => !rect.figureHit && rect.unit?.side === unit.side
-              && Math.hypot((rect.left + rect.width / 2) - ux, (rect.top + rect.height / 2) - uy) < (macro ? 130 : 92));
+              && Math.hypot((rect.left + rect.width / 2) - ux, (rect.top + rect.height / 2) - uy) < 92);
             if (host && host.unit?.side === unit.side) {
               if (!host.stack.includes(unit.id)) host.stack.push(unit.id);
               const n = host.stack.length;
@@ -2718,23 +2560,23 @@
 
           brush.fillStyle = '#fff3d7';
           brush.textBaseline = 'middle';
-          brush.fillText(label, left + 5, top + (macro ? 7.6 : national ? 9 : 8.5), cardWidth - (idx === 0 && totalInSide > 1 ? 17 : 8));
-          if (idx === 0 && totalInSide > 1) {
+          brush.fillText(label, left + 5, top + (national ? 9 : 8.5), cardWidth - (totalInSide > 1 ? 20 : 8));
+          if (totalInSide > 1) {
             brush.save();
             brush.fillStyle = '#8c7853';
             brush.beginPath();
-            brush.roundRect(left + cardWidth - (macro ? 16 : 19), top + (macro ? 1.5 : 2), macro ? 14 : 17, macro ? 9 : 11, 3);
+            brush.roundRect(left + cardWidth - 19, top + 2, 17, 11, 3);
             brush.fill();
             brush.fillStyle = '#fff7df';
-            brush.font = '700 ' + (macro ? 7 : 8) + 'px "Microsoft YaHei UI", sans-serif';
+            brush.font = '700 8px "Microsoft YaHei UI", sans-serif';
             brush.textAlign = 'center';
-            brush.fillText('×' + totalInSide, left + cardWidth - (macro ? 9 : 10.5), top + (macro ? 6.2 : 7.5));
+            brush.fillText('×' + totalInSide, left + cardWidth - 10.5, top + 7.5);
             brush.restore();
           }
 
-          if (!national && !macro) {
+          if (!national) {
             brush.font = '500 9px "Microsoft YaHei UI", sans-serif';
-            const believed = unit.side === state.player ? localCount : Math.round(localCount / 100) * 100;
+            const believed = unit.side === state.player ? groupStrength : Math.round(groupStrength / 100) * 100;
             const badge = profileLabels[unit.profile || unit.branch] || '步';
             brush.fillStyle = '#e6e0c8';
             brush.fillText((status || badge) + ' · ' + (unit.side === state.player ? '' : '约') + round.format(believed), left + 5, top + 20.5, cardWidth - 10);
@@ -2757,9 +2599,11 @@
           }
 
           // 仅保留 2D 部队牌与城镇锚点的点击判定（彻底关闭 3D 兵模点击抢焦点！）
-          hitCards.push({ unit, stack: [unit.id], anchorX: ux, anchorY: uy + 16, primary: idx === 0, left, top, width: cardWidth, height: cardHeight });
-          if (idx === 0 && !national && !macro) {
-            hitCards.push({ unit, stack: [unit.id], anchorX: cx, anchorY: cy + 16, primaryPin: true, figureHit: true, left: cx - 14, top: cy + 8, width: 28, height: 18 });
+          // stack 带上折叠进来的下辖，点一张牌就能把整支军/师一起选中下令。
+          const stack = group && group.ids.length ? group.ids.slice() : [unit.id];
+          hitCards.push({ unit, stack, anchorX: ux, anchorY: uy + 16, primary: idx === 0, left, top, width: cardWidth, height: cardHeight });
+          if (idx === 0 && !national) {
+            hitCards.push({ unit, stack, anchorX: cx, anchorY: cy + 16, primaryPin: true, figureHit: true, left: cx - 14, top: cy + 8, width: 28, height: 18 });
           }
           // 选中己方部队且开启射程圈时，实时绘制炮兵真实公里射程圈
           if (unit.id === selection.unit && unit.side === state.player && (globalThis.GameSettings?.showRangeRings !== false)) {
@@ -2788,7 +2632,8 @@
         });
       }
       // 区域集群牌放在兵模之后绘制：否则小人会压在兵力数字上，读不出是哪片、多少人。
-      if (macroView && options.view !== 'divisions') nationalUnits(state.units);
+      // 区域合计牌：region 级（或缩到全国）时只报「哪片、多少人」
+      if (unitTier() === 'region') nationalUnits(state.units);
       // 绘制最近跨距炮兵炮击的抛物线弹道与落点闪光
       for (const st of (state.artilleryStrikes || [])) {
         if (st.date !== state.date && Date.now() - (st.at || 0) > 8000) continue;
@@ -4028,6 +3873,11 @@
         if (legend && mode !== 'faction') legend.hidden = true;
         draw();
       },
+      density(name) {
+        options.density = ['auto', 'region', 'corps', 'division', 'all'].includes(name) ? name : 'auto';
+        draw();
+        return { density: options.density, tier: unitTier(), zoom: Math.round(camera.zoom) };
+      },
       view(name) {
         const next = ['normal', 'map', 'divisions', 'detail'].includes(name) ? name : 'normal';
         if (next === 'detail') {
@@ -4043,7 +3893,7 @@
         const note = document.getElementById('territory-note');
         if (note) note.hidden = !['situation', 'faction', 'clean'].includes(options.mode);
         draw();
-        return { view: next, supply: Boolean(options.supply), battle: Boolean(options.battle),
+        return { view: next, density: options.density, supply: Boolean(options.supply), battle: Boolean(options.battle),
           fort: Boolean(options.fort), models3d: Boolean(options.models3d), rail: Boolean(options.rail) };
       },
       overlay(id, enabled) {

@@ -23,6 +23,7 @@ async function main() {
   const viewport = process.argv[4] || 'keep';
   const zoom = Number(process.argv[5]) || 0;
   const size = process.argv[6] || '1440,930';
+  const density = process.argv[7] || '';
   const root = path.resolve(__dirname, '..');
   const server = http.createServer(async (request, response) => {
     try {
@@ -88,8 +89,11 @@ async function main() {
     await poll(() => evaluate('!!window.testMap'), Boolean);
     await wait(1200);
     if (mode !== 'normal') {
-      const label = { map: '只看地图', divisions: '只看师团', detail: '详细' }[mode] || mode;
-      await evaluate(`(() => { const button = [...document.querySelectorAll('[data-view]')].find(item => item.textContent.includes(${JSON.stringify(label)})); if (button) button.click(); })()`);
+      const label = { map: '地图', divisions: '师团', detail: '详细' }[mode] || mode;
+      await evaluate(`(() => { const button = [...document.querySelectorAll('[data-view]')].find(item => item.textContent.trim() === ${JSON.stringify(label)}); if (button) button.click(); })()`);
+    }
+    if (density) {
+      await evaluate(`(() => { const button = document.querySelector('[data-density="' + ${JSON.stringify(density)} + '"]'); if (button) button.click(); })()`);
     }
     if (viewport === 'national') await evaluate('window.testMap.focus("national")');
     else if (viewport === 'theater') await evaluate('window.testMap.detail("beijing"), window.testMap.zoom(1.4)');
@@ -102,6 +106,7 @@ async function main() {
       layers: getComputedStyle(document.querySelector('.map-layers')).display,
       canvas: (() => { const box = document.querySelector('#map').getBoundingClientRect(); return Math.round(box.width) + 'x' + Math.round(box.height); })(),
       cards: (window.testMap.markers?.() || []).length,
+      tier: (() => { const on = document.querySelector('[data-density][aria-pressed=true]'); return window.testMap.density ? window.testMap.density(on ? on.dataset.density : 'auto') : null; })(),
     }))()`);
     const shot = await request('Page.captureScreenshot', { format: 'png' });
     await fs.writeFile(out, Buffer.from(shot.data, 'base64'));

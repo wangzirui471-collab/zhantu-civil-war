@@ -1892,7 +1892,7 @@
       + [...leadersById.values()].map(leaderCard).join('') + '</div></details>'
       + '<details class="card"><summary>数据说明与参考资料</summary><div class="stack">'
       + (Data.notes || []).map((item) => '<p>' + escape(item) + '</p>').join('')
-      + '<p>高程用于生成地形图和等高线。省界是现代地理参照，历史城镇、控制范围及路线采用剧本数据。</p>'
+      + '<p>高程用于生成地形图。省界是现代地理参照，历史城镇、控制范围及路线采用剧本数据。</p>'
       + (globalThis.CivilWarGeography?.sources || []).map((item) => sourceLink(item.url, item.title)).join('')
       + (Data.sources || []).map((item) => sourceLink(item.url, item.title)).join('') + '</div></details>');
   }
@@ -2151,11 +2151,14 @@
       + '碉堡、固定炮位与补给站。部队面板的「调整编制」可分配装甲、炮兵、工兵、医护和运输支援。</p></div>'
       + '<div class="card"><h3>看战局</h3><p>空格暂停或继续。滚轮缩放，拖动空白处平移。通过工具栏选择战区和地图图层。'
       + '战报会列出伤亡、伤员、俘虏和缴获，左侧的「变化」会显示两方从开局至今的城镇归属变化。</p></div>'
-      + '<div class="card"><h3>显示模式</h3><p>左上角「视图」有四种模式：<b>默认</b>按缩放自动疏密；'
-      + '<b>只看地图</b>（M）收起全部面板与浮层，整屏只剩沙盘，按 Esc 返回；'
-      + '<b>只看师团</b>（D）只留各师团兵牌与城点，隐去地名、铁路与装饰图层，看编成最清楚；'
+      + '<div class="card"><h3>显示模式</h3><p>右下角面板第一行是视图：<b>默认</b>按缩放自动疏密；'
+      + '<b>地图</b>（M）收起全部面板与浮层，整屏只剩沙盘，按 Esc 返回；'
+      + '<b>师团</b>（D）只留部队兵牌与城点，隐去地名、铁路与装饰图层；'
       + '<b>详细</b>（V）把所有地名排开，并自动打开补给热区、战役线、工事与三维兵模，退出时自动还原。'
-      + '旁边的「全屏」（F）进入浏览器全屏，可和「只看地图」叠着用。</p></div></div>');
+      + '「⛶」（F）进入浏览器全屏。</p>'
+      + '<p>第二行是兵牌粒度：<b>自动</b>按缩放切换（拉远看战区合计，中景看军/纵队，近景看师）；'
+      + '<b>地区</b>每个战区一张牌只写多少人；<b>纵队</b>一张牌代表整支军并按合计兵力标注；<b>师</b>把团折进师。'
+      + '折叠后的牌点一下就会把整支部队一起选中，不用一个个点。</p></div></div>');
   }
 
   function startTutorial(required = false) {
@@ -4182,13 +4185,30 @@
   };
   // ── 显示模式：默认 / 只看地图 / 只看师团 / 详细（+ 浏览器全屏） ──
   const viewButtons = [...document.querySelectorAll('[data-view]')];
+  const densityButtons = [...document.querySelectorAll('[data-density]')];
   let viewMode = 'normal';
+  let densityMode = 'auto';
+  let densityBeforeView = null;
   const viewHints = {
     normal: '已回到默认视图：兵牌与地名按缩放自动疏密。',
     map: '只看地图：面板和浮层都收起了，按 Esc 或点右上角「退出」返回。',
-    divisions: '只看师团：地图只留各师团兵牌与城点，地名、铁路与装饰图层已隐去。',
+    divisions: '师团视图：地名与装饰图层已隐去，只剩部队兵牌；粒度由下面「兵牌」行控制，默认按缩放自动切换到纵队级。',
     detail: '详细模式：全部地名排开，并自动打开补给热区、战役线、工事与三维兵模。',
   };
+  const densityHints = {
+    auto: '兵牌自动分级：拉远看战区合计，中景看军/纵队，近景看师。',
+    region: '兵牌按战区合计：每个战区一张牌，只写该方有多少人。',
+    corps: '兵牌按军/纵队合并：一张牌代表整支军并标合计兵力，点牌整支一起选中。',
+    division: '兵牌按师合并：团折进师，同城多师各自立牌。',
+  };
+  function syncDensityButtons() {
+    densityButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.density === densityMode)));
+  }
+  function applyDensity(mode) {
+    densityMode = ['auto', 'region', 'corps', 'division'].includes(mode) ? mode : 'auto';
+    syncDensityButtons();
+    map.density?.(densityMode);
+  }
   function applyView(mode) {
     viewMode = ['normal', 'map', 'divisions', 'detail'].includes(mode) ? mode : 'normal';
     document.body.classList.toggle('view-map-only', viewMode === 'map');
@@ -4200,6 +4220,11 @@
     for (const key of ['supply', 'battle', 'fort', 'models3d', 'rail']) {
       const button = document.querySelector('[data-overlay="' + key + '"]');
       if (button && key in flags) button.setAttribute('aria-pressed', String(Boolean(flags[key])));
+    }
+    // 视图会临时改兵牌粒度（师团视图压到师级），按钮状态要跟着引擎走
+    if (flags.density) {
+      densityMode = flags.density;
+      syncDensityButtons();
     }
     const exit = $('view-exit');
     if (exit) exit.hidden = viewMode !== 'map';
@@ -4233,6 +4258,23 @@
       }
     };
     document.addEventListener('fullscreenchange', syncFullscreen);
+  }
+  // 兵牌粒度：地区 / 纵队 / 师 / 自动
+  densityButtons.forEach((button) => {
+    button.onclick = () => {
+      applyDensity(button.dataset.density);
+      notify(densityHints[densityMode]);
+    };
+  });
+  // 面板实际高度写进 --view-h，右下角的图层条与缩放键跟着上移，避免叠在一起
+  {
+    const panel = document.querySelector('.map-view-modes');
+    const host = document.querySelector('.map-workspace');
+    if (panel && host) {
+      const sync = () => host.style.setProperty('--view-h', Math.round(panel.getBoundingClientRect().height) + 8 + 'px');
+      new ResizeObserver(sync).observe(panel);
+      sync();
+    }
   }
   // 右上工具条换行后高度会变，右侧「战区速览」与战场面板跟着下移，避免压住
   {
@@ -5572,8 +5614,8 @@
       redrawAll();
     };
     body.querySelector('#ww2-layer-toggle').onclick = (ev) => {
-      mapLayer = mapLayer === 'ww2' ? 'terrain' : mapLayer === 'terrain' ? 'contour' : 'ww2';
-      ev.currentTarget.textContent = mapLayer === 'terrain' ? '🗺️ 地形浮雕' : mapLayer === 'contour' ? '🗺️ 等高线' : '🗺️ 势力范围';
+      mapLayer = mapLayer === 'ww2' ? 'terrain' : 'ww2';
+      ev.currentTarget.textContent = mapLayer === 'terrain' ? '🗺️ 地形浮雕' : '🗺️ 势力范围';
       redrawAll();
     };
     mapCanvas.addEventListener('contextmenu', (ev) => {

@@ -46,14 +46,16 @@ body { overflow: hidden; }
 .map-top-right .map-top-controls { position: static; top: auto; right: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; }
 .alert-flag { min-height: 26px; padding: 2px 10px; border-radius: 4px 4px 10px 10px; border: 1px solid #8c7853; border-top: 2px solid #d9b56c; background: rgba(28, 34, 30, 0.88); color: #f7e4b2; font-size: 11px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); backdrop-filter: blur(6px); }
 .alert-flag:hover { background: rgba(58, 52, 34, 0.94); border-color: #f0cf84; color: #fff6d6; }
-/* 视图模式面板：左上角、战役名下方，四种模式 + 全屏 */
-.map-view-modes { position: absolute; top: 82px; left: 12px; width: 156px; z-index: 7; display: grid; gap: 5px; padding: 6px 6px 7px; border-radius: 6px; border: 1px solid rgba(140, 120, 83, 0.6); background: rgba(20, 25, 22, 0.86); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); backdrop-filter: blur(7px); }
-.map-view-modes .view-label { padding-bottom: 3px; border-bottom: 1px solid rgba(140, 120, 83, 0.35); font-size: 9.5px; letter-spacing: .16em; color: #c9b98f; }
-.map-view-modes .view-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
-.map-view-modes button { min-height: 23px; padding: 2px 6px; font-size: 11px; color: #e6e5d5; background: #1d2922ee; border: 1px solid #5b6d58; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+/* 视图 + 兵牌粒度：右下角两行，别压在标题区和兵力中间 */
+.map-view-modes { position: absolute; right: 10px; bottom: 11px; z-index: 7; display: grid; gap: 4px; padding: 5px 6px; border-radius: 6px; border: 1px solid rgba(140, 120, 83, 0.6); background: rgba(20, 25, 22, 0.88); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); backdrop-filter: blur(7px); }
+.map-view-modes .view-row { display: flex; align-items: center; gap: 3px; }
+.map-view-modes .view-label { flex: 0 0 auto; width: 24px; font-size: 9px; letter-spacing: .08em; color: #c9b98f; }
+.map-view-modes button { min-height: 22px; padding: 2px 7px; font-size: 10.5px; color: #e6e5d5; background: #1d2922ee; border: 1px solid #5b6d58; border-radius: 4px; cursor: pointer; white-space: nowrap; }
 .map-view-modes button:hover { border-color: #d8bc7e; color: #fff6d9; }
 .map-view-modes button[aria-pressed=true] { color: #fff0bd; background: #4d4b36f5; border-color: #bda674; }
-.map-view-modes #view-fullscreen { grid-column: 1 / -1; }
+/* 右下角原有两个浮层往上让，高度由脚本写进 --view-h */
+.map-layers { bottom: calc(11px + var(--view-h, 62px)); }
+.map-zoom { bottom: calc(11px + var(--view-h, 62px)); }
 .view-exit { position: absolute; top: 12px; right: 12px; z-index: 30; padding: 5px 11px; font-size: 11px; font-weight: 600; border-radius: 5px; border: 1px solid #8c7853; background: rgba(28, 34, 30, 0.92); color: #f7e4b2; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); backdrop-filter: blur(6px); }
 .view-exit:hover { border-color: #f0cf84; color: #fff6d6; }
 .view-exit[hidden] { display: none; }
@@ -93,14 +95,14 @@ body { overflow: hidden; }
 .battle-hud-note { margin: 5px 0 0; color: #b9c5b7; font-size: 9px; line-height: 1.35; }
 .map-top-controls { top: 12px; right: 12px; }
 .map-top-controls button { font-size: 11px; }
-.map-layers { position: absolute; inset: auto 48px 11px auto; display: grid; justify-items: end; gap: 4px; max-width: calc(100% - 62px); z-index: 6; }
+.map-layers { position: absolute; inset: auto 48px auto auto; display: grid; justify-items: end; gap: 4px; max-width: calc(100% - 62px); z-index: 6; }
 .map-layer-modes, .map-layer-toggles { display: flex; gap: 3px; flex-wrap: wrap; justify-content: flex-end; }
 .map-layers button { min-height: 24px; font-size: 10px; padding: 2px 6px; color: #e6e5d5; background: #1d2922ee; border-color: #5b6d58; }
 .map-layers button[aria-pressed=true] { color: #fff0bd; background: #4d4b36f5; border-color: #bda674; }
 .map-legend { left: 12px; bottom: 38px; background: #1d2922e0; }
 .territory-note { position: absolute; left: 12px; bottom: 67px; z-index: 1; padding: 3px 7px; border-radius: 3px; font-size: 10px; color: #f3e7c5; background: #1d2922e8; pointer-events: none; }
 .territory-note[hidden] { display: none; }
-.faction-key { position: absolute; left: 12px; top: 196px; z-index: 1; display: grid; gap: 3px; max-height: 40%; overflow: auto; padding: 6px 8px; color: #f3e7c5; background: #1d2922e8; border-radius: 4px; font-size: 10px; }
+.faction-key { position: absolute; left: 12px; top: 82px; z-index: 1; display: grid; gap: 3px; max-height: 40%; overflow: auto; padding: 6px 8px; color: #f3e7c5; background: #1d2922e8; border-radius: 4px; font-size: 10px; }
 .faction-key[hidden] { display: none; }
 .faction-key span { display: flex; gap: 5px; align-items: center; }
 .faction-key i { width: 9px; height: 9px; border-radius: 2px; }
@@ -108,7 +110,7 @@ body { overflow: hidden; }
 .map-legend .shell-key { border-top-color: #ffe6a2; border-top-style: dotted; }
 .map-legend .sea-key { border-top-color: #91c9e4; }
 .map-help { left: 12px; bottom: 11px; background: #e4dcc2e8; color: #29382e; border-radius: 3px; padding: 2px 6px; text-shadow: none; max-width: 310px; }
-.map-zoom { bottom: 11px; right: 10px; }
+.map-zoom { bottom: calc(11px + var(--view-h, 62px)); right: 10px; }
 /* 详情抽屉占独立一列：展开时把地图挤窄，不再压住右下角图层按钮、兵牌与图例 */
 .workspace.inspector-open { grid-template-columns: 208px minmax(0, 1fr) clamp(272px, 22vw, 336px); }
 .workspace.map-expanded.inspector-open { grid-template-columns: minmax(0, 1fr) clamp(272px, 22vw, 336px); }
@@ -946,14 +948,13 @@ dialog.hoi-ww2-full .dialog-body {
   .alert-badges button { white-space: nowrap; font-size: 10.5px; padding: 3px 6px; }
   .map-top-right .map-top-controls { flex-wrap: wrap; justify-content: flex-start; gap: 3px; flex: 1 1 auto; }
   .map-top-controls button { white-space: nowrap; font-size: 10px; padding: 3px 5px; }
-  /* 窄屏改成整条横排，别让这块面板糊在地图中央挡住兵力 */
-  .map-view-modes { top: calc(8px + var(--map-top-h, 34px)); left: 6px; right: 6px; padding: 3px 4px; gap: 2px; }
+  /* 窄屏：两行按钮各占一行，贴在底部，别糊在地图中央挡兵力 */
+  .map-view-modes { left: 6px; right: 6px; bottom: 6px; padding: 3px 4px; gap: 2px; }
+  .map-view-modes .view-row { gap: 2px; }
   .map-view-modes .view-label { display: none; }
-  .map-view-modes .view-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .map-view-modes #view-fullscreen { grid-column: auto; }
-  .map-view-modes button { font-size: 9.5px; min-height: 20px; padding: 1px 2px; }
+  .map-view-modes button { flex: 1 1 0; font-size: 9.5px; min-height: 20px; padding: 1px 2px; }
   .view-exit { top: 6px; right: 6px; font-size: 10.5px; padding: 4px 8px; }
-  .map-layers { bottom: 6px; right: 6px; left: 6px; max-width: calc(100% - 12px); display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
+  .map-layers { bottom: calc(6px + var(--view-h, 54px)); right: 6px; left: 6px; max-width: calc(100% - 12px); display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
   /* 手机竖屏放不下两排十几个图层键：每组改成单行横滚，整条只占两行高度，不再堆三四行压住地图。 */
   .map-layer-modes, .map-layer-toggles { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 3px; scrollbar-width: none; }
   .map-layer-modes::-webkit-scrollbar, .map-layer-toggles::-webkit-scrollbar { display: none; }

@@ -95,6 +95,9 @@ async function main() {
       const heading = rect('.map-heading');
       const modes = rect('.map-view-modes');
       const theaters = rect('.hoi-theaters');
+      const layersBox = rect('.map-layers');
+      const zoomBox = rect('.map-zoom');
+      const legend = rect('.map-legend');
       const canvas = rect('#map');
       const raw = document.querySelector('#map').getBoundingClientRect();
       return {
@@ -102,6 +105,7 @@ async function main() {
         workspace: (() => { const w = document.querySelector('.workspace').getBoundingClientRect(); return Math.round(w.width) + 'x' + Math.round(w.height); })(),
         badgesVsControls: hit(badges, controls), badgesVsHeading: hit(badges, heading), modesVsHeading: hit(modes, heading),
         controlsVsTheaters: hit(controls, theaters), modesVsTheaters: hit(modes, theaters),
+        modesVsLayers: hit(modes, layersBox), modesVsZoom: hit(modes, zoomBox), modesVsLegend: hit(modes, legend),
         canvasWidth: canvas ? Math.round(canvas.width) : 0,
         badgeCount: document.querySelectorAll('.alert-badges button').length,
         badgesRight: badges ? Math.round(badges.right) : 0, controlsLeft: controls ? Math.round(controls.left) : 0,
@@ -109,9 +113,14 @@ async function main() {
     })()`;
 
     const pressView = async (label) => {
-      await evaluate(`(() => { const button = [...document.querySelectorAll('[data-view]')].find(item => item.textContent.includes(${JSON.stringify(label)})); button.click(); })()`);
+      await evaluate(`(() => { const button = [...document.querySelectorAll('[data-view]')].find(item => item.textContent.trim() === ${JSON.stringify(label)}); button.click(); })()`);
       await wait(650);
     };
+    const pressDensity = async (key) => {
+      await evaluate(`document.querySelector('[data-density="${key}"]').click()`);
+      await wait(500);
+    };
+    const tierNow = () => evaluate(`(() => { const on = document.querySelector('[data-density][aria-pressed=true]'); return window.testMap.density(on ? on.dataset.density : 'auto'); })()`);
     const pressOverlay = async (key) => { await evaluate(`document.querySelector('[data-overlay="${key}"]').click()`); await wait(120); };
 
     const state = `(() => ({
@@ -122,6 +131,7 @@ async function main() {
       deck: getComputedStyle(document.querySelector('.command-deck')).display,
       exitHidden: document.querySelector('#view-exit').hidden,
       pressed: [...document.querySelectorAll('[data-view]')].map(b => (b.textContent.trim() + '=' + b.getAttribute('aria-pressed'))).join(','),
+      density: [...document.querySelectorAll('[data-density]')].map(b => (b.textContent.trim() + '=' + b.getAttribute('aria-pressed'))).join(','),
       overlays: ['supply','battle','fort','models3d'].map(k => k + '=' + document.querySelector('[data-overlay="' + k + '"]').getAttribute('aria-pressed')).join(','),
     }))()`;
 
@@ -132,12 +142,15 @@ async function main() {
     check('视图面板不压战役标题', !probe.modesVsHeading);
     check('顶部控件不压战区速览', !probe.controlsVsTheaters);
     check('视图面板不压战区速览', !probe.modesVsTheaters);
+    check('视图面板不压图层条', !probe.modesVsLayers);
+    check('视图面板不压缩放键', !probe.modesVsZoom);
+    check('视图面板不压图例', !probe.modesVsLegend);
     let view = await evaluate(state);
     check('默认模式无 body 视图类', view.body.trim() === '', view.body);
     check('默认模式图层条可见', view.layers !== 'none');
 
     console.log('【只看地图】');
-    await pressView('只看地图');
+    await pressView('地图');
     view = await evaluate(state);
     probe = await evaluate(overlapProbe);
     check('body 加上 view-map-only', view.body.includes('view-map-only'), view.body);
@@ -154,12 +167,13 @@ async function main() {
     check('退出后画布退回栏内', probe.canvasWidth < wideCanvas - 100, String(probe.canvasWidth) + ' < ' + wideCanvas);
 
     console.log('【只看师团】');
-    await pressView('只看师团');
+    await pressView('师团');
     view = await evaluate(state);
     check('body 加上 view-divisions', view.body.includes('view-divisions'), view.body);
     check('图层条与图例收起', view.layers === 'none');
     check('面板仍在（可继续操作）', view.rail !== 'none');
-    check('按钮态同步', view.pressed.includes('只看师团=true'), view.pressed);
+    check('按钮态同步', view.pressed.includes('师团=true'), view.pressed);
+    check('师团视图不改动兵牌粒度', view.density.includes('自动=true'), view.density);
 
     console.log('【详细】');
     await pressView('详细');
@@ -177,6 +191,21 @@ async function main() {
     check('回到默认无视图类', view.body.trim() === '', view.body);
     check('补给关闭', view.overlays.includes('supply=false'), view.overlays);
     check('图层条恢复', view.layers !== 'none');
+
+    console.log('【兵牌粒度】');
+    await pressDensity('region');
+    let tier = await tierNow();
+    check('地区粒度生效', tier.tier === 'region', JSON.stringify(tier));
+    await pressDensity('corps');
+    tier = await tierNow();
+    check('纵队粒度生效', tier.tier === 'corps', JSON.stringify(tier));
+    await pressDensity('division');
+    tier = await tierNow();
+    check('师粒度生效', tier.tier === 'division', JSON.stringify(tier));
+    await pressDensity('auto');
+    tier = await tierNow();
+    check('自动粒度回到 auto', tier.density === 'auto', JSON.stringify(tier));
+    check('粒度按钮互斥', (await evaluate(state)).density.split(',').filter(x => x.endsWith('true')).length === 1);
 
     console.log('【快捷键】');
     await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true }))`);
