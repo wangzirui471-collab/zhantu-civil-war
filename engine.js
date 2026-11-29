@@ -2282,6 +2282,8 @@
     const day = Math.floor(Date.parse(state.date) / dayMillis);
     const garrisons = groupByCity(tree.combat);
     const pressure = frontPressure(map, state, tree);
+    // 全线已有四十天没打起来，说明双方都在等对方先动：此后的出击门槛放宽，避免永久对峙。
+    const staleFront = (state.lastBattleDate ?? state.date) <= shiftDays(state.date, -40);
     for (const army of tree.armies) {
       // 按军队 id 错峰，每 7 天轮一次指令；错峰保证每天只有七分之一部队换命令，而不是全国同一天动作。
       if (army.strength <= 0 || army.inactive || (day + hash(army.id)) % 7 !== 0) continue;
@@ -2328,8 +2330,28 @@
         const progress = distance === undefined ? adjacent : adjacent.filter(neighbor => distances.get(neighbor) < distance);
         // 计划目标仍然是首选方向；只有该方向确实打不动（受阻、守军太强）时，才轮到其他接敌方向，
         // 否则一支被堵在强城下的军队会原地站到战役结束。
-        const progressTargets = progress.filter(neighbor => state.owners[neighbor] !== army.side);
-        const targets = progressTargets.length ? progressTargets : adjacent.filter(neighbor => state.owners[neighbor] !== army.side);
+        // 跨海目标先看有没有船：行军阶段按 ceil(兵力/1500) 收运输船，凑不够就直接"放弃渡海"，
+        // AI 于是反复下令、反复放弃，整条战线看起来像冻结。全球沙盒 / 朝鲜 / 太平洋剧本实测就是这个死法。
+        // 行军是逐支结算的（每支按 ceil(兵力/1500) 占船），所以判可达性看单支最大需求即可；
+        // 用总兵力求和会让同城好几支部队永远"凑不够船"，整条海上战线直接放弃。
+        const liftNeeded = strikePool.reduce((need, member) => Math.max(need, Math.ceil(member.strength / 1500)), 1);
+        const liftHave = state.navy?.[army.side]?.transports ?? 0;
+        const canCross = (neighbor) => !seaLink(map, city, neighbor) || liftHave >= liftNeeded;
+        const rawProgress = progress.filter(neighbor => state.owners[neighbor] !== army.side);
+        const rawTargets = rawProgress.length
+          ? rawProgress
+          : adjacent.filter(neighbor => state.owners[neighbor] !== army.side);
+        // 前沿全在海对岸：一边征用民船，一边不把命令浪费在过不去的方向上。
+        if (rawTargets.length && !rawTargets.some(canCross)) {
+          const navy = state.navy?.[army.side];
+          if (navy && liftHave < Math.max(liftNeeded, 12)) {
+            navy.transports = liftHave + 1;
+            const economy = state.economy?.[army.side];
+            if (economy) economy.treasury = Math.max(0, num(economy.treasury, 0) - 9000);
+          }
+        }
+        const progressTargets = rawProgress.filter(canCross);
+        const targets = progressTargets.length ? progressTargets : rawTargets.filter(canCross);
         // 计划目标方向只有在"明显打不动"时才让位：兵力不到守军四分之三，或近一个半月强攻被击退过。
         // 仅仅"这一仗没把握"不该分散兵力去打旁边的软柿子，否则自动战线就形同虚设。
         const objectiveBlocked = progressTargets.length > 0 && progressTargets.every((neighbor) => {
@@ -2343,7 +2365,8 @@
             && entry.date >= shiftDays(state.date, -45));
         });
         const flankTargets = objectiveBlocked
-          ? adjacent.filter(neighbor => state.owners[neighbor] !== army.side && !progressTargets.includes(neighbor))
+          ? adjacent.filter(neighbor => state.owners[neighbor] !== army.side
+            && !progressTargets.includes(neighbor) && canCross(neighbor))
           : [];
         let target;
         let best = -Infinity;
@@ -2368,7 +2391,10 @@
             const caution = (state.log ?? []).some(entry => entry.type === 'battle-end' && entry.city === neighbor
               && entry.side === army.side && entry.result === 'repelled'
               && entry.date >= shiftDays(state.date, -12)) ? 1.18 : 1;
-            const required = (isTaiwan(node) ? 2.4 : 1.12) * (overstretched ? 1.08 : 1) * caution * cautionFront / readiness;
+            // 双方都算成"打不动"时战线会永久冻结（朝鲜 1950-09 实测连续 81 天零交火）。
+            // 连续 40 天没有开战才放宽门槛：正常交战中不额外加码，避免把稳守的一方推出去送死。
+            const required = (isTaiwan(node) ? 2.4 : 1.12) * (overstretched ? 1.08 : 1) * caution * cautionFront / readiness
+              * (staleFront ? 0.85 : 1);
             const ongoing = state.battles?.[neighbor];
             const stalling = ongoing && ongoing.side === army.side && ongoing.lastRatio < 0.95;
             const local = otherTheater && army.side === state.player && node?.region === army.area ? 0.35 : 0;
@@ -2694,6 +2720,7 @@
       lastRatio: 1,
     };
     state.battles[city.id] = record;
+    state.lastBattleDate = state.date;
     addLog(state, sideNames[side] + '开始对' + city.name + '发起' + record.period + '。', 'battle-start',
       { city: city.id, side, defendingSide, period: record.period });
     return record;
@@ -3680,6 +3707,8 @@
 
   function ensureSystems(state) {
     state.leaderTransfers ??= {};
+    // 默认把"最近开战日"设为开局，否则刚开局就会被判定为长期无战斗。
+    state.lastBattleDate ??= state.date;
     state.buildings ??= {};
     for (const cityId of Object.keys(state.owners ?? {})) {
       const current = state.buildings[cityId] ?? {};

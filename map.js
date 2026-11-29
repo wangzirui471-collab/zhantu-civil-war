@@ -2403,6 +2403,7 @@
 
     // 宏观视角把同一区域内同方军队并成一块「战区集群牌」：全国几十支部队逐支画牌必然叠成数字墙，
     // 先给"这一带是谁的、有多少人"，要看番号就放大或点开集群。
+    // 具体的落位、避让、字号规则在 region-cards.js 里（纯函数，可离线跑回归）。
     function nationalUnits(units) {
       const groups = new Map();
       for (const unit of units) {
@@ -2411,37 +2412,38 @@
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(unit);
       }
-      const rows = [...groups.values()].map((members) => {
+      const clusters = [...groups.values()].map((members) => {
         const points = members.map((member) => places.get(member.city));
         const [x, y] = project(...['lon', 'lat'].map((key) => points.reduce((sum, p) => sum + p[key], 0) / points.length));
-        const total = members.reduce((sum, member) => sum + (member.strength || 0), 0);
-        return { members, x, y, total };
-      }).sort((a, b) => b.total - a.total);
-      for (const { members, x, y, total } of rows) {
-        const unit = members[0];
-        const text = (regionNames[unit.area] || '战区') + ' ' + (unit.side === 'ccp' ? '共' : '国') + ' '
-          + (total >= 10000 ? (total / 10000).toFixed(1) + '万' : Math.round(total / 1000) + 'k');
-        // 手机窄屏用小一号字，标签按实际文字宽度收紧，避免“东北 共 4.9万”被压缩挤成一团。
-        brush.font = (width < 520 ? '700 9px ' : '700 10px ') + '"Microsoft YaHei UI", sans-serif';
-        const cardWidth = clamp(brush.measureText(text).width + (width < 520 ? 8 : 12), width < 520 ? 40 : 52, 84);
-        const horizontal = unit.side === 'ccp' ? -cardWidth - 8 : 8;
-        const positions = [0, -22, 22, -44, 44, -66, 66].map((dy) => [x + horizontal, y + dy]);
-        const fit = positions.find(([left, top]) => inMap(left, top) && !hitCards.some((marker) =>
-          Math.abs(marker.left - left) < cardWidth + 2 && Math.abs(marker.top - top) < 20));
-        if (!fit) continue;
-        const [left, top] = fit;
+        return {
+          area: members[0].area,
+          side: members[0].side,
+          x, y,
+          total: members.reduce((sum, member) => sum + (member.strength || 0), 0),
+          memberIds: members.map((member) => member.id),
+          unit: members[0],
+        };
+      });
+      const result = globalThis.CivilWarRegionCards.layout({
+        clusters, width, height, taken: hitCards, regionNames,
+        measure: (text, fontPx) => {
+          brush.font = '700 ' + fontPx + 'px "Microsoft YaHei UI", sans-serif';
+          return brush.measureText(text).width;
+        },
+      });
+      for (const card of result.cards) {
         brush.beginPath();
-        brush.roundRect(left, top, cardWidth, 19, 4);
-        brush.fillStyle = unit.side === 'ccp' ? '#694237f5' : '#39596bf5';
+        brush.roundRect(card.left, card.top, card.width, card.height, 4);
+        brush.fillStyle = card.side === 'ccp' ? '#694237f5' : '#39596bf5';
         brush.fill();
         brush.lineWidth = 1;
         brush.strokeStyle = '#c9b283cc';
         brush.stroke();
-        brush.font = (width < 520 ? '700 9px ' : '700 10px ') + '"Microsoft YaHei UI", sans-serif';
+        brush.font = '700 ' + card.fontPx + 'px "Microsoft YaHei UI", sans-serif';
         brush.textBaseline = 'middle';
         brush.fillStyle = '#fff2d5';
-        brush.fillText(text, left + 5, top + 10, cardWidth - 10);
-        hitCards.push({ unit, stack: members.map((member) => member.id), national: true, left, top, width: cardWidth, height: 19 });
+        brush.fillText(card.text, card.left + 5, card.top + 10, card.width - 10);
+        hitCards.push({ unit: card.unit, stack: card.memberIds, national: true, left: card.left, top: card.top, width: card.width, height: card.height });
       }
     }
 

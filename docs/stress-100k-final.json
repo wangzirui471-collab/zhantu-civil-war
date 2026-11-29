@@ -1,0 +1,28 @@
+{
+ "seed": 20261129,
+ "iterations": 100000,
+ "workers": 4,
+ "at": "2026-11-29T05:16:05.553Z",
+ "modules": [
+  {
+   "module": "save",
+   "meta": {
+    "iterations": 100000,
+    "workers": 4,
+    "missing": 0,
+    "timeouts": 0,
+    "seconds": 416
+   },
+   "stats": {
+    "iterations": 100000,
+    "maxKB": 1162.771484375,
+    "minKB": 218.95703125,
+    "continueChecks": 100,
+    "steps": 800,
+    "maxGen": 0
+   },
+   "failures": []
+  }
+ ],
+ "seconds": 416
+}

@@ -1,0 +1,55 @@
+{
+ "seed": 20261129,
+ "iterations": 100000,
+ "workers": 4,
+ "at": "2026-11-29T05:07:53.070Z",
+ "modules": [
+  {
+   "module": "engine",
+   "meta": {
+    "iterations": 100000,
+    "workers": 4,
+    "missing": 0,
+    "timeouts": 0,
+    "seconds": 485
+   },
+   "stats": {
+    "days": 100000,
+    "games": 1089,
+    "maxDays": 209,
+    "maxUnits": 1187,
+    "changes": 81767,
+    "stalledGames": 4,
+    "holdingStalemates": 4,
+    "holdingStalematesMaxRatio": 2.1,
+    "byMode": {
+     "grand": {
+      "games": 188,
+      "days": 14767
+     },
+     "civil": {
+      "games": 523,
+      "days": 54337
+     },
+     "korea": {
+      "games": 193,
+      "days": 18131
+     },
+     "ww2": {
+      "games": 185,
+      "days": 12765
+     }
+    },
+    "victories": {
+     "ccp": 343,
+     "roc": 91
+    },
+    "ceasefire": 86,
+    "unfinished": 569,
+    "avgChangesPer30": 98.12
+   },
+   "failures": []
+  }
+ ],
+ "seconds": 485
+}

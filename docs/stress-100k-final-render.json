@@ -1,0 +1,43 @@
+{
+ "seed": 20261129,
+ "iterations": 100000,
+ "workers": 4,
+ "at": "2026-11-29T04:50:00.177Z",
+ "modules": [
+  {
+   "module": "render",
+   "meta": {
+    "iterations": 100000,
+    "workers": 4,
+    "missing": 0,
+    "timeouts": 0,
+    "seconds": 2
+   },
+   "stats": {
+    "iterations": 100000,
+    "cards": 661885,
+    "dropped": 75403,
+    "maxCards": 16,
+    "narrow": 28791,
+    "wide": 71209,
+    "viewports": {
+     "768x1024": 14280,
+     "2560x1440": 14273,
+     "1920x1080": 14167,
+     "1440x900": 14361,
+     "414x896": 14421,
+     "390x780": 14370,
+     "1280x720": 14128
+    },
+    "dropHistogram": {
+     "0": 51889,
+     "<50%": 14081,
+     "<20%": 30320,
+     ">=50%": 3710
+    }
+   },
+   "failures": []
+  }
+ ],
+ "seconds": 2
+}
