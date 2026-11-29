@@ -494,6 +494,317 @@
     ['nyingchi','林芝',94.36,29.65,'southwest','mountain',1],
     ['lhasa','拉萨',91.11,29.65,'southwest','urban',4],
     ['shigatse','日喀则',88.88,29.27,'southwest','mountain',2],
+    // ═══ 解放战争中小战役实地节点 ═══
+    // 补的是“地图上有战线、却找不到战场”的那些点：上党、孟良崮、清风店、沙家店、宜川、
+    // 苏中七战七捷、鲁西南羊山集等。归属不写在本地条目里，由后面的“新城继承最近原生城镇归属”
+    // 逻辑按日期推演，所以这些点会跟着母城一起易手，不会凭空落到某一方。
+    // 东北
+    ['gongzhuling','公主岭',124.82,43.50,'northeast','plain',3],
+    // 华北：上党、正太、清风店、平津西线与保北
+    ['changzhi','长治（上党）',113.12,36.19,'north','hill',4],
+    ['qingfengdian','清风店',115.03,38.55,'north','plain',1],
+    ['zhengding','正定',114.57,38.14,'north','plain',3],
+    ['yangquan','阳泉',113.58,37.86,'north','hill',2],
+    ['xinzhou','忻州',112.73,38.42,'north','plain',3],
+    ['zhuozishan','卓资山',112.57,40.90,'north','hill',1],
+    ['kangzhuang','康庄（延庆）',115.90,40.36,'north','hill',1],
+    ['huailai','怀来',115.52,40.41,'north','hill',2],
+    ['miyun','密云',116.84,40.38,'north','hill',2],
+    ['shunyi','顺义',116.65,40.13,'north','plain',2],
+    ['gaobeidian','高碑店',115.87,39.33,'north','plain',2],
+    ['xingtai','邢台',114.50,37.07,'north','plain',3],
+    ['anyang','安阳',114.39,36.10,'north','plain',4],
+    ['xinxiang','新乡',113.93,35.30,'north','plain',3],
+    // 华东：鲁中、鲁西南、苏中七战七捷与苏北
+    ['menglianggu','孟良崮',118.10,35.85,'east','mountain',2],
+    ['laiwu','莱芜',117.68,36.21,'east','hill',3],
+    ['nanma','南麻（沂源）',118.16,36.19,'east','hill',1],
+    ['linqu','临朐',118.54,36.51,'east','hill',2],
+    ['yangshanji','羊山集',116.20,35.13,'east','hill',1],
+    ['jining-sd','济宁',116.59,35.41,'east','plain',3],
+    ['taixing','泰兴',120.05,32.17,'east','plain',2],
+    ['rugao','如皋',120.57,32.39,'east','plain',2],
+    ['haian','海安',120.47,32.54,'east','plain',2],
+    ['huangqiao','黄桥',120.24,32.25,'east','plain',1],
+    ['gaoyou','高邮',119.44,32.78,'east','plain',2],
+    ['huaian','淮安',119.02,33.50,'east','plain',3],
+    // 西北：陕北三战三捷、宜川瓦子街与渭北
+    ['shajiadian','沙家店',110.20,37.65,'northwest','hill',1],
+    ['yichuan','宜川',110.17,36.05,'northwest','hill',2],
+    ['wazijie','瓦子街',109.98,35.98,'northwest','hill',1],
+    ['panlong','蟠龙',109.72,36.78,'northwest','hill',1],
+    ['qinghuabian','青化砭',109.65,36.88,'northwest','hill',1],
+    // ═══ 解放战争战区加密：西北、大西北、内蒙古、西藏、台湾 ═══
+    ['huangling','黄陵',109.26,35.58,'northwest','hill',1],
+    ['yijun','宜君',109.11,35.40,'northwest','hill',1],
+    ['yaoxian','耀县',108.98,34.91,'northwest','hill',1],
+    ['chunhua','淳化',108.58,34.80,'northwest','hill',1],
+    ['yongshou','永寿',108.14,34.69,'northwest','hill',1],
+    ['lixian','礼泉',108.43,34.48,'northwest','plain',1],
+    ['xingping','兴平',108.49,34.30,'northwest','plain',2],
+    ['zhouzhi','周至',108.22,34.16,'northwest','plain',1],
+    ['huxian','户县',108.60,34.11,'northwest','plain',1],
+    ['huaxian-sn','华县',109.76,34.51,'northwest','plain',1],
+    ['shangxian','商县（商州）',109.94,33.87,'northwest','mountain',2],
+    ['luonan','洛南',110.15,34.09,'northwest','mountain',1],
+    ['danfeng','丹凤',110.33,33.70,'northwest','mountain',1],
+    ['shanyang','山阳',109.88,33.53,'northwest','mountain',1],
+    ['zhenan','镇安',109.15,33.42,'northwest','mountain',1],
+    ['baihe','白河',110.11,32.81,'northwest','mountain',1],
+    ['pingli','平利',109.36,32.39,'northwest','mountain',1],
+    ['lintao','临洮',103.86,35.38,'northwest','plain',1],
+    ['weiyuan','渭源',104.21,35.14,'northwest','hill',1],
+    ['huining','会宁',105.05,35.69,'northwest','hill',1],
+    ['jingyuan','靖远',104.68,36.57,'northwest','hill',1],
+    ['jingtai','景泰',104.06,37.18,'northwest','hill',1],
+    ['yongchang','永昌',101.97,38.25,'northwest','plain',1],
+    ['shandan','山丹',101.09,38.79,'northwest','plain',1],
+    ['linze','临泽',100.16,39.15,'northwest','plain',1],
+    ['gaotai','高台',99.82,39.38,'northwest','plain',1],
+    ['yumen','玉门',97.05,39.83,'northwest','plain',1],
+    ['guazhou','安西（瓜州）',95.78,40.52,'northwest','plain',1],
+    ['dunhuang','敦煌',94.66,40.14,'northwest','plain',2],
+    ['wushan','武山',104.89,34.72,'northwest','hill',1],
+    ['huixian','徽县',106.09,33.77,'northwest','mountain',1],
+    ['chengxian','成县',105.73,33.74,'northwest','mountain',1],
+    ['wudu','武都',104.93,33.40,'northwest','mountain',2],
+    ['minxian','岷县',104.04,34.43,'northwest','mountain',1],
+    ['linxia','临夏',103.21,35.60,'northwest','plain',2],
+    ['xiahe','夏河',102.51,35.20,'northwest','mountain',1],
+    ['lingwu','灵武',106.34,38.10,'northwest','plain',2],
+    ['pingluo','平罗',106.54,38.90,'northwest','plain',1],
+    ['xiji','西吉',105.73,35.97,'northwest','mountain',1],
+    ['longde','隆德',106.12,35.63,'northwest','mountain',1],
+    ['jingyuan-nx','泾源',106.33,35.50,'northwest','mountain',1],
+    ['ledu','乐都',102.40,36.48,'northwest','hill',1],
+    ['minhe','民和',102.80,36.33,'northwest','hill',1],
+    ['datong-qh','大通',101.68,36.93,'northwest','mountain',1],
+    ['xunhua','循化',102.49,35.85,'northwest','mountain',1],
+    ['guide','贵德',101.43,36.04,'northwest','mountain',1],
+    ['gonghe','共和（恰卜恰）',100.62,36.28,'northwest','mountain',2],
+    ['huangyuan','湟源',101.26,36.68,'northwest','mountain',1],
+    ['dulan','都兰',98.09,36.30,'northwest','mountain',1],
+    ['geermu','格尔木',94.90,36.40,'northwest','plain',2],
+    ['yushu-qh','玉树',97.01,33.00,'northwest','mountain',2],
+    ['tongren-qh','同仁',102.02,35.52,'northwest','mountain',1],
+    ['yining','伊宁',81.32,43.92,'northwest','plain',4],
+    ['akesu','阿克苏',80.26,41.17,'northwest','plain',3],
+    ['hetian','和田',79.92,37.11,'northwest','plain',3],
+    ['korla','库尔勒',86.15,41.76,'northwest','plain',3],
+    ['turpan','吐鲁番',89.19,42.95,'northwest','plain',2],
+    ['qitai','奇台',89.59,44.02,'northwest','plain',2],
+    ['wusu','乌苏',84.68,44.43,'northwest','plain',2],
+    ['aletai','阿勒泰',88.14,47.85,'northwest','mountain',2],
+    ['tacheng','塔城',82.98,46.75,'northwest','plain',2],
+    ['kuqa','库车',82.96,41.72,'northwest','plain',2],
+    ['yanqi','焉耆',86.57,42.06,'northwest','plain',1],
+    ['ruoqiang','若羌',88.17,39.02,'northwest','mountain',1],
+    ['shache','莎车',77.24,38.42,'northwest','plain',2],
+    ['bachu','巴楚',78.55,39.79,'northwest','plain',1],
+    ['atushi','阿图什',76.17,39.72,'northwest','mountain',1],
+    ['jinghe','精河',82.89,44.60,'northwest','plain',1],
+    ['manas','玛纳斯',86.22,44.30,'northwest','plain',1],
+    ['duolun','多伦',116.47,42.20,'north','plain',2],
+    ['baochang','宝昌（太仆寺）',115.28,41.87,'north','plain',1],
+    ['guyuan-hb','沽源',115.68,41.67,'north','plain',1],
+    ['zhangbei','张北',114.72,41.16,'north','plain',2],
+    ['shangdu','商都',113.58,41.56,'north','plain',1],
+    ['huade','化德',114.01,41.90,'north','plain',1],
+    ['erlian','二连',111.98,43.65,'north','plain',1],
+    ['wulanhot','乌兰浩特（王爷庙）',122.07,46.08,'northeast','plain',2],
+    ['kailu','开鲁',121.31,43.60,'northeast','plain',1],
+    ['linxi','林西',118.06,43.61,'northeast','hill',1],
+    ['helin','和林格尔',111.82,40.38,'north','hill',1],
+    ['qingshuihe','清水河',111.68,39.91,'north','hill',1],
+    ['guyang','固阳',110.06,41.03,'north','plain',1],
+    ['dongsheng','东胜',109.98,39.81,'north','plain',2],
+    ['dingyuanying','定远营（阿拉善左旗）',105.67,38.83,'north','mountain',1],
+    ['ejina','额济纳',101.07,41.96,'north','mountain',1],
+    ['naqu','那曲（黑河）',92.06,31.48,'southwest','mountain',2],
+    ['gadake','噶大克（阿里）',80.10,32.50,'southwest','mountain',1],
+    ['zedang','泽当',91.77,29.24,'southwest','mountain',1],
+    ['jiangzi','江孜',89.60,28.92,'southwest','mountain',1],
+    ['yadong','亚东',88.91,27.48,'southwest','mountain',1],
+    ['dingqing','丁青',95.60,31.41,'southwest','mountain',1],
+    ['bomi','波密',95.77,29.86,'southwest','mountain',1],
+    ['chayu','察隅',97.47,28.66,'southwest','mountain',1],
+    ['taitung','台东',121.15,22.76,'taiwan','plain',1],
+    ['nantou','南投',120.68,23.91,'taiwan','mountain',1],
+    ['douliu','斗六（云林）',120.54,23.71,'taiwan','plain',2],
+    ['xinying','新营',120.31,23.31,'taiwan','plain',2],
+    ['gangshan','冈山',120.30,22.80,'taiwan','plain',1],
+    ['hengchun','恒春',120.74,22.00,'taiwan','plain',1],
+    ['fengshan','凤山',120.36,22.63,'taiwan','plain',2],
+    ['tamsui','淡水',121.44,25.17,'taiwan','port',2],
+    ['suao','苏澳',121.84,24.60,'taiwan','port',1],
+    // ═══ 解放战争战区加密：华东、中原、中南 ═══
+    ['laiyang','莱阳',120.71,36.98,'east','plain',3],
+    ['weihai','威海',122.12,37.51,'east','port',3],
+    ['longkou','龙口',120.53,37.65,'east','port',2],
+    ['shidao','石岛',122.43,36.89,'east','port',1],
+    ['rizhao','日照',119.53,35.42,'east','port',2],
+    ['feixian','费县',117.98,35.27,'east','hill',1],
+    ['donga','东阿',116.25,36.33,'east','plain',1],
+    ['juye','巨野',116.09,35.40,'east','plain',2],
+    ['jinxiang','金乡',116.31,35.07,'east','plain',1],
+    ['shanxian-sd','单县',116.08,34.79,'east','plain',1],
+    ['caoxian','曹县',115.55,34.83,'east','plain',1],
+    ['dingtao','定陶',115.57,35.07,'east','plain',1],
+    ['dongming','东明',115.09,35.29,'east','plain',1],
+    ['yuncheng-sd','郓城',115.94,35.60,'east','plain',1],
+    ['puyang','濮阳',115.03,35.76,'central','plain',3],
+    ['huaxian','滑县',114.52,35.58,'central','plain',1],
+    ['changyuan','长垣',114.67,35.20,'central','plain',1],
+    ['weihui','汲县（卫辉）',114.06,35.40,'central','plain',2],
+    ['qixian','淇县',114.19,35.61,'central','plain',1],
+    ['tangyin','汤阴',114.36,35.92,'central','plain',1],
+    ['minquan','民权',115.15,34.65,'central','plain',1],
+    ['lankao','兰封（兰考）',114.82,34.82,'central','plain',1],
+    ['qixian-qx','杞县',114.78,34.55,'central','plain',1],
+    ['taikang','太康',114.85,34.06,'central','plain',1],
+    ['zhoukou','周口',114.70,33.63,'central','plain',2],
+    ['zhumadian','驻马店',114.02,33.01,'central','plain',2],
+    ['queshan','确山',114.03,32.80,'central','hill',1],
+    ['huangchuan','潢川',115.05,32.13,'central','plain',2],
+    ['gushi','固始',115.65,32.17,'central','plain',1],
+    ['guangshan','光山',114.90,32.01,'central','hill',1],
+    ['biyang','泌阳',113.32,32.72,'central','hill',1],
+    ['tanghe','唐河',112.83,32.68,'central','plain',2],
+    ['dengzhou','邓县（邓州）',112.09,32.68,'central','plain',2],
+    ['fangcheng','方城',113.00,33.25,'central','plain',1],
+    ['ruzhou','临汝（汝州）',112.84,34.17,'central','hill',1],
+    ['yuzhou','禹县（禹州）',113.47,34.14,'central','plain',1],
+    ['dengfeng','登封',113.05,34.46,'central','hill',1],
+    ['xingyang','荥阳',113.38,34.79,'central','hill',1],
+    ['gongxian','巩县',112.98,34.75,'central','hill',1],
+    ['yanshi','偃师',112.79,34.72,'central','plain',1],
+    ['shanzhou','陕县（三门峡）',111.10,34.72,'central','hill',2],
+    ['lingbao','灵宝',110.89,34.52,'central','hill',1],
+    ['suqian','宿迁',118.28,33.96,'east','plain',2],
+    ['yancheng','盐城',120.16,33.35,'east','plain',3],
+    ['xinghua','兴化',119.85,32.94,'east','plain',2],
+    ['baoying','宝应',119.36,33.24,'east','plain',2],
+    ['taizhou','泰州',119.92,32.46,'east','plain',3],
+    ['jingjiang','靖江',120.27,32.02,'east','plain',2],
+    ['jiangyin','江阴',120.28,31.91,'east','plain',3],
+    ['wuxi','无锡',120.31,31.49,'east','urban',4],
+    ['yixing','宜兴',119.82,31.34,'east','hill',2],
+    ['liyang','溧阳',119.48,31.42,'east','hill',2],
+    ['jurong','句容',119.17,31.95,'east','hill',2],
+    ['wuhu','芜湖',118.38,31.33,'east','plain',4],
+    ['xuancheng','宣城',118.76,30.95,'east','plain',2],
+    ['tongling','铜陵',117.81,30.93,'east','plain',2],
+    ['guichi','贵池',117.49,30.66,'east','plain',1],
+    ['chuxian','滁县',118.31,32.30,'east','plain',2],
+    ['dangtu','当涂',118.50,31.56,'east','plain',1],
+    ['tunxi','屯溪',118.31,29.71,'east','hill',1],
+    ['guangde','广德',119.42,30.89,'east','plain',1],
+    ['tianchang','天长',119.00,32.69,'east','plain',1],
+    ['xuyi','盱眙',118.54,33.01,'east','hill',1],
+    ['jiaxing','嘉兴',120.76,30.75,'east','plain',3],
+    ['huzhou','湖州',120.09,30.89,'east','plain',3],
+    ['shaoxing','绍兴',120.58,30.00,'east','plain',3],
+    ['linhai','临海（台州）',121.14,28.85,'east','hill',2],
+    ['lishui','丽水',119.92,28.45,'east','hill',2],
+    ['dinghai','定海（舟山）',122.11,30.02,'east','port',2],
+    ['jianou','建瓯',118.32,27.03,'east','hill',2],
+    ['shaowu','邵武',117.49,27.34,'east','hill',2],
+    ['putian','莆田',119.01,25.45,'east','plain',2],
+    ['zhangzhou','漳州',117.65,24.51,'east','plain',3],
+    ['longyan','龙岩',117.02,25.08,'east','hill',2],
+    ['sanming','三明',117.64,26.27,'east','hill',1],
+    ['ningde','宁德',119.53,26.66,'east','port',2],
+    ['changting','长汀',116.36,25.84,'east','hill',1],
+    ['shanghang','上杭',116.42,25.05,'east','hill',1],
+    ['yueyang','岳阳',113.13,29.36,'south','plain',3],
+    ['changde','常德',111.70,29.03,'south','plain',3],
+    ['yiyang','益阳',112.36,28.55,'south','plain',2],
+    ['zhuzhou','株洲',113.13,27.83,'south','plain',3],
+    ['huaihua','怀化',110.00,27.55,'south','hill',2],
+    ['jishou','吉首',109.74,28.31,'south','mountain',1],
+    ['loudi','娄底',112.00,27.70,'south','hill',1],
+    ['pingjiang','平江',113.58,28.71,'south','mountain',1],
+    ['shangrao','上饶',117.94,28.45,'east','hill',2],
+    ['yingtan','鹰潭',117.07,28.26,'east','hill',1],
+    ['fuzhou-jx','抚州',116.36,27.95,'east','plain',2],
+    ['jian','吉安',114.99,27.11,'east','plain',2],
+    ['yichun','宜春',114.42,27.80,'east','hill',2],
+    ['pingxiang','萍乡',113.85,27.62,'east','hill',2],
+    ['jingdezhen','景德镇',117.18,29.27,'east','hill',2],
+    ['ruijin','瑞金',116.03,25.89,'east','hill',1],
+    ['jinggangshan','井冈山',114.17,26.60,'east','mountain',1],
+    ['xiushui','修水',114.55,29.03,'east','mountain',1],
+    ['shashi','沙市',112.24,30.31,'central','plain',3],
+    ['huangshi','黄石',115.04,30.20,'central','hill',2],
+    ['honghu','洪湖',113.47,29.83,'central','plain',1],
+    ['tianmen','天门',113.17,30.65,'central','plain',2],
+    ['xiantao','仙桃（沔阳）',113.45,30.36,'central','plain',2],
+    ['qianjiang','潜江',112.90,30.40,'central','plain',1],
+    ['zhongxiang','钟祥',112.59,31.17,'central','plain',2],
+    ['nanzhang','南漳',111.84,31.77,'central','hill',1],
+    ['fangxian','房县',110.73,32.05,'central','mountain',1],
+    ['yunyang-hb','郧阳',110.82,32.84,'central','mountain',1],
+    ['danjiangkou','均县（丹江口）',111.51,32.54,'central','mountain',1],
+    ['badong','巴东',110.34,31.04,'central','mountain',1],
+    ['enshi','恩施',109.49,30.27,'central','mountain',2],
+    ['huizhou','惠州',114.41,23.11,'south','plain',3],
+    ['meizhou','梅州',116.12,24.29,'south','hill',2],
+    ['chaozhou','潮州',116.63,23.66,'south','plain',2],
+    ['zhaoqing','肇庆',112.47,23.05,'south','hill',2],
+    ['jiangmen','江门',113.09,22.58,'south','port',2],
+    ['yangjiang','阳江',111.98,21.86,'south','port',2],
+    ['maoming','茂名',110.93,21.66,'south','plain',2],
+    ['qingyuan-gd','清远',113.05,23.70,'south','hill',2],
+    ['heyuan','河源',114.70,23.74,'south','hill',1],
+    ['jieyang','揭阳',116.37,23.55,'south','plain',2],
+    ['quanzhou-gx','全州',111.07,25.93,'south','hill',2],
+    ['xingan','兴安',110.67,25.61,'south','hill',1],
+    ['hezhou','贺县（贺州）',111.55,24.41,'south','hill',1],
+    ['yulin-gx','玉林',110.15,22.63,'south','plain',2],
+    ['guigang','贵县（贵港）',109.60,23.11,'south','plain',2],
+    ['qinzhou','钦州',108.62,21.95,'south','port',2],
+    ['beihai','北海',109.12,21.48,'south','port',2],
+    ['fangchenggang','防城',108.35,21.77,'south','port',1],
+    ['hechi','河池',108.06,24.70,'south','mountain',1],
+    ['longzhou','龙州',106.85,22.34,'south','mountain',1],
+    ['pingxiang-gx','凭祥',106.76,22.10,'south','mountain',1],
+    ['jingxi','靖西',106.42,23.13,'south','mountain',1],
+    ['chengmai','澄迈',110.19,19.74,'south','plain',1],
+    ['lingao','临高',109.69,19.91,'south','plain',1],
+    ['wenchang','文昌',110.80,19.61,'south','plain',2],
+    ['danxian','儋县',109.58,19.52,'south','plain',1],
+    ['yulin-hn','榆林港',109.51,18.25,'south','port',2],
+    ['duyun','都匀',107.52,26.26,'southwest','hill',2],
+    ['dushan','独山',107.55,25.83,'southwest','hill',1],
+    ['anshun','安顺',105.95,26.25,'southwest','hill',2],
+    ['tongren','铜仁',109.19,27.72,'southwest','mountain',1],
+    ['xingyi','兴义',104.90,25.09,'southwest','mountain',1],
+    ['zhenyuan','镇远',108.43,27.05,'southwest','mountain',1],
+    ['yuping','玉屏',108.92,27.24,'southwest','mountain',1],
+    ['tongzi','桐梓',106.83,28.13,'southwest','mountain',1],
+    ['loushanguan','娄山关',106.83,27.95,'southwest','mountain',1],
+    ['qujing','曲靖',103.80,25.49,'southwest','plain',2],
+    ['zhanyi','沾益',103.82,25.62,'southwest','plain',1],
+    ['yiliang','宜良',103.14,24.92,'southwest','plain',1],
+    ['kaiyuan-yn','开远',103.26,23.71,'southwest','hill',1],
+    ['mengzi','蒙自',103.39,23.36,'southwest','plain',2],
+    ['gejiu','个旧',103.15,23.36,'southwest','hill',1],
+    ['wenshan','文山',104.24,23.37,'southwest','mountain',1],
+    ['baoshan','保山',99.17,25.12,'southwest','mountain',2],
+    ['tengchong','腾冲',98.49,25.02,'southwest','mountain',1],
+    ['longling','龙陵',98.69,24.58,'southwest','mountain',1],
+    ['luzhou','泸州',105.44,28.87,'southwest','plain',3],
+    ['neijiang','内江',105.06,29.58,'southwest','plain',3],
+    ['zigong','自贡',104.78,29.35,'southwest','plain',2],
+    ['xichang','西昌',102.27,27.90,'southwest','mountain',2],
+    ['huili','会理',102.25,26.65,'southwest','mountain',1],
+    ['zizhong','资中',104.85,29.78,'southwest','plain',1],
+    ['jianyang','简阳',104.55,30.41,'southwest','plain',2],
+    ['renshou','仁寿',104.13,30.00,'southwest','hill',1],
+    ['xinjin','新津',103.81,30.41,'southwest','plain',1],
+    ['qionglai','邛崃',103.46,30.41,'southwest','plain',1],
+    ['dayi','大邑',103.52,30.59,'southwest','hill',1],
+    ['meishan','眉山',103.85,30.05,'southwest','plain',2],
   ];
   const railTowns = new Set([
     'shuangcheng','acheng','ningan','suifenhe','jiaohe','panshi','lishu','shuangliao','yushu','wuchang',
@@ -532,6 +843,53 @@
   }
   for (const [a, b] of [['kangding', 'chamdo'], ['chamdo', 'nyingchi'], ['nyingchi', 'lhasa'], ['lhasa', 'shigatse'], ['xining', 'lhasa']]) {
     addLink(a, b, 'land');
+  }
+  // “每座新城连最近两座”会在几处互相最近的小城之间闭成孤环：鄂南（咸宁—蒲圻—嘉鱼）、
+  // 陕南（安康—汉阴—石泉—紫阳—旬阳）、关中东部（华阴—潼关—大荔）三处各自成岛，
+  // 城在图上、兵却永远走不出去。这里按真实线位补桥：京广线武汉—咸宁、阳安线汉中—安康、
+  // 襄渝线老河口—安康、陇海线渭南—华阴、侯西线渭南—大荔。
+  for (const [a, b, type] of [
+    ['wuhan', 'xianning', 'rail'], ['weinan', 'huayin', 'rail'], ['dali-sn', 'weinan', 'land'],
+    ['ankang', 'chenggu', 'land'], ['ankang', 'laohekou', 'land'],
+  ]) {
+    addLink(a, b, type);
+  }
+  // “每座新城连最近两座”在密集成片时会闭出孤环（一次插入上百座县城后出现三十多个），
+  // 表现为城在图上、部队却永远走不出去。这里用并查集收尾：只要还有孤立子网，
+  // 就把该子网里离主网最近的城与主网最近的城接一条陆路，直到全图连成一块。
+  {
+    const parent = new Map(cities.map(city => [city.id, city.id]));
+    const find = (id) => {
+      let root = id;
+      while (parent.get(root) !== root) root = parent.get(root);
+      while (parent.get(id) !== root) { const next = parent.get(id); parent.set(id, root); id = next; }
+      return root;
+    };
+    const union = (a, b) => { const ra = find(a); const rb = find(b); if (ra !== rb) parent.set(ra, rb); };
+    for (const [a, b] of links) union(a, b);
+    const byId = new Map(cities.map(city => [city.id, city]));
+    for (let guard = 0; guard < 200; guard++) {
+      const groups = new Map();
+      for (const city of cities) {
+        const root = find(city.id);
+        if (!groups.has(root)) groups.set(root, []);
+        groups.get(root).push(city);
+      }
+      if (groups.size <= 1) break;
+      const blocks = [...groups.values()].sort((a, b) => b.length - a.length);
+      for (const block of blocks.slice(1)) {
+        let best = null;
+        for (const inside of block) {
+          for (const outside of blocks[0]) {
+            const gap = distance(inside, outside);
+            if (!best || gap < best.gap) best = { gap, a: inside.id, b: outside.id };
+          }
+        }
+        if (!best) continue;
+        addLink(best.a, best.b, 'land');
+        union(best.a, best.b);
+      }
+    }
   }
 
 
@@ -1330,6 +1688,126 @@
     ccp:[...owners].filter(([,side]) => side === 'ccp').map(([city]) => city),
     roc:[...owners].filter(([,side]) => side === 'roc').map(([city]) => city),
   }));
+  // 战场地点按“母城”继承归属只对了一半：长治跟了邯郸、安阳跟了邢台、密云跟了通州，
+  // 结果 1945 年就判给解放军，上党战役和安阳战役开局城已经在手里。这里按史实补一张
+  // 转手日期表，改旗之前一律归国民政府，改旗之后归解放军。
+  const siteControlDates = {
+    xingtai:'1945-09-24', changzhi:'1945-10-12', zhengding:'1947-04-12',
+    yangquan:'1947-05-02', yangshanji:'1947-07-28',
+    qingfengdian:'1947-10-22', wazijie:'1948-03-01', yichuan:'1948-03-03', gongzhuling:'1948-03-13',
+    laiwu:'1948-04-22', nanma:'1948-04-22', linqu:'1948-04-22', menglianggu:'1948-04-22',
+    'jining-sd':'1948-07-13', xinzhou:'1948-07-20', gaobeidian:'1948-11-22', huaian:'1948-12-09',
+    miyun:'1948-12-05', kangzhuang:'1948-12-10', huailai:'1948-12-10', shunyi:'1948-12-13',
+    taixing:'1949-01-31', rugao:'1949-01-31', haian:'1949-01-31', huangqiao:'1949-01-31',
+    gaoyou:'1949-01-31', xinxiang:'1949-05-05', anyang:'1949-05-06', zhuozishan:'1949-09-19',
+  };
+  // 边疆与远后方：母城相隔太远，自动继承会把新疆判成 1945 年就归解放军、西藏 1949 年就易手。
+  Object.assign(siteControlDates, {
+    'yining':'1949-09-25',  // 新疆和平解放
+    'akesu':'1949-09-25',
+    'hetian':'1949-09-25',
+    'korla':'1949-09-25',
+    'turpan':'1949-09-25',
+    'qitai':'1949-09-25',
+    'wusu':'1949-09-25',
+    'aletai':'1949-09-25',
+    'tacheng':'1949-09-25',
+    'kuqa':'1949-09-25',
+    'yanqi':'1949-09-25',
+    'ruoqiang':'1949-09-25',
+    'shache':'1949-09-25',
+    'bachu':'1949-09-25',
+    'atushi':'1949-09-25',
+    'jinghe':'1949-09-25',
+    'manas':'1949-09-25',
+    'ledu':'1949-09-05',  // 西宁解放
+    'minhe':'1949-09-05',
+    'datong-qh':'1949-09-05',
+    'xunhua':'1949-09-05',
+    'guide':'1949-09-05',
+    'gonghe':'1949-09-05',
+    'huangyuan':'1949-09-05',
+    'dulan':'1949-09-05',
+    'geermu':'1949-09-05',
+    'yushu-qh':'1949-09-05',
+    'tongren-qh':'1949-09-05',
+    'lingwu':'1949-09-23',  // 银川解放
+    'pingluo':'1949-09-23',
+    'xiji':'1949-09-23',
+    'longde':'1949-09-23',
+    'jingyuan-nx':'1949-09-23',
+    'lintao':'1949-08-26',  // 兰州战役
+    'weiyuan':'1949-08-26',
+    'huining':'1949-08-26',
+    'jingyuan':'1949-08-26',
+    'jingtai':'1949-08-26',
+    'linxia':'1949-08-26',
+    'xiahe':'1949-08-26',
+    'yongchang':'1949-09-25',  // 河西走廊
+    'shandan':'1949-09-25',
+    'linze':'1949-09-25',
+    'gaotai':'1949-09-25',
+    'yumen':'1949-09-25',
+    'guazhou':'1949-09-25',
+    'dunhuang':'1949-09-25',
+    'wushan':'1949-12-09',  // 陇南战役
+    'huixian':'1949-12-09',
+    'chengxian':'1949-12-09',
+    'wudu':'1949-12-09',
+    'minxian':'1949-12-09',
+    'duolun':'1948-12-24',  // 张家口解放
+    'baochang':'1948-12-24',
+    'guyuan-hb':'1948-12-24',
+    'zhangbei':'1948-12-24',
+    'shangdu':'1948-12-24',
+    'huade':'1948-12-24',
+    'wulanhot':'1947-06-30',  // 内蒙古自治政府成立
+    'kailu':'1948-03-13',  // 热河反攻
+    'linxi':'1948-03-13',
+    'helin':'1949-09-19',  // 绥远起义
+    'qingshuihe':'1949-09-19',
+    'guyang':'1949-09-19',
+    'dongsheng':'1949-09-19',
+    'dingyuanying':'1949-09-19',
+    'ejina':'1949-09-19',
+    'erlian':'1949-09-19',
+    'huangling':'1949-05-20',  // 西安解放
+    'yijun':'1949-05-20',
+    'yaoxian':'1949-05-20',
+    'chunhua':'1949-05-20',
+    'yongshou':'1949-05-20',
+    'lixian':'1949-05-20',
+    'xingping':'1949-05-20',
+    'zhouzhi':'1949-05-20',
+    'huxian':'1949-05-20',
+    'huaxian-sn':'1949-05-20',
+    'shangxian':'1949-12-09',  // 陕南战役
+    'luonan':'1949-12-09',
+    'danfeng':'1949-12-09',
+    'shanyang':'1949-12-09',
+    'zhenan':'1949-12-09',
+    'baihe':'1949-12-09',
+    'pingli':'1949-12-09',
+    'naqu':'1951-05-23',  // 西藏和平解放
+    'gadake':'1951-05-23',
+    'zedang':'1951-05-23',
+    'jiangzi':'1951-05-23',
+    'yadong':'1951-05-23',
+    'dingqing':'1951-05-23',
+    'bomi':'1951-05-23',
+    'chayu':'1951-05-23',
+  });
+  for (const anchor of anchors) {
+    for (const [id, day] of Object.entries(siteControlDates)) {
+      const held = anchor.date >= day;
+      const hasCcp = anchor.ccp.includes(id);
+      const hasRoc = anchor.roc.includes(id);
+      if (held && !hasCcp) anchor.ccp.push(id);
+      if (held && hasRoc) anchor.roc = anchor.roc.filter(city => city !== id);
+      if (!held && !hasRoc) anchor.roc.push(id);
+      if (!held && hasCcp) anchor.ccp = anchor.ccp.filter(city => city !== id);
+    }
+  }
 
   // 自绘的地理背景。这里只画近似的海岸线与主要岛屿轮廓。
   const land = [
