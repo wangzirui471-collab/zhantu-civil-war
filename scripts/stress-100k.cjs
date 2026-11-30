@@ -535,7 +535,9 @@ function runWorker(moduleName, start, end, seed, outFile) {
 function spawnWorker(moduleName, start, end, seed, outFile, timeoutMs) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [__filename, WORKER_FLAG, moduleName, String(start), String(end), String(seed), outFile], {
-      cwd: ROOT, stdio: 'inherit',
+      // stdin 必须显式 ignore：后台/nohup 运行时发起 shell 一退出，继承来的 stdin 句柄就失效，
+      // 后续 spawn 会直接 access denied（退出码 5），表现为“第一批之后全是缺片”。
+      cwd: ROOT, stdio: ['ignore', 'inherit', 'inherit'],
     });
     let settled = false;
     // 没有超时的话，只要有一个子进程没回执（机器休眠、被杀）整个调度就永远等下去。
@@ -605,36 +607,70 @@ async function main() {
 
   const started = Date.now();
   const report = { seed, iterations, workers, at: new Date().toISOString(), modules: [] };
+  // 一次跑完几十万次时单分片会超过进程超时被 SIGKILL，留下“缺片”的假数据。
+  // 分批（STRESS_BATCH，默认 20 万）后既能不超时，也能逐批看到进展与失败样本。
+  const batchSize = Math.max(workers, Number(process.env.STRESS_BATCH || 0) || Math.min(iterations, 200000));
   for (const name of list) {
-    const chunk = Math.ceil(iterations / workers);
-    const jobs = [];
-    for (let w = 0; w < workers; w++) {
-      const start = w * chunk;
-      const end = Math.min(iterations, start + chunk);
-      if (start >= end) break;
-      jobs.push({ start, end, file: outPrefix + '.' + name + '.' + w + '.json' });
-    }
+    const batches = Math.max(1, Math.ceil(iterations / batchSize));
     const t0 = Date.now();
-    process.stdout.write('[' + name + '] ' + iterations + ' 次 / ' + workers + ' 进程 …\n');
-    // 711 城后单分片要 1300s 以上；900s 会把整片杀掉却仍报“0 失败”，默认放到 40 分钟
-    const timeoutMs = Number(process.env.STRESS_TIMEOUT || 2400) * 1000;
-    const done = await Promise.all(jobs.map((job) => spawnWorker(name, job.start, job.end, seed, job.file, timeoutMs)));
     const parts = [];
-    for (const job of done) {
-      try { parts.push(JSON.parse(fs.readFileSync(job.file, 'utf8'))); } catch { /* 进程异常退出时缺片 */ }
-      try { fs.unlinkSync(job.file); } catch { /* 忽略 */ }
+    let missingTotal = 0;
+    let timeoutTotal = 0;
+    const logged = new Set();
+    process.stdout.write('[' + name + '] ' + iterations + ' 次 / ' + workers + ' 进程'
+      + (batches > 1 ? ' / ' + batches + ' 批' : '') + ' …\n');
+    for (let b = 0; b < batches; b++) {
+      const from = b * batchSize;
+      const to = Math.min(iterations, from + batchSize);
+      const count = to - from;
+      const chunk = Math.ceil(count / workers);
+      const jobs = [];
+      for (let w = 0; w < workers; w++) {
+        const start = from + w * chunk;
+        const end = Math.min(to, start + chunk);
+        if (start >= end) break;
+        jobs.push({ start, end, file: outPrefix + '.' + name + '.' + w + '.json' });
+      }
+      // 每批换种子，否则同一批样本会被重复跑 N 次
+      const batchSeed = seed + b * 100003;
+      // 超时按分片规模自动放大（基线 12 次/秒，留 5 倍余量），显式 STRESS_TIMEOUT 仍然优先
+      const timeoutMs = Number(process.env.STRESS_TIMEOUT || Math.max(2400, Math.ceil(chunk / 5))) * 1000;
+      const done = await Promise.all(jobs.map((job) => spawnWorker(name, job.start, job.end, batchSeed, job.file, timeoutMs)));
+      let bad = 0;
+      let got = 0;
+      for (const job of done) {
+        let part = null;
+        try { part = JSON.parse(fs.readFileSync(job.file, 'utf8')); } catch { /* 进程异常退出时缺片 */ }
+        try { fs.unlinkSync(job.file); } catch { /* 忽略 */ }
+        if (part) { parts.push(part); got++; bad += (part.failures || []).length; }
+        for (const failure of (part && part.failures) || []) {
+          const key = failure.message + JSON.stringify(failure.sample || {});
+          if (logged.has(key) || logged.size > 40) continue;
+          logged.add(key);
+          process.stdout.write('   ✗ [' + name + ' ' + (from + 1) + '-' + to + '] ' + failure.message
+            + '  ' + JSON.stringify(failure.sample || {}) + '\n');
+        }
+      }
+      const batchTimeouts = done.filter((job) => job.timeout).length;
+      missingTotal += jobs.length - got;
+      timeoutTotal += batchTimeouts;
+      const batchMissing = jobs.length - got;
+      if (batchMissing) {
+        const codes = done.filter((job, i) => i >= got).map((job) => job.code).join(',');
+        process.stdout.write('   ! 批 ' + (b + 1) + ' 缺 ' + batchMissing + ' 片，退出码 ' + codes + '\n');
+      }
+      process.stdout.write('[' + name + '] 批 ' + (b + 1) + '/' + batches + ' · ' + from + '–' + to
+        + ' · 失败 ' + bad + (batchMissing ? ' · 缺片 ' + batchMissing : '') + (batchTimeouts ? ' · 超时片 ' + batchTimeouts : '') + '\n');
     }
-    const timeouts = done.filter((job) => job.timeout).length;
-    const missing = jobs.length - parts.length;
-    const merged = merge(name, parts, { iterations, workers, missing, timeouts, seconds: Math.round((Date.now() - t0) / 1000) });
+    const seconds = Math.round((Date.now() - t0) / 1000);
+    const merged = merge(name, parts, { iterations, workers, missing: missingTotal, timeouts: timeoutTotal, seconds });
     report.modules.push(merged);
-    const bad = merged.failures.length;
-    const lossy = missing > 0 || timeouts > 0;
-    process.stdout.write('[' + name + '] 完成 ' + merged.meta.seconds + 's  失败样本 ' + bad
-      + (missing ? '  缺片 ' + missing : '') + (timeouts ? '  超时 ' + timeouts : '') + '\n');
+    const lossy = missingTotal > 0 || timeoutTotal > 0;
+    process.stdout.write('[' + name + '] 完成 ' + seconds + 's  失败样本 ' + merged.failures.length
+      + (missingTotal ? '  缺片 ' + missingTotal : '') + (timeoutTotal ? '  超时 ' + timeoutTotal : '') + '\n');
     if (lossy) {
       // 分片被杀等于样本根本没跑，写“0 失败”会被误读成全绿
-      process.stdout.write('   ! 结果不完整：' + (missing || timeouts) + ' 个分片没跑完，本次数据不能作为通过依据\n');
+      process.stdout.write('   ! 结果不完整：' + (missingTotal || timeoutTotal) + ' 个分片没跑完，本次数据不能作为通过依据\n');
       report.complete = false;
     }
     for (const failure of merged.failures.slice(0, 6)) {
