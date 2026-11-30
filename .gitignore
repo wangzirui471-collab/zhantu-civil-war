@@ -10,3 +10,10 @@ Thumbs.db
 
 # 大规模推演明细（体积大，仅保留汇总）
 docs/mass-sim-2026*.json
+
+# 探针与压测的临时产物
+.workbuddy/
+docs/probe-*.png
+docs/sweep*.json
+docs/sweep-fail.png
+docs/stress-*.json

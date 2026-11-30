@@ -79,11 +79,42 @@ async function main() {
   for (let i = 0; i < 120; i++) { if (await evaluate('!!window.testMap').catch(() => false)) break; await wait(100); }
   await wait(1600);
   await evaluate('window.testMap && document.querySelector("#hoi-battle-plans") && (document.querySelector("#hoi-battle-plans").style.display = "")');
+  if (process.env.DRAWER) {
+    await evaluate(`(() => {
+      document.querySelector('.workspace').classList.add('inspector-open');
+      const panel = document.querySelector('.inspector');
+      if (panel) { panel.classList.remove('is-hidden'); panel.classList.add('is-open'); }
+      document.querySelector('#hoi-battle-plans') && (document.querySelector('#hoi-battle-plans').style.display = '');
+      return true;
+    })()`);
+    await wait(600);
+  }
   await wait(1200);
   const report = await evaluate(`(() => {
     const names = ['.map-view-modes', '.map-workspace', '.command-deck', '.workspace', '.map-zoom', '.map-legend', '.map-help', '.map-top-right', '.bottom', '.command-deck', '.general-dock'];
     const box = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), bottom: Math.round(r.bottom), right: Math.round(r.right) }; };
     const out = { viewport: { w: innerWidth, h: innerHeight }, panels: {}, buttons: [], overlaps: [] };
+    const dockEl = document.querySelector('.map-view-modes');
+    out.dockInfo = dockEl ? {
+      cls: dockEl.className, ws: document.querySelector('.workspace').className,
+      right: getComputedStyle(dockEl).right, bottom: getComputedStyle(dockEl).bottom,
+      width: getComputedStyle(dockEl).width, mapW: Math.round(document.querySelector('.map-workspace').getBoundingClientRect().width),
+      inspOpen: document.querySelector('.workspace').classList.contains('inspector-open'),
+    } : null;
+    const appEl = document.querySelector('.app');
+    out.layout = {
+      body: innerWidth + 'x' + innerHeight,
+      appW: Math.round(appEl.getBoundingClientRect().width),
+      appDisplay: getComputedStyle(appEl).display,
+      appCols: getComputedStyle(appEl).gridTemplateColumns,
+      wsCols: getComputedStyle(document.querySelector('.workspace')).gridTemplateColumns,
+      wsW: Math.round(document.querySelector('.workspace').getBoundingClientRect().width),
+      mq820: matchMedia('(max-width: 820px)').matches,
+      mq1100: matchMedia('(max-width: 1100px)').matches,
+      wsClass: document.querySelector('.workspace').className,
+      scrollW: document.documentElement.scrollWidth,
+      bodyScrollW: document.body.scrollWidth,
+    };
     const bar = document.querySelector('#hoi-battle-plans');
     out.bar = bar ? { rect: box(bar), left: getComputedStyle(bar).left, transform: getComputedStyle(bar).transform, display: getComputedStyle(bar).display } : null;
     for (const name of names) {
