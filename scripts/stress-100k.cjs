@@ -606,7 +606,18 @@ async function main() {
   }
 
   const started = Date.now();
-  const report = { seed, iterations, workers, at: new Date().toISOString(), modules: [] };
+  // STRESS_RANGE=起始-结束：只补跑整轮中的一段（种子按全局批次推导，与整轮完全一致），
+  // 用于补上被误删/被杀掉的缺片。此时命令行给的次数应等于区间长度。
+  const range = (process.env.STRESS_RANGE || '').match(/^(\d+)\s*-\s*(\d+)$/);
+  const offset = range ? Number(range[1]) : 0;
+  if (range) {
+    const span = Number(range[2]) - offset;
+    if (span !== iterations) {
+      console.error('STRESS_RANGE 区间长度 ' + span + ' 与命令行次数 ' + iterations + ' 不一致');
+      process.exit(2);
+    }
+  }
+  const report = { seed, iterations, offset, workers, at: new Date().toISOString(), modules: [] };
   // 一次跑完几十万次时单分片会超过进程超时被 SIGKILL，留下“缺片”的假数据。
   // 分批（STRESS_BATCH，默认 20 万）后既能不超时，也能逐批看到进展与失败样本。
   const batchSize = Math.max(workers, Number(process.env.STRESS_BATCH || 0) || Math.min(iterations, 200000));
@@ -620,8 +631,8 @@ async function main() {
     process.stdout.write('[' + name + '] ' + iterations + ' 次 / ' + workers + ' 进程'
       + (batches > 1 ? ' / ' + batches + ' 批' : '') + ' …\n');
     for (let b = 0; b < batches; b++) {
-      const from = b * batchSize;
-      const to = Math.min(iterations, from + batchSize);
+      const from = offset + b * batchSize;
+      const to = Math.min(offset + iterations, from + batchSize);
       const count = to - from;
       const chunk = Math.ceil(count / workers);
       const jobs = [];
@@ -631,8 +642,8 @@ async function main() {
         if (start >= end) break;
         jobs.push({ start, end, file: outPrefix + '.' + name + '.' + w + '.json' });
       }
-      // 每批换种子，否则同一批样本会被重复跑 N 次
-      const batchSeed = seed + b * 100003;
+      // 每批换种子，否则同一批样本会被重复跑 N 次；按全局批次号推导，补跑时段与整轮对齐
+      const batchSeed = seed + Math.floor(from / batchSize) * 100003;
       // 超时按分片规模自动放大（基线 12 次/秒，留 5 倍余量），显式 STRESS_TIMEOUT 仍然优先
       const timeoutMs = Number(process.env.STRESS_TIMEOUT || Math.max(2400, Math.ceil(chunk / 5))) * 1000;
       const done = await Promise.all(jobs.map((job) => spawnWorker(name, job.start, job.end, batchSeed, job.file, timeoutMs)));
@@ -663,7 +674,7 @@ async function main() {
         + ' · 失败 ' + bad + (batchMissing ? ' · 缺片 ' + batchMissing : '') + (batchTimeouts ? ' · 超时片 ' + batchTimeouts : '') + '\n');
     }
     const seconds = Math.round((Date.now() - t0) / 1000);
-    const merged = merge(name, parts, { iterations, workers, missing: missingTotal, timeouts: timeoutTotal, seconds });
+    const merged = merge(name, parts, { iterations, offset, workers, missing: missingTotal, timeouts: timeoutTotal, seconds });
     report.modules.push(merged);
     const lossy = missingTotal > 0 || timeoutTotal > 0;
     process.stdout.write('[' + name + '] 完成 ' + seconds + 's  失败样本 ' + merged.failures.length
