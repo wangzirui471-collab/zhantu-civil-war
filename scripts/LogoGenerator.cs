@@ -16,7 +16,7 @@ public static class LogoGenerator
         string pngPath = Path.Combine(outDir, "zhantu-logo.png");
         string icoPath = Path.Combine(outDir, "zhantu.ico");
 
-        using (Bitmap master = RenderLogo(512))
+        using (Bitmap master = RenderLogo(1024))
         {
             master.Save(pngPath, ImageFormat.Png);
             SaveMultiSizeIco(master, icoPath, new[] { 256, 128, 64, 48, 32, 16 });
@@ -36,183 +36,233 @@ public static class LogoGenerator
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             g.Clear(Color.Transparent);
 
-            float pad = size * 0.04f;
-            float boxSize = size - pad * 2f;
-            float radius = size * 0.19f;
+            float cx = size * 0.5f;
+            float cy = size * 0.5f;
+            float outerR = size * 0.45f;
 
-            using (GraphicsPath bgPath = RoundedRect(new RectangleF(pad, pad, boxSize, boxSize), radius))
+            // 1. 深玄黑战场勋章圆盘底色 + 暗红战火径向光晕
+            using (GraphicsPath disc = new GraphicsPath())
             {
-                // 深铁绿军工底色渐变
-                using (LinearGradientBrush bgBrush = new LinearGradientBrush(
-                    new PointF(0, 0), new PointF(size, size),
-                    Color.FromArgb(255, 29, 41, 34),
-                    Color.FromArgb(255, 13, 19, 16)))
+                disc.AddEllipse(cx - outerR, cy - outerR, outerR * 2f, outerR * 2f);
+
+                // 外圈投影
+                using (GraphicsPath shadow = (GraphicsPath)disc.Clone())
+                using (Matrix sm = new Matrix())
                 {
-                    g.FillPath(bgBrush, bgPath);
+                    sm.Translate(0, size * 0.018f);
+                    shadow.Transform(sm);
+                    using (SolidBrush sb = new SolidBrush(Color.FromArgb(160, 0, 0, 0)))
+                        g.FillPath(sb, shadow);
                 }
 
-                // 内部裁剪：经纬网与地形等高线纹理
-                GraphicsState state = g.Save();
-                g.SetClip(bgPath);
-
-                using (Pen gridPen = new Pen(Color.FromArgb(28, 212, 180, 114), Math.Max(1f, size * 0.003f)))
+                using (PathGradientBrush bg = new PathGradientBrush(disc))
                 {
-                    float cx = size * 0.5f, cy = size * 0.5f;
-                    foreach (float rFactor in new[] { 0.22f, 0.34f, 0.45f })
+                    bg.CenterPoint = new PointF(cx, cy * 0.94f);
+                    bg.CenterColor = Color.FromArgb(255, 76, 22, 18);
+                    bg.SurroundColors = new[] { Color.FromArgb(255, 13, 16, 14) };
+                    g.FillPath(bg, disc);
+                }
+
+                // 内部裁剪：战略经纬网 + 冲击波同心环
+                GraphicsState st = g.Save();
+                g.SetClip(disc);
+
+                using (Pen gridPen = new Pen(Color.FromArgb(32, 226, 188, 114), size * 0.0025f))
+                {
+                    foreach (float f in new[] { 0.16f, 0.27f, 0.37f })
                     {
-                        float r = size * rFactor;
+                        float r = size * f;
                         g.DrawEllipse(gridPen, cx - r, cy - r, r * 2f, r * 2f);
                     }
-                    g.DrawLine(gridPen, cx, pad, cx, size - pad);
-                    g.DrawLine(gridPen, pad, cy, size - pad, cy);
+                    g.DrawLine(gridPen, cx, cy - outerR, cx, cy + outerR);
+                    g.DrawLine(gridPen, cx - outerR, cy, cx + outerR, cy);
                 }
 
-                // 顶部微弱高光
-                using (LinearGradientBrush sheen = new LinearGradientBrush(
-                    new PointF(0, pad), new PointF(0, size * 0.48f),
-                    Color.FromArgb(46, 255, 240, 200),
-                    Color.FromArgb(0, 255, 240, 200)))
+                // 战火光晕（红金交融）
+                using (GraphicsPath glow = new GraphicsPath())
                 {
-                    g.FillRectangle(sheen, pad, pad, boxSize, size * 0.45f);
+                    float gr = size * 0.34f;
+                    glow.AddEllipse(cx - gr, cy - gr * 0.92f, gr * 2f, gr * 2f);
+                    using (PathGradientBrush gb = new PathGradientBrush(glow))
+                    {
+                        gb.CenterColor = Color.FromArgb(120, 232, 128, 42);
+                        gb.SurroundColors = new[] { Color.FromArgb(0, 120, 24, 16) };
+                        g.FillPath(gb, glow);
+                    }
                 }
-                g.Restore(state);
+                g.Restore(st);
 
-                // 古铜金双层外框
-                using (LinearGradientBrush goldBorder = new LinearGradientBrush(
-                    new PointF(0, 0), new PointF(size, size),
-                    Color.FromArgb(255, 236, 203, 134),
-                    Color.FromArgb(255, 146, 112, 54)))
-                using (Pen outerPen = new Pen(goldBorder, Math.Max(2f, size * 0.022f)))
+                // 古铜金双层锻铁圆环
+                using (LinearGradientBrush rimGrad = new LinearGradientBrush(
+                    new PointF(cx - outerR, cy - outerR),
+                    new PointF(cx + outerR, cy + outerR),
+                    Color.FromArgb(255, 252, 225, 158),
+                    Color.FromArgb(255, 138, 102, 46)))
+                using (Pen outerPen = new Pen(rimGrad, size * 0.024f))
                 {
-                    g.DrawPath(outerPen, bgPath);
+                    g.DrawEllipse(outerPen, cx - outerR, cy - outerR, outerR * 2f, outerR * 2f);
+                }
+
+                float innerR = outerR * 0.91f;
+                using (Pen innerPen = new Pen(Color.FromArgb(140, 228, 188, 112), size * 0.004f))
+                {
+                    g.DrawEllipse(innerPen, cx - innerR, cy - innerR, innerR * 2f, innerR * 2f);
                 }
             }
 
-            // 中央战地盾徽
-            float cx0 = size * 0.5f;
-            float cy0 = size * 0.51f;
-            float sw = size * 0.62f;
-            float sh = size * 0.68f;
-            using (GraphicsPath shield = ShieldPath(cx0, cy0, sw, sh))
-            {
-                // 盾徽阴影
-                using (GraphicsPath shadow = (GraphicsPath)shield.Clone())
-                {
-                    using (Matrix m = new Matrix())
-                    {
-                        m.Translate(0, size * 0.022f);
-                        shadow.Transform(m);
-                    }
-                    using (SolidBrush sb = new SolidBrush(Color.FromArgb(145, 0, 0, 0)))
-                    {
-                        g.FillPath(sb, shadow);
-                    }
-                }
+            // 2. 两军战戈 · 干戈相接（左下方朝右上刺出的玄铁戈 + 右下方朝左上劈砍的青铜金戈）
+            DrawHalberd(g, size, -1); // 左戈（暗钢冷锋 + 朱红缨）
+            DrawHalberd(g, size, +1); // 右戈（古铜金锋 + 战金缨）
 
-                // 朱砂红渐变盾面
-                using (LinearGradientBrush crimson = new LinearGradientBrush(
-                    new PointF(cx0, cy0 - sh * 0.5f),
-                    new PointF(cx0, cy0 + sh * 0.5f),
-                    Color.FromArgb(255, 178, 62, 46),
-                    Color.FromArgb(255, 108, 28, 22)))
-                {
-                    g.FillPath(crimson, shield);
-                }
+            // 3. 干戈交锋中心迸发炽烈火花与星芒
+            DrawClashSpark(g, cx, cy - size * 0.03f, size);
 
-                // 盾徽金属金边
-                using (LinearGradientBrush shieldBorder = new LinearGradientBrush(
-                    new PointF(cx0 - sw * 0.5f, cy0 - sh * 0.5f),
-                    new PointF(cx0 + sw * 0.5f, cy0 + sh * 0.5f),
-                    Color.FromArgb(255, 248, 221, 158),
-                    Color.FromArgb(255, 162, 123, 56)))
-                using (Pen sp = new Pen(shieldBorder, Math.Max(2f, size * 0.026f)))
-                {
-                    sp.LineJoin = LineJoin.Round;
-                    g.DrawPath(sp, shield);
-                }
-            }
-
-            // 顶部金色五角星
-            DrawStar(g, cx0, size * 0.30f, size * 0.072f, size * 0.030f);
-
-            // 中央硬朗宋体「战」字金印
-            float fontSize = size * 0.31f;
+            // 4. 下方硬朗「战」字金印徽记
+            float fontSize = size * 0.22f;
             using (FontFamily ff = PickSerifFamily())
             using (Font font = new Font(ff, fontSize, FontStyle.Bold, GraphicsUnit.Pixel))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
-                RectangleF textRect = new RectangleF(0, size * 0.38f, size, size * 0.38f);
-                using (SolidBrush shadowBrush = new SolidBrush(Color.FromArgb(165, 20, 6, 4)))
+                RectangleF rect = new RectangleF(0, size * 0.59f, size, size * 0.26f);
+                using (SolidBrush shadow = new SolidBrush(Color.FromArgb(210, 8, 6, 5)))
                 {
-                    RectangleF shadowRect = new RectangleF(textRect.X, textRect.Y + size * 0.016f, textRect.Width, textRect.Height);
-                    g.DrawString("战", font, shadowBrush, shadowRect, sf);
+                    g.DrawString("战", font, shadow, new RectangleF(rect.X, rect.Y + size * 0.012f, rect.Width, rect.Height), sf);
                 }
-                using (LinearGradientBrush textGold = new LinearGradientBrush(
-                    new PointF(0, size * 0.38f), new PointF(0, size * 0.74f),
-                    Color.FromArgb(255, 255, 241, 198),
-                    Color.FromArgb(255, 208, 168, 92)))
+                using (LinearGradientBrush gold = new LinearGradientBrush(
+                    new PointF(0, rect.Top), new PointF(0, rect.Bottom),
+                    Color.FromArgb(255, 255, 244, 206),
+                    Color.FromArgb(255, 204, 156, 72)))
                 {
-                    g.DrawString("战", font, textGold, textRect, sf);
+                    g.DrawString("战", font, gold, rect, sf);
                 }
             }
         }
         return bmp;
     }
 
+    private static void DrawHalberd(Graphics g, int size, int dir)
+    {
+        GraphicsState st = g.Save();
+        g.TranslateTransform(size * 0.5f, size * 0.48f);
+        g.RotateTransform(dir * 38f); // 两戈呈 76 度夹角在中心碰撞
+
+        float s = size;
+        // 戈杆（玄木长柄 + 金属箍环）
+        float shaftW = s * 0.022f;
+        float shaftTop = -s * 0.34f;
+        float shaftBot = s * 0.36f;
+        using (LinearGradientBrush shaftBrush = new LinearGradientBrush(
+            new PointF(-shaftW, 0), new PointF(shaftW, 0),
+            Color.FromArgb(255, 58, 36, 22),
+            Color.FromArgb(255, 28, 16, 10)))
+        {
+            g.FillRectangle(shaftBrush, -shaftW * 0.5f, shaftTop, shaftW, shaftBot - shaftTop);
+        }
+
+        // 矛尖（戟锋直刺苍穹）
+        PointF[] spear =
+        {
+            new PointF(0, -s * 0.41f),
+            new PointF(s * 0.030f, -s * 0.27f),
+            new PointF(0, -s * 0.24f),
+            new PointF(-s * 0.030f, -s * 0.27f),
+        };
+        Color bladeBright = dir > 0 ? Color.FromArgb(255, 250, 228, 174) : Color.FromArgb(255, 225, 234, 244);
+        Color bladeDark = dir > 0 ? Color.FromArgb(255, 148, 110, 48) : Color.FromArgb(255, 86, 100, 114);
+        using (LinearGradientBrush bladeBrush = new LinearGradientBrush(
+            new PointF(-s * 0.03f, -s * 0.41f), new PointF(s * 0.03f, -s * 0.24f), bladeBright, bladeDark))
+        {
+            g.FillPolygon(bladeBrush, spear);
+        }
+
+        // 横向戈援（向外斜伸的弯月利刃 + 戈胡穿孔）
+        float side = dir > 0 ? -1f : 1f;
+        using (GraphicsPath ge = new GraphicsPath())
+        {
+            ge.AddPolygon(new[]
+            {
+                new PointF(0, -s * 0.26f),
+                new PointF(side * s * 0.145f, -s * 0.21f),
+                new PointF(side * s * 0.165f, -s * 0.185f),
+                new PointF(side * s * 0.095f, -s * 0.165f),
+                new PointF(side * s * 0.025f, -s * 0.11f),
+                new PointF(0, -s * 0.12f),
+            });
+            using (LinearGradientBrush geBrush = new LinearGradientBrush(
+                new PointF(0, -s * 0.26f), new PointF(side * s * 0.16f, -s * 0.14f), bladeBright, bladeDark))
+            {
+                g.FillPath(geBrush, ge);
+            }
+            using (Pen edge = new Pen(Color.FromArgb(220, 255, 245, 215), s * 0.003f))
+            {
+                g.DrawPath(edge, ge);
+            }
+        }
+
+        // 朱红战缨（戈颈处飘扬红缨）
+        using (GraphicsPath tassel = new GraphicsPath())
+        {
+            tassel.AddBezier(
+                0, -s * 0.23f,
+                -side * s * 0.045f, -s * 0.19f,
+                -side * s * 0.065f, -s * 0.12f,
+                -side * s * 0.035f, -s * 0.07f);
+            tassel.AddLine(-side * s * 0.035f, -s * 0.07f, 0, -s * 0.14f);
+            tassel.CloseFigure();
+            using (LinearGradientBrush red = new LinearGradientBrush(
+                new PointF(0, -s * 0.23f), new PointF(0, -s * 0.07f),
+                Color.FromArgb(255, 214, 48, 36),
+                Color.FromArgb(255, 118, 18, 14)))
+            {
+                g.FillPath(red, tassel);
+            }
+        }
+
+        // 金属箍环
+        using (SolidBrush goldBand = new SolidBrush(Color.FromArgb(255, 216, 174, 92)))
+        {
+            g.FillRectangle(goldBand, -shaftW * 0.65f, -s * 0.245f, shaftW * 1.3f, s * 0.016f);
+            g.FillRectangle(goldBand, -shaftW * 0.65f, s * 0.08f, shaftW * 1.3f, s * 0.014f);
+        }
+
+        g.Restore(st);
+    }
+
+    private static void DrawClashSpark(Graphics g, float cx, float cy, int size)
+    {
+        float r = size * 0.14f;
+        using (GraphicsPath halo = new GraphicsPath())
+        {
+            halo.AddEllipse(cx - r, cy - r, r * 2f, r * 2f);
+            using (PathGradientBrush pgb = new PathGradientBrush(halo))
+            {
+                pgb.CenterColor = Color.FromArgb(235, 255, 246, 200);
+                pgb.SurroundColors = new[] { Color.FromArgb(0, 255, 140, 40) };
+                g.FillPath(pgb, halo);
+            }
+        }
+
+        // 锐利八芒撞击星光
+        PointF[] pts = new PointF[16];
+        for (int i = 0; i < 16; i++)
+        {
+            double ang = i * Math.PI / 8.0;
+            float rad = (i % 4 == 0) ? size * 0.095f : (i % 2 == 0) ? size * 0.048f : size * 0.015f;
+            pts[i] = new PointF(cx + (float)(Math.Cos(ang) * rad), cy + (float)(Math.Sin(ang) * rad));
+        }
+        using (SolidBrush core = new SolidBrush(Color.FromArgb(245, 255, 250, 224)))
+        {
+            g.FillPolygon(core, pts);
+        }
+    }
+
     private static FontFamily PickSerifFamily()
     {
-        string[] candidates = { "Noto Serif SC", "SimSun", "STSong", "FangSong", "Microsoft YaHei UI" };
-        foreach (string name in candidates)
+        foreach (string name in new[] { "Noto Serif SC", "SimSun", "STSong", "FangSong", "Microsoft YaHei UI" })
         {
             try { return new FontFamily(name); } catch { }
         }
         return FontFamily.GenericSerif;
-    }
-
-    private static GraphicsPath RoundedRect(RectangleF r, float radius)
-    {
-        float d = radius * 2f;
-        GraphicsPath p = new GraphicsPath();
-        p.AddArc(r.X, r.Y, d, d, 180, 90);
-        p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-        p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-        p.CloseFigure();
-        return p;
-    }
-
-    private static GraphicsPath ShieldPath(float cx, float cy, float w, float h)
-    {
-        float top = cy - h * 0.46f;
-        float mid = cy + h * 0.04f;
-        float bot = cy + h * 0.50f;
-        float hw = w * 0.5f;
-        GraphicsPath p = new GraphicsPath();
-        p.AddLine(cx - hw, top + h * 0.06f, cx, top);
-        p.AddLine(cx, top, cx + hw, top + h * 0.06f);
-        p.AddLine(cx + hw, top + h * 0.06f, cx + hw * 0.94f, mid);
-        p.AddBezier(cx + hw * 0.94f, mid, cx + hw * 0.76f, cy + h * 0.32f, cx + hw * 0.25f, cy + h * 0.44f, cx, bot);
-        p.AddBezier(cx, bot, cx - hw * 0.25f, cy + h * 0.44f, cx - hw * 0.76f, cy + h * 0.32f, cx - hw * 0.94f, mid);
-        p.CloseFigure();
-        return p;
-    }
-
-    private static void DrawStar(Graphics g, float cx, float cy, float outerR, float innerR)
-    {
-        PointF[] pts = new PointF[10];
-        for (int i = 0; i < 10; i++)
-        {
-            double ang = -Math.PI * 0.5 + i * Math.PI / 5.0;
-            float r = (i % 2 == 0) ? outerR : innerR;
-            pts[i] = new PointF(cx + (float)(Math.Cos(ang) * r), cy + (float)(Math.Sin(ang) * r));
-        }
-        using (LinearGradientBrush brush = new LinearGradientBrush(
-            new PointF(cx, cy - outerR), new PointF(cx, cy + outerR),
-            Color.FromArgb(255, 255, 242, 188),
-            Color.FromArgb(255, 214, 166, 74)))
-        {
-            g.FillPolygon(brush, pts);
-        }
     }
 
     private static void SaveMultiSizeIco(Bitmap master, string icoPath, int[] sizes)

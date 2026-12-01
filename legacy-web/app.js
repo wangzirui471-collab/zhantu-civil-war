@@ -5933,6 +5933,29 @@
     setActive(initial, Timeline.create(initial, Engine), false);
     return false;
   }
+
+  // 对桌面开场大厅暴露轻量入口桥接，完全复用引擎建局与教程逻辑
+  window.ZhantuEntry = {
+    startCivil(side = 'ccp', scenarioId = 'war1946') {
+      dialog.close();
+      launchUnifiedTheater('civil', scenarioId, side, { prepDays: 0, sandboxEndless: false });
+    },
+    startWW2(nationId = 'usa', scenarioId = null) {
+      dialog.close();
+      const picked = scenarioId || (WW2?.scenarios?.[0]?.id || 'ww2_1941');
+      const side = (nationId === 'ger' || nationId === 'jpn' || nationId === 'ita') ? 'roc' : 'ccp';
+      launchUnifiedTheater('ww2', picked, side, { prepDays: 0, sandboxEndless: true });
+    },
+    startTutorial() {
+      dialog.close();
+      startTutorial(false);
+    },
+    continueLast() {
+      dialog.close();
+      render();
+    },
+  };
+
   restoreSavedGame().catch(() => false).then((restored) => {
     if (!restored) openUnifiedCampaignLobby('civil', { isStartup: true });
   });

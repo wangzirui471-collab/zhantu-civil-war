@@ -1,0 +1,524 @@
+/* 战图 · 黑屏开场片头、加载界面与《钢铁雄心》式领袖选择大厅 */
+
+#zhantu-intro-root {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #000000;
+  color: #f3ecd9;
+  font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+#zhantu-intro-root[hidden] {
+  display: none;
+}
+
+/* 第一幕：纯黑屏两军战戈片头 */
+.zi-splash {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  display: grid;
+  place-items: center;
+  opacity: 1;
+  transition: opacity 0.8s ease;
+}
+
+.zi-splash.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#zi-sparks-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.zi-splash-center {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+  animation: ziLogoRise 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ziLogoRise {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(18px);
+    filter: brightness(0.4) blur(6px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) translateY(0);
+    filter: brightness(1.18) blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: brightness(1) blur(0);
+  }
+}
+
+.zi-logo-wrap {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.zi-logo-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -26px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(235, 168, 72, 0.38) 0%, rgba(182, 46, 30, 0.16) 45%, rgba(0, 0, 0, 0) 72%);
+  animation: ziPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes ziPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.72; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+.zi-logo-img {
+  width: 224px;
+  height: 224px;
+  border-radius: 50%;
+  object-fit: contain;
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 0 36px rgba(232, 182, 92, 0.45));
+}
+
+.zi-splash-title {
+  margin: 0;
+  font-family: "Noto Serif SC", "SimSun", serif;
+  font-size: 54px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em;
+  background: linear-gradient(180deg, #fff8e2 0%, #e4bd72 58%, #a67b36 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.9));
+}
+
+.zi-splash-sub {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.42em;
+  padding-left: 0.42em;
+  color: #bcae88;
+  text-transform: uppercase;
+}
+
+.zi-skip-tip {
+  position: absolute;
+  bottom: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: rgba(212, 198, 162, 0.62);
+  cursor: pointer;
+}
+
+/* 第二幕：华丽加载页 */
+.zi-loading {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, #1b221e 0%, #090c0a 72%, #000000 100%);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.55s ease;
+}
+
+.zi-loading.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.zi-loading-box {
+  width: min(560px, 86vw);
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+}
+
+.zi-loading-logo {
+  width: 92px;
+  height: 92px;
+  filter: drop-shadow(0 0 22px rgba(224, 193, 138, 0.35));
+}
+
+.zi-loading-quote {
+  font-family: "Noto Serif SC", "SimSun", serif;
+  font-size: 18px;
+  color: #ece2c6;
+  letter-spacing: 0.06em;
+  line-height: 1.7;
+}
+
+.zi-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(212, 178, 108, 0.38);
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.zi-progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #8b3324 0%, #d8a64c 55%, #fff0bd 100%);
+  transition: width 0.22s ease;
+}
+
+.zi-loading-status {
+  font-size: 12px;
+  color: #a9b4a6;
+  letter-spacing: 0.14em;
+}
+
+/* 第三幕：《钢铁雄心》风格主大厅与领袖选择 */
+.zi-lobby {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 22% 18%, rgba(164, 52, 34, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 80% 78%, rgba(208, 168, 86, 0.12) 0%, transparent 48%),
+    linear-gradient(135deg, #101613 0%, #19211d 48%, #0c100e 100%);
+  display: grid;
+  grid-template-rows: 76px minmax(0, 1fr) 44px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.65s ease;
+}
+
+.zi-lobby.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.zi-lobby-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  border-bottom: 1px solid rgba(208, 174, 102, 0.42);
+  background: rgba(12, 16, 14, 0.88);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+.zi-lobby-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.zi-lobby-brand img {
+  width: 46px;
+  height: 46px;
+}
+
+.zi-lobby-brand h2 {
+  margin: 0;
+  font-family: "Noto Serif SC", "SimSun", serif;
+  font-size: 26px;
+  letter-spacing: 0.18em;
+  color: #f6e7c1;
+}
+
+.zi-lobby-brand small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #9ba89a;
+}
+
+.zi-lobby-top-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.zi-btn {
+  border: 1px solid rgba(208, 174, 102, 0.55);
+  background: linear-gradient(180deg, rgba(44, 54, 47, 0.92), rgba(24, 31, 27, 0.96));
+  color: #f3ead3;
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.zi-btn:hover {
+  border-color: #f4d48e;
+  background: linear-gradient(180deg, rgba(64, 75, 62, 0.96), rgba(34, 42, 36, 0.98));
+  box-shadow: 0 0 16px rgba(224, 193, 138, 0.22);
+}
+
+.zi-btn-gold {
+  background: linear-gradient(180deg, #dfc07d 0%, #b3893c 100%);
+  border-color: #f6dfaa;
+  color: #1c180e;
+  font-size: 15px;
+  padding: 12px 28px;
+  letter-spacing: 0.1em;
+  box-shadow: 0 6px 22px rgba(212, 168, 78, 0.35);
+}
+
+.zi-btn-gold:hover {
+  background: linear-gradient(180deg, #f2d594 0%, #c69a49 100%);
+  color: #14110a;
+}
+
+.zi-lobby-main {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 360px;
+  gap: 20px;
+  padding: 22px 32px;
+}
+
+/* 左侧导航菜单 */
+.zi-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: rgba(16, 22, 19, 0.85);
+  border: 1px solid rgba(184, 150, 88, 0.35);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.zi-nav-title {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: #c5b48b;
+  margin-bottom: 4px;
+}
+
+.zi-nav button {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 7px;
+  border: 1px solid rgba(124, 136, 118, 0.32);
+  background: rgba(31, 39, 34, 0.82);
+  color: #ece6d2;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.zi-nav button:hover,
+.zi-nav button.is-primary {
+  border-color: #e4c17a;
+  background: linear-gradient(90deg, rgba(114, 52, 36, 0.72), rgba(44, 52, 42, 0.9));
+  color: #fff6da;
+}
+
+.zi-nav-tip {
+  margin-top: auto;
+  padding: 12px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(184, 150, 88, 0.3);
+  font-size: 12px;
+  line-height: 1.6;
+  color: #a6b2a3;
+}
+
+/* 中央：7 位领袖选择墙 */
+.zi-roster-wrap {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.zi-roster-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.zi-roster-head h3 {
+  margin: 0;
+  font-family: "Noto Serif SC", "SimSun", serif;
+  font-size: 20px;
+  letter-spacing: 0.1em;
+  color: #f0dfba;
+}
+
+.zi-roster-head span {
+  font-size: 12px;
+  color: #9ba89a;
+}
+
+.zi-leader-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 14px;
+  padding-right: 4px;
+}
+
+.zi-leader-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(140, 120, 83, 0.42);
+  background: #171e1a;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  text-align: left;
+  padding: 0;
+}
+
+.zi-leader-card:hover {
+  transform: translateY(-4px);
+  border-color: #e4c17a;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6);
+}
+
+.zi-leader-card.is-selected {
+  border-color: #ffe29e;
+  box-shadow: 0 0 0 2px rgba(244, 212, 142, 0.35), 0 14px 32px rgba(212, 168, 78, 0.28);
+}
+
+.zi-leader-card img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.zi-leader-card-meta {
+  padding: 10px 12px;
+  background: linear-gradient(180deg, rgba(22, 29, 25, 0.96), rgba(14, 19, 16, 0.98));
+}
+
+.zi-leader-card-meta strong {
+  display: block;
+  font-size: 15px;
+  color: #f6ecd2;
+}
+
+.zi-leader-card-meta small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #cdb889;
+}
+
+/* 右侧：选中领袖高清详情面板 */
+.zi-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: rgba(16, 22, 19, 0.9);
+  border: 1px solid rgba(208, 174, 102, 0.48);
+  border-radius: 10px;
+  padding: 18px;
+  overflow-y: auto;
+}
+
+.zi-detail-portrait {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.zi-detail-portrait img {
+  width: 108px;
+  height: 135px;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 8px;
+  border: 2px solid #d4b16a;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+}
+
+.zi-detail-title h3 {
+  margin: 0;
+  font-family: "Noto Serif SC", "SimSun", serif;
+  font-size: 24px;
+  color: #fff2cf;
+}
+
+.zi-detail-nation {
+  margin-top: 4px;
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 4px;
+  font-size: 12px;
+  background: rgba(168, 56, 38, 0.38);
+  border: 1px solid rgba(224, 152, 108, 0.45);
+  color: #ffe3bc;
+}
+
+.zi-detail-quote {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid #d4b16a;
+  background: rgba(255, 255, 255, 0.03);
+  font-family: "Noto Serif SC", "SimSun", serif;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #dfd6bc;
+}
+
+.zi-detail-spirits {
+  display: grid;
+  gap: 6px;
+}
+
+.zi-detail-spirits div {
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: rgba(34, 43, 37, 0.85);
+  border: 1px solid rgba(140, 120, 83, 0.35);
+  font-size: 12px;
+  color: #dbe3d5;
+}
+
+.zi-detail-actions {
+  margin-top: auto;
+  display: grid;
+  gap: 10px;
+}
+
+.zi-lobby-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  font-size: 12px;
+  color: #8f9d8f;
+  border-top: 1px solid rgba(140, 120, 83, 0.25);
+  background: rgba(10, 14, 12, 0.9);
+}
