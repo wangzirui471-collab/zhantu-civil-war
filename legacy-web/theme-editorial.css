@@ -1,0 +1,235 @@
+/* 战图 · 复古军史战略指挥室主题精修 */
+
+:root {
+  --brass-bright: #ecd296;
+  --brass-mid: #b89658;
+  --brass-dim: rgba(184, 150, 88, 0.38);
+  --iron-deep: #111815;
+  --iron-panel: rgba(21, 28, 24, 0.94);
+  --iron-card: rgba(31, 40, 34, 0.88);
+  --glow-gold: 0 0 18px rgba(224, 193, 138, 0.14);
+}
+
+/* 自定义暗金滚动条 */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(14, 19, 16, 0.65);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(140, 120, 83, 0.55);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(224, 193, 138, 0.8);
+}
+
+/* 顶部指挥栏与品牌徽标 */
+.topbar {
+  background: linear-gradient(180deg, rgba(28, 36, 31, 0.98) 0%, rgba(16, 22, 19, 0.96) 100%);
+  border-bottom: 1px solid rgba(184, 150, 88, 0.72);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 240, 200, 0.08);
+}
+
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: 0 0 auto;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(224, 193, 138, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.brand:hover .brand-logo {
+  transform: scale(1.04);
+  box-shadow: 0 3px 14px rgba(224, 193, 138, 0.28), 0 0 0 1px rgba(236, 210, 150, 0.75);
+}
+
+.brand h1 {
+  background: linear-gradient(180deg, #fff5dc 0%, #dec084 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+.brand small {
+  color: #b8b39b;
+}
+
+/* 通用按钮微质感与按压反馈 */
+button,
+select {
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.clock-controls button.control,
+.speed button {
+  background: linear-gradient(180deg, #2d3831 0%, #212a24 100%);
+  border-color: rgba(140, 120, 83, 0.52);
+}
+
+.clock-controls button.control:hover,
+.speed button:hover {
+  border-color: var(--brass-bright);
+  box-shadow: var(--glow-gold);
+}
+
+.speed button[aria-pressed="true"],
+button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #5c4f33 0%, #3d3522 100%);
+  border-color: var(--brass-bright);
+  color: #fff2ca;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.22), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* 战区功能工具栏 */
+.workbar {
+  background: linear-gradient(180deg, rgba(24, 31, 27, 0.94) 0%, rgba(17, 23, 20, 0.94) 100%);
+  border-bottom: 1px solid rgba(140, 120, 83, 0.45);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
+}
+
+.workbar .hoi-core-btn {
+  border-radius: 6px;
+  border-color: rgba(164, 140, 92, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 215, 0.09), 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.workbar .hoi-core-btn:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 245, 215, 0.18), 0 4px 12px rgba(224, 193, 138, 0.16);
+}
+
+/* 左侧边栏与战局统计卡片 */
+.rail {
+  background: linear-gradient(180deg, rgba(22, 29, 25, 0.96) 0%, rgba(16, 21, 18, 0.97) 100%);
+  box-shadow: 4px 0 18px rgba(0, 0, 0, 0.32);
+}
+
+.hoi-lock-card,
+.hoi-rail-deploy,
+.ledger-section {
+  position: relative;
+}
+
+.hoi-deploy-grid button {
+  background: linear-gradient(180deg, rgba(44, 54, 47, 0.92), rgba(29, 36, 31, 0.95));
+  border: 1px solid rgba(140, 120, 83, 0.58);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.08);
+}
+
+.hoi-deploy-grid button:hover {
+  border-color: var(--brass-bright);
+  background: linear-gradient(180deg, rgba(66, 74, 58, 0.95), rgba(41, 47, 36, 0.96));
+  box-shadow: var(--glow-gold);
+}
+
+.resources div {
+  background: linear-gradient(180deg, rgba(39, 47, 41, 0.9) 0%, rgba(28, 35, 30, 0.95) 100%);
+  border: 1px solid rgba(116, 126, 108, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.standing-bar {
+  height: 7px;
+  border-radius: 99px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+/* 地图悬浮浮层统一玻璃拟态质感 */
+.map-heading {
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(18, 25, 21, 0.72);
+  border: 1px solid rgba(184, 150, 88, 0.42);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(8px);
+}
+
+.map-heading strong {
+  color: #f6ebd0;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.map-tag {
+  background: linear-gradient(90deg, #8c3c2e, #682820);
+  color: #fff0d4;
+  border: 1px solid rgba(236, 203, 134, 0.45);
+}
+
+.map-top-controls button,
+.map-zoom button {
+  background: rgba(21, 29, 25, 0.88);
+  border: 1px solid rgba(140, 120, 83, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+}
+
+.map-top-controls button:hover,
+.map-zoom button:hover {
+  border-color: var(--brass-bright);
+  background: rgba(45, 53, 44, 0.94);
+}
+
+.map-view-modes {
+  background: rgba(17, 23, 20, 0.9);
+  border: 1px solid rgba(184, 150, 88, 0.55);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+.map-legend {
+  border: 1px solid rgba(140, 120, 83, 0.42);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(6px);
+}
+
+.map-help {
+  background: rgba(20, 27, 23, 0.86);
+  color: #e7dec2;
+  border: 1px solid rgba(140, 120, 83, 0.38);
+  backdrop-filter: blur(6px);
+}
+
+/* 右侧详情抽屉与卡片 */
+.inspector {
+  background: linear-gradient(180deg, rgba(22, 29, 25, 0.97) 0%, rgba(16, 21, 18, 0.98) 100%);
+  border-left: 1px solid rgba(184, 150, 88, 0.65);
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(40, 49, 42, 0.85) 0%, rgba(30, 38, 32, 0.92) 100%);
+  border: 1px solid rgba(126, 136, 118, 0.38);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+}
+
+.unit-row {
+  background: linear-gradient(180deg, rgba(42, 51, 44, 0.9) 0%, rgba(33, 41, 35, 0.94) 100%);
+  border-color: rgba(110, 124, 106, 0.45);
+}
+
+.unit-row:hover {
+  border-color: var(--brass-bright);
+  background: linear-gradient(180deg, rgba(56, 65, 53, 0.95) 0%, rgba(42, 50, 41, 0.98) 100%);
+}
+
+/* 弹窗与开局大厅 */
+dialog,
+.modal-card,
+.dialog-card {
+  border: 1px solid rgba(184, 150, 88, 0.68);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 242, 204, 0.08);
+}
+
+.bottom-bar,
+.ticker,
+.status-bar {
+  background: linear-gradient(180deg, #1a221d 0%, #121815 100%);
+  border-top: 1px solid rgba(140, 120, 83, 0.48);
+}

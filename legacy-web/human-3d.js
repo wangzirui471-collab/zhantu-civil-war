@@ -750,14 +750,34 @@
     const baseZ = oz + stepZ + (digShovel ? -0.22 : seatedRest ? -0.04 : 0);
     const pelvisY = oy + 0.88 + dropY;
 
-    // ---------- 3. 双腿、螺旋绑腿/美式护腿与制式军鞋 ----------
+    const buildFootBoot = (ankPos, bootMat, soleMat, toeAccentMat = null) => {
+      const [ax, ay, az] = ankPos;
+      // 流线军靴：靴筒 → 脚踝 → 足背 → 圆润鞋头，告别方砖积木鞋
+      b.loftRings([
+        [ax, ay - 0.088, az + 0.016, 0.056, 0.072, 0, 0],
+        [ax, ay - 0.062, az + 0.036, 0.055, 0.095, 0.06, 0],
+        [ax, ay - 0.022, az + 0.012, 0.052, 0.066, 0, 0],
+        [ax, ay + 0.018, az + 0.002, 0.054, 0.060, 0, 0],
+      ], bootMat, 14);
+      // 弧形鞋头与鞋底
+      b.ellipsoid(ax, ay - 0.072, az + 0.096, 0.054, 0.036, 0.068, bootMat, Math.PI, 0, 0, 0, 10, 14);
+      b.loftRings([
+        [ax, ay - 0.104, az + 0.048, 0.060, 0.118, 0, 0],
+        [ax, ay - 0.088, az + 0.048, 0.058, 0.114, 0, 0],
+      ], soleMat, 14);
+      if (toeAccentMat) {
+        b.ellipsoid(ax, ay - 0.070, az + 0.146, 0.050, 0.026, 0.028, toeAccentMat, Math.PI, 0, 0, 0, 8, 12);
+      }
+    };
+
+    // ---------- 3. 双腿、螺旋绑腿/美式护腿与写实流线军靴 ----------
     for (const s of [-1, 1]) {
       let hip, knee, ank;
       if (mounted) {
         hip = [ox + s * 0.16, pelvisY + 0.02, baseZ];
         knee = [ox + s * 0.34, pelvisY - 0.16, baseZ + 0.16];
         ank = [ox + s * 0.32, pelvisY - 0.50, baseZ + 0.04];
-        b.cyl(ox + s * 0.23, pelvisY + 0.06, baseZ + 0.02, ank[0], ank[1] - 0.04, ank[2], 0.009, 0.009, MAT.leather, 6);
+        b.cyl(ox + s * 0.23, pelvisY + 0.06, baseZ + 0.02, ank[0], ank[1] - 0.04, ank[2], 0.009, 0.009, MAT.leather, 8);
         b.box(ank[0], ank[1] - 0.10, ank[2] + 0.04, 0.135, 0.020, 0.055, MAT.brightStl);
       } else if (seatedRest) {
         // 坐姿开膝稳踩地面（y >= 0.015，绝不陷入地面或穿过衣摆）
@@ -765,166 +785,171 @@
         knee = [ox + s * 0.25, oy + 0.42, baseZ + 0.34];
         ank = [ox + s * 0.21, oy + 0.11, baseZ + 0.38];
       } else {
-        const lx = ox + s * (digShovel ? 0.19 : 0.132);
+        const lx = ox + s * (digShovel ? 0.185 : 0.128);
         const sw = s * stride;
         const isKneel = dropY < -0.20 && s === -1 && stride === 0;
         const footY = oy + (stride !== 0 ? Math.max(0, -s * Math.cos(phase * 2.6)) * 0.07 : 0);
         const footZ = baseZ + (digShovel ? (s > 0 ? 0.14 : -0.18) : isKneel ? -0.24 : Math.sin(sw) * 0.30);
-        hip = [ox + s * 0.132, pelvisY, baseZ];
-        const legIK = solveIK(hip, [lx, footY + 0.11, footZ], 0.41, 0.40, [s * (digShovel ? 0.25 : 0.06), 0.15, 0.95]);
+        hip = [ox + s * 0.128, pelvisY, baseZ];
+        const legIK = solveIK(hip, [lx, footY + 0.11, footZ], 0.42, 0.41, [s * (digShovel ? 0.25 : 0.06), 0.15, 0.95]);
         knee = legIK.elbow; ank = legIK.wrist;
       }
 
-      b.cyl(hip[0], hip[1], hip[2], knee[0], knee[1], knee[2], 0.102, 0.082, pantsMat, 12);
-      b.ellipsoid(knee[0], knee[1], knee[2], 0.080, 0.080, 0.082, pantsMat);
+      b.cyl(hip[0], hip[1], hip[2], knee[0], knee[1], knee[2], 0.096, 0.075, pantsMat, 14);
+      b.ellipsoid(knee[0], knee[1], knee[2], 0.074, 0.074, 0.076, pantsMat, Math.PI, 0, 0, 0, 10, 14);
 
       if (style.gaiters) {
-        b.cyl(knee[0], knee[1], knee[2], (knee[0] + ank[0]) * 0.5, (knee[1] + ank[1]) * 0.5, (knee[2] + ank[2]) * 0.5, 0.080, 0.072, pantsMat, 10);
-        b.cyl((knee[0] + ank[0]) * 0.5, (knee[1] + ank[1]) * 0.5, (knee[2] + ank[2]) * 0.5, ank[0], ank[1], ank[2], 0.074, 0.064, MAT.rocWebbing, 10);
-        b.box(ank[0], ank[1] - 0.055, ank[2] + 0.048, 0.124, 0.098, 0.228, MAT.leather);
-        b.box(ank[0], ank[1] - 0.096, ank[2] + 0.048, 0.130, 0.025, 0.236, MAT.rubber);
+        const mid = [(knee[0] + ank[0]) * 0.5, (knee[1] + ank[1]) * 0.5, (knee[2] + ank[2]) * 0.5];
+        b.cyl(knee[0], knee[1], knee[2], mid[0], mid[1], mid[2], 0.076, 0.068, pantsMat, 12);
+        b.cyl(mid[0], mid[1], mid[2], ank[0], ank[1], ank[2], 0.070, 0.056, MAT.rocWebbing, 12);
+        buildFootBoot(ank, MAT.leather, MAT.rubber);
       } else if (isCCP) {
-        b.cyl(knee[0], knee[1], knee[2], ank[0], ank[1], ank[2], 0.078, 0.062, MAT.ccpPuttee, 10);
-        for (let band = 1; band <= 4; band++) {
-          const bt = band / 5;
+        b.cyl(knee[0], knee[1], knee[2], ank[0], ank[1], ank[2], 0.074, 0.055, MAT.ccpPuttee, 12);
+        for (let band = 1; band <= 5; band++) {
+          const bt = band / 6;
           const bx = knee[0] + (ank[0] - knee[0]) * bt, by = knee[1] + (ank[1] - knee[1]) * bt, bz = knee[2] + (ank[2] - knee[2]) * bt;
-          const r = 0.080 - bt * 0.015;
-          b.cyl(bx, by - 0.011, bz, bx, by + 0.011, bz, r, r, band % 2 ? MAT.ccpTrim : MAT.ccpTunic, 10, false);
+          const r = 0.076 - bt * 0.017;
+          b.cyl(bx, by - 0.008, bz, bx, by + 0.008, bz, r, r, band % 2 ? MAT.ccpTrim : MAT.ccpTunic, 12, false);
         }
-        b.box(ank[0], ank[1] - 0.052, ank[2] + 0.048, 0.120, 0.084, 0.224, MAT.ccpShoeGrn);
-        b.ellipsoid(ank[0], ank[1] - 0.062, ank[2] + 0.146, 0.060, 0.035, 0.036, MAT.ccpRation);
-        b.box(ank[0], ank[1] - 0.092, ank[2] + 0.048, 0.126, 0.024, 0.232, MAT.ccpRation);
+        buildFootBoot(ank, MAT.ccpShoeGrn, MAT.ccpRation, MAT.ccpRation);
       } else {
-        b.cyl(knee[0], knee[1], knee[2], ank[0], ank[1], ank[2], 0.078, 0.063, pantsMat, 10);
-        b.box(ank[0], ank[1] - 0.055, ank[2] + 0.048, 0.122, 0.094, 0.226, MAT.leatherDark);
-        b.box(ank[0], ank[1] - 0.096, ank[2] + 0.048, 0.128, 0.026, 0.236, MAT.rubber);
+        b.cyl(knee[0], knee[1], knee[2], ank[0], ank[1], ank[2], 0.074, 0.056, pantsMat, 12);
+        buildFootBoot(ank, MAT.leatherDark, MAT.rubber);
       }
     }
 
-    // ---------- 4. 躯干放样、军服衣领徽章与贴体武装带（零穿模路径） ----------
+    // ---------- 4. 写实躯干放样、军服衣领徽章与软质背包/装备 ----------
     const sl = Math.sin(lean), cl = Math.cos(lean);
     const spinePt = (h) => [ox, pelvisY + h * cl, baseZ + h * sl];
     const skirtZ = seatedRest ? 0.04 : 0;
     const [p0x, p0y, p0z] = spinePt(seatedRest ? -0.03 : -0.07);
-    const [p1x, p1y, p1z] = spinePt(0.08);
-    const [p2x, p2y, p2z] = spinePt(0.24);
-    const [p3x, p3y, p3z] = spinePt(0.42);
-    const [p4x, p4y, p4z] = spinePt(0.54);
+    const [p1x, p1y, p1z] = spinePt(0.05);
+    const [p2x, p2y, p2z] = spinePt(0.14);
+    const [p3x, p3y, p3z] = spinePt(0.28);
+    const [p4x, p4y, p4z] = spinePt(0.42);
+    const [p5x, p5y, p5z] = spinePt(0.51);
+    const [p6x, p6y, p6z] = spinePt(0.56);
 
     b.loftRings([
-      [p0x, p0y, p0z + skirtZ, seatedRest ? 0.228 : 0.212, seatedRest ? 0.155 : 0.136, lean, 0],
-      [p1x, p1y, p1z, 0.178, 0.112, lean, 0],
-      [p2x, p2y, p2z, 0.198, 0.126, lean, 0],
-      [p3x, p3y, p3z, 0.216, 0.132, lean, 0],
-      [p4x, p4y, p4z, 0.154, 0.096, lean, 0],
-    ], tunicMat, 16);
+      [p0x, p0y, p0z + skirtZ, seatedRest ? 0.215 : 0.198, seatedRest ? 0.145 : 0.128, lean, 0],
+      [p1x, p1y, p1z, 0.180, 0.114, lean, 0],
+      [p2x, p2y, p2z, 0.168, 0.106, lean, 0],
+      [p3x, p3y, p3z, 0.194, 0.122, lean, 0],
+      [p4x, p4y, p4z, 0.212, 0.128, lean, 0],
+      [p5x, p5y, p5z, 0.172, 0.106, lean, 0],
+      [p6x, p6y, p6z, 0.132, 0.088, lean, 0],
+    ], tunicMat, 22);
 
     if (style.quilted) {
       for (const h of [0.03, 0.17, 0.31, 0.41]) {
         const [qx, qy, qz] = spinePt(h);
-        b.cyl(qx, qy - 0.01, qz, qx, qy + 0.01, qz, 0.204, 0.204, MAT.ccpTrim, 14, false);
+        b.cyl(qx, qy - 0.008, qz, qx, qy + 0.008, qz, 0.194, 0.194, MAT.ccpTrim, 18, false);
       }
     }
 
-    // 衣领（支持西北马家军/新疆羊皮翻领与中央军红领章）
-    const [colX, colY, colZ] = spinePt(0.54);
-    b.cyl(colX, colY - 0.02, colZ, colX, colY + 0.044, colZ + 0.01, style.fleeceCollar ? 0.098 : 0.085, 0.078,
-      style.fleeceCollar ? MAT.sheepFleece : tunicMat, 14);
+    // 软质衣领（支持西北羊皮翻领与中央军红领章）
+    const [colX, colY, colZ] = spinePt(0.55);
+    b.cyl(colX, colY - 0.02, colZ, colX, colY + 0.044, colZ + 0.01, style.fleeceCollar ? 0.094 : 0.080, 0.072,
+      style.fleeceCollar ? MAT.sheepFleece : tunicMat, 18);
     if (style.redTab) {
-      for (const sx of [-0.052, 0.052]) {
-        b.box(colX + sx, colY + 0.018, colZ + 0.078, 0.035, 0.021, 0.018, MAT.ccpStarRed, lean, sx * 0.38, 0);
+      for (const sx of [-0.048, 0.048]) {
+        b.box(colX + sx, colY + 0.018, colZ + 0.074, 0.032, 0.019, 0.016, MAT.ccpStarRed, lean, sx * 0.38, 0);
       }
     }
     if (isCCP) {
       const [chX, chY, chZ] = spinePt(0.39);
-      b.box(chX + 0.095, chY, chZ + 0.135, 0.076, 0.035, 0.010, MAT.ccpStarRed, lean, 0, 0);
-      b.box(chX + 0.095, chY, chZ + 0.139, 0.068, 0.027, 0.010, MAT.rocSunWhite, lean, 0, 0);
+      b.box(chX + 0.092, chY, chZ + 0.128, 0.072, 0.032, 0.009, MAT.ccpStarRed, lean, 0, 0);
+      b.box(chX + 0.092, chY, chZ + 0.132, 0.064, 0.024, 0.009, MAT.rocSunWhite, lean, 0, 0);
     }
 
     for (const h of [0.18, 0.27, 0.36, 0.45]) {
       const [bx, by, bz] = spinePt(h);
-      b.ellipsoid(bx, by, bz + 0.136, 0.009, 0.009, 0.008, MAT.brass);
+      b.ellipsoid(bx, by, bz + 0.128, 0.008, 0.008, 0.007, MAT.brass);
     }
-    for (const sx of [-0.104, 0.104]) {
+    for (const sx of [-0.098, 0.098]) {
       const [upX, upY, upZ] = spinePt(0.35);
-      b.box(upX + sx, upY, upZ + 0.132, 0.080, 0.084, 0.014, isCCP ? MAT.ccpTrim : tunicMat, lean, 0, 0);
+      b.ellipsoid(upX + sx, upY, upZ + 0.124, 0.042, 0.044, 0.012, isCCP ? MAT.ccpTrim : tunicMat, Math.PI, lean, 0, 0, 8, 12);
     }
 
     const [wX, wY, wZ] = spinePt(0.11);
     const beltMat = style.gaiters ? MAT.rocWebbing : MAT.leather;
-    b.cyl(wX, wY - 0.023, wZ, wX, wY + 0.023, wZ, 0.190, 0.190, beltMat, 16, false);
-    b.box(wX, wY, wZ + 0.192, 0.054, 0.048, 0.018, MAT.brass, lean, 0, 0);
+    b.cyl(wX, wY - 0.022, wZ, wX, wY + 0.022, wZ, 0.178, 0.178, beltMat, 20, false);
+    b.box(wX, wY, wZ + 0.180, 0.048, 0.042, 0.016, MAT.brass, lean, 0, 0);
+    // 右腰侧行军铝制水壶
+    b.ellipsoid(wX - 0.172, wY - 0.03, wZ - 0.04, 0.036, 0.056, 0.046, isCCP ? MAT.ccpTrim : MAT.armorGrn, Math.PI, lean, 0, 0, 8, 12);
 
-    // 越肩闭环贴体背带（严格经过衣领与肩球之间 x=±0.135，全程在胸背曲面外侧，零穿模！）
+    // 越肩闭环贴体背带（严格经过衣领与肩球之间 x=±0.132，全程在胸背曲面外侧，零穿模！）
     const addFullHarnessStrap = (xFront, xShoulder, r, mat) => {
       const pts = [
-        [...spinePt(0.11), xFront, 0.186],
-        [...spinePt(0.24), (xFront + xShoulder) * 0.5, 0.156],
-        [...spinePt(0.41), xShoulder * 0.85, 0.150],
+        [...spinePt(0.11), xFront, 0.176],
+        [...spinePt(0.24), (xFront + xShoulder) * 0.5, 0.148],
+        [...spinePt(0.41), xShoulder * 0.85, 0.142],
         [...spinePt(0.55), xShoulder, 0.010],
-        [...spinePt(0.41), xShoulder, -0.145],
-        [...spinePt(0.15), xShoulder * 0.9, -0.175],
+        [...spinePt(0.41), xShoulder, -0.138],
+        [...spinePt(0.15), xShoulder * 0.9, -0.168],
       ].map(([px, py, pz, dx, dz]) => [px + dx, py, pz + dz]);
       for (let i = 0; i < pts.length - 1; i++) {
-        b.cyl(pts[i][0], pts[i][1], pts[i][2], pts[i + 1][0], pts[i + 1][1], pts[i + 1][2], r, r, mat, 7);
+        b.cyl(pts[i][0], pts[i][1], pts[i][2], pts[i + 1][0], pts[i + 1][1], pts[i + 1][2], r, r, mat, 9);
       }
     };
 
     const [bpX, bpY, bpZ] = spinePt(0.30);
     if (isCCP) {
-      addFullHarnessStrap(0.14, -0.135, 0.022, MAT.ccpRation);
-      addFullHarnessStrap(-0.14, 0.135, 0.015, MAT.ccpTrim);
-      b.box(bpX, bpY, bpZ - 0.205, 0.28, 0.32, 0.12, MAT.ccpTrim, lean, 0, 0);
-      for (const sx of [-0.08, 0.08]) b.box(bpX + sx, bpY, bpZ - 0.205, 0.018, 0.33, 0.132, MAT.ccpRation, lean, 0, 0);
+      addFullHarnessStrap(0.135, -0.130, 0.022, MAT.ccpRation);
+      addFullHarnessStrap(-0.135, 0.130, 0.015, MAT.ccpTrim);
+      // 软质帆布背包 + 顶部军毯卷
+      b.ellipsoid(bpX, bpY - 0.01, bpZ - 0.185, 0.135, 0.155, 0.068, MAT.ccpTrim, Math.PI, lean, 0, 0, 10, 14);
+      b.cyl(bpX - 0.13, bpY + 0.14, bpZ - 0.185, bpX + 0.13, bpY + 0.14, bpZ - 0.185, 0.045, 0.045, MAT.ccpWinter, 12);
+      for (const sx of [-0.075, 0.075]) {
+        b.cyl(bpX + sx, bpY - 0.14, bpZ - 0.215, bpX + sx, bpY + 0.14, bpZ - 0.215, 0.010, 0.010, MAT.ccpRation, 8);
+      }
       if (!seatedRest) {
-        b.cyl(bpX - 0.13, bpY - 0.17, bpZ - 0.21, bpX - 0.13, bpY - 0.07, bpZ - 0.21, 0.042, 0.042, MAT.rocSunWhite, 10);
+        b.cyl(bpX - 0.13, bpY - 0.17, bpZ - 0.20, bpX - 0.13, bpY - 0.07, bpZ - 0.20, 0.040, 0.040, MAT.rocSunWhite, 12);
       }
     } else {
-      for (const sx of [-0.132, 0.132]) {
+      for (const sx of [-0.128, 0.128]) {
         addFullHarnessStrap(sx * 0.85, sx, 0.015, beltMat);
-        b.box(wX + sx * 0.88, wY, wZ + 0.194, 0.088, 0.074, 0.042, beltMat, lean, 0, 0);
+        b.ellipsoid(wX + sx * 0.88, wY, wZ + 0.184, 0.042, 0.036, 0.022, beltMat, Math.PI, lean, 0, 0, 8, 12);
       }
       if (style.bambooHat) {
         // 川军标志性背负竹编斗笠
-        b.cyl(bpX, bpY + 0.04, bpZ - 0.19, bpX, bpY + 0.04, bpZ - 0.29, 0.26, 0.03, MAT.bambooHat, 16);
+        b.cyl(bpX, bpY + 0.04, bpZ - 0.18, bpX, bpY + 0.04, bpZ - 0.28, 0.25, 0.03, MAT.bambooHat, 20);
       } else {
-        b.box(bpX, bpY, bpZ - 0.195, 0.27, 0.30, 0.12, MAT.rocWebbing, lean, 0, 0);
+        b.ellipsoid(bpX, bpY - 0.01, bpZ - 0.182, 0.132, 0.145, 0.066, MAT.rocWebbing, Math.PI, lean, 0, 0, 10, 14);
+        b.cyl(bpX - 0.125, bpY + 0.13, bpZ - 0.182, bpX + 0.125, bpY + 0.13, bpZ - 0.182, 0.042, 0.042, MAT.blanketGrn, 12);
       }
       if (style.saber) {
-        // 西北马家军标志性骑兵马刀鞘（斜佩左腰外侧，完全避开左臂摆动区）
-        b.cyl(wX + 0.21, wY - 0.02, wZ + 0.06, wX + 0.24, wY - 0.42, wZ - 0.28, 0.018, 0.014, MAT.bluedSteel, 8);
-        b.cyl(wX + 0.20, wY + 0.08, wZ + 0.14, wX + 0.21, wY - 0.02, wZ + 0.06, 0.016, 0.022, MAT.brass, 8);
+        b.cyl(wX + 0.21, wY - 0.02, wZ + 0.06, wX + 0.24, wY - 0.42, wZ - 0.28, 0.018, 0.014, MAT.bluedSteel, 10);
+        b.cyl(wX + 0.20, wY + 0.08, wZ + 0.14, wX + 0.21, wY - 0.02, wZ + 0.06, 0.016, 0.022, MAT.brass, 10);
       }
       if (style.gasMaskCan) {
-        // 德军标志性后腰圆柱形防毒面具铁筒
-        b.cyl(wX - 0.15, wY - 0.06, wZ - 0.22, wX + 0.15, wY - 0.06, wZ - 0.22, 0.055, 0.055, MAT.gerHelm, 12);
+        b.cyl(wX - 0.15, wY - 0.06, wZ - 0.21, wX + 0.15, wY - 0.06, wZ - 0.21, 0.052, 0.052, MAT.gerHelm, 14);
       }
       if (style.broadsword) {
-        // 中国抗日部队标志性背后斜挎大刀（红绸刀柄）
-        b.box(bpX + 0.04, bpY + 0.10, bpZ - 0.27, 0.075, 0.56, 0.018, MAT.brightStl, 0, 0, 0.45);
-        b.cyl(bpX + 0.18, bpY + 0.34, bpZ - 0.27, bpX + 0.25, bpY + 0.44, bpZ - 0.27, 0.020, 0.020, MAT.hullRed, 8);
+        b.box(bpX + 0.04, bpY + 0.10, bpZ - 0.26, 0.072, 0.54, 0.016, MAT.brightStl, 0, 0, 0.45);
+        b.cyl(bpX + 0.18, bpY + 0.34, bpZ - 0.26, bpX + 0.25, bpY + 0.44, bpZ - 0.26, 0.020, 0.020, MAT.hullRed, 10);
       }
     }
 
-    // ---------- 5. 颈部、面部五官与阵营/地方军阀特色军帽 ----------
+    // ---------- 5. 写实头部解剖（更修长比例、眉骨鼻梁、耳廓与精细军帽） ----------
     const [nkX, nkY, nkZ] = spinePt(0.58);
-    const [hdX, hdY, hdZ] = spinePt(0.71);
-    b.cyl(nkX, nkY - 0.03, nkZ, hdX, hdY - 0.06, hdZ, 0.064, 0.056, MAT.skin, 10);
+    const [hdX, hdY, hdZ] = spinePt(0.70);
+    b.cyl(nkX, nkY - 0.03, nkZ, hdX, hdY - 0.05, hdZ, 0.058, 0.050, MAT.skin, 14);
     b.loftRings([
-      [hdX, hdY - 0.11, hdZ + 0.02, 0.066, 0.074, 0, 0],
-      [hdX, hdY - 0.04, hdZ + 0.01, 0.102, 0.110, 0, 0],
-      [hdX, hdY + 0.04, hdZ,        0.112, 0.122, 0, 0],
-      [hdX, hdY + 0.11, hdZ - 0.01, 0.100, 0.112, 0, 0],
-    ], MAT.skin, 14);
-    b.ellipsoid(hdX, hdY + 0.03, hdZ - 0.035, 0.108, 0.094, 0.104, MAT.hairDark);
+      [hdX, hdY - 0.102, hdZ + 0.024, 0.052, 0.062, 0, 0],
+      [hdX, hdY - 0.042, hdZ + 0.012, 0.086, 0.098, 0, 0],
+      [hdX, hdY + 0.026, hdZ,         0.098, 0.112, 0, 0],
+      [hdX, hdY + 0.095, hdZ - 0.010, 0.088, 0.102, 0, 0],
+    ], MAT.skin, 18);
+    b.ellipsoid(hdX, hdY + 0.028, hdZ - 0.032, 0.096, 0.086, 0.094, MAT.hairDark, Math.PI, 0, 0, 0, 10, 16);
     for (const sx of [-1, 1]) {
-      b.ellipsoid(hdX + sx * 0.110, hdY - 0.01, hdZ + 0.005, 0.017, 0.032, 0.020, MAT.skinShade);
-      b.box(hdX + sx * 0.041, hdY + 0.042, hdZ + 0.115, 0.034, 0.008, 0.012, MAT.hairDark, 0, 0, -sx * 0.08);
-      b.ellipsoid(hdX + sx * 0.041, hdY + 0.022, hdZ + 0.111, 0.017, 0.011, 0.009, MAT.eyeWhite);
-      b.ellipsoid(hdX + sx * 0.041, hdY + 0.022, hdZ + 0.119, 0.008, 0.008, 0.005, MAT.hairDark);
+      b.ellipsoid(hdX + sx * 0.096, hdY - 0.008, hdZ + 0.004, 0.015, 0.028, 0.018, MAT.skinShade, Math.PI, 0, 0, 0, 8, 10);
+      b.ellipsoid(hdX + sx * 0.036, hdY + 0.038, hdZ + 0.102, 0.022, 0.007, 0.010, MAT.hairDark, Math.PI, 0, 0, -sx * 0.08, 6, 8);
+      b.ellipsoid(hdX + sx * 0.036, hdY + 0.020, hdZ + 0.098, 0.015, 0.010, 0.008, MAT.eyeWhite, Math.PI, 0, 0, 0, 6, 10);
+      b.ellipsoid(hdX + sx * 0.036, hdY + 0.020, hdZ + 0.105, 0.007, 0.007, 0.004, MAT.hairDark, Math.PI, 0, 0, 0, 6, 8);
     }
-    b.cyl(hdX, hdY + 0.026, hdZ + 0.114, hdX, hdY - 0.022, hdZ + 0.135, 0.011, 0.017, MAT.skin, 7);
-    b.box(hdX, hdY - 0.062, hdZ + 0.108, 0.040, 0.010, 0.013, MAT.lip);
+    b.cyl(hdX, hdY + 0.026, hdZ + 0.100, hdX, hdY - 0.018, hdZ + 0.120, 0.010, 0.015, MAT.skinShade, 10);
+    b.ellipsoid(hdX, hdY - 0.056, hdZ + 0.094, 0.020, 0.006, 0.008, MAT.lip, Math.PI, 0, 0, 0, 6, 8);
 
     const hg = style.hat;
     if (hg === 'ccp_cap') {
@@ -1061,12 +1086,12 @@
 
     for (const [sh, tgt, sgn] of [[shL, targetL, 1], [shR, targetR, -1]]) {
       const ik = solveIK(sh, tgt, 0.27, 0.25, [sgn * 0.68, -0.62, -0.45]);
-      b.cyl(sh[0], sh[1], sh[2], ik.elbow[0], ik.elbow[1], ik.elbow[2], 0.066, 0.056, tunicMat, 10);
-      b.ellipsoid(ik.elbow[0], ik.elbow[1], ik.elbow[2], 0.055, 0.055, 0.055, tunicMat);
-      b.cyl(ik.elbow[0], ik.elbow[1], ik.elbow[2], ik.wrist[0], ik.wrist[1], ik.wrist[2], 0.054, 0.044, tunicMat, 10);
+      b.cyl(sh[0], sh[1], sh[2], ik.elbow[0], ik.elbow[1], ik.elbow[2], 0.062, 0.052, tunicMat, 14);
+      b.ellipsoid(ik.elbow[0], ik.elbow[1], ik.elbow[2], 0.052, 0.052, 0.052, tunicMat, Math.PI, 0, 0, 0, 8, 12);
+      b.cyl(ik.elbow[0], ik.elbow[1], ik.elbow[2], ik.wrist[0], ik.wrist[1], ik.wrist[2], 0.051, 0.041, tunicMat, 14);
       const fDir = vNorm(vSub(ik.wrist, ik.elbow));
       const cuffStart = vSub(ik.wrist, vScale(fDir, 0.036));
-      b.cyl(cuffStart[0], cuffStart[1], cuffStart[2], ik.wrist[0], ik.wrist[1], ik.wrist[2], 0.048, 0.046, isCCP ? MAT.ccpTrim : tunicMat, 10);
+      b.cyl(cuffStart[0], cuffStart[1], cuffStart[2], ik.wrist[0], ik.wrist[1], ik.wrist[2], 0.045, 0.043, isCCP ? MAT.ccpTrim : tunicMat, 14);
       b.hand(ik.wrist, fDir, sgn, fingerCurl, triggerMode);
     }
   }
@@ -2250,9 +2275,9 @@
     ]);
   }
 
-  function createRenderer({ resolution = 256 } = {}) {
+  function createRenderer({ resolution = 320 } = {}) {
     if (typeof document === 'undefined') return null;
-    const SPRITE = Math.max(64, Math.min(640, Math.round(Number(resolution) || 256)));
+    const SPRITE = Math.max(64, Math.min(640, Math.round(Number(resolution) || 320)));
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = SPRITE;
     const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: 'high-performance' });
@@ -2286,28 +2311,84 @@
       varying vec2 vMat;
       uniform vec3 uCam;
       uniform float uNight;
+
+      float hash31(vec3 p) {
+        p = fract(p * 0.1031);
+        p += dot(p, p.yzx + 33.33);
+        return fract((p.x + p.y) * p.z);
+      }
+
+      float valueNoise(vec3 x) {
+        vec3 i = floor(x);
+        vec3 f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
+              mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+          mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+              mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+          f.z);
+      }
+
+      float dGGX(float ndh, float rough) {
+        float a = rough * rough;
+        float a2 = a * a;
+        float d = ndh * ndh * (a2 - 1.0) + 1.0;
+        return a2 / max(3.14159265 * d * d, 0.0005);
+      }
+
+      vec3 acesTone(vec3 x) {
+        return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+      }
+
       void main() {
         vec3 N = normalize(vNorm);
         vec3 V = normalize(uCam - vPos);
-        vec3 L1 = normalize(vec3(0.52, 0.80, 0.56));
-        vec3 L2 = normalize(vec3(-0.65, 0.42, -0.45));
-        float ndl1 = max(dot(N, L1), 0.0);
-        float ndl2 = max(dot(N, L2), 0.0);
-        float hemi = N.y * 0.5 + 0.5;
-        float ao = clamp(0.68 + vPos.y * 0.34, 0.62, 1.0);
-        vec3 amb = mix(vec3(0.28, 0.27, 0.24), vec3(0.50, 0.53, 0.56), hemi) * ao;
-        float metal = vMat.x;
+        float metal = clamp(vMat.x, 0.0, 1.0);
         float rough = clamp(vMat.y, 0.08, 0.98);
+
+        // 写实微表面细节：织物斜纹褶皱 + 金属烤漆做旧颗粒，消除塑料积木感
+        float weave = valueNoise(vPos * vec3(42.0, 56.0, 42.0)) - 0.5;
+        float macroWear = valueNoise(vPos * 11.0 + 3.7) - 0.5;
+        vec3 Ndetail = normalize(N + vec3(weave, macroWear * 0.5, -weave) * mix(0.09, 0.035, metal));
+
+        vec3 L1 = normalize(vec3(0.56, 0.84, 0.52));
+        vec3 L2 = normalize(vec3(-0.72, 0.38, -0.42));
+        vec3 L3 = normalize(vec3(0.05, 0.25, -0.92));
+
+        float ndv = max(dot(Ndetail, V), 0.001);
+        float ndl1 = max(dot(Ndetail, L1), 0.0);
+        float ndl2 = max(dot(Ndetail, L2), 0.0);
+        float ndl3 = max(dot(Ndetail, L3), 0.0);
+
+        float hemi = Ndetail.y * 0.5 + 0.5;
+        float ao = clamp(0.64 + vPos.y * 0.36, 0.56, 1.0) * (1.0 - abs(macroWear) * 0.12);
+
+        // 织物与金属的微色调变化
+        vec3 baseCol = vCol * (1.0 + weave * mix(0.09, 0.04, metal) + macroWear * 0.06);
+        vec3 F0 = mix(vec3(0.04), baseCol, metal);
         vec3 H1 = normalize(L1 + V);
-        float spec = pow(max(dot(N, H1), 0.0), mix(96.0, 8.0, rough)) * mix(0.18, 0.92, metal);
-        vec3 specCol = mix(vec3(1.0), vCol * 1.3, metal);
-        float emissive = rough < 0.20 && metal < 0.05 ? 0.82 : 0.0;
-        float rim = pow(1.0 - max(dot(N, V), 0.0), 2.8) * 0.22;
-        vec3 diffCol = vCol * (1.0 - metal * 0.36);
-        vec3 sunTint = uNight > 0.5 ? vec3(0.58, 0.68, 0.92) : vec3(1.06, 1.00, 0.92);
-        vec3 color = diffCol * (amb * (uNight > 0.5 ? 0.72 : 1.0) + ndl1 * sunTint + ndl2 * vec3(0.32, 0.36, 0.44))
-          + specCol * spec + vCol * emissive + vec3(0.75, 0.80, 0.86) * rim;
-        color = pow(clamp(color, 0.0, 1.0), vec3(0.90));
+        float ndh1 = max(dot(Ndetail, H1), 0.0);
+        vec3 F = F0 + (1.0 - F0) * pow(1.0 - max(dot(H1, V), 0.0), 5.0);
+        float effRough = clamp(rough + macroWear * 0.08, 0.08, 0.98);
+        vec3 spec1 = F * dGGX(ndh1, effRough) * 0.24 * ndl1;
+
+        vec3 sunTint = uNight > 0.5 ? vec3(0.58, 0.68, 0.94) : vec3(1.12, 1.04, 0.94);
+        vec3 fillTint = uNight > 0.5 ? vec3(0.24, 0.30, 0.44) : vec3(0.36, 0.42, 0.50);
+        vec3 amb = mix(vec3(0.24, 0.23, 0.20), vec3(0.52, 0.55, 0.58), hemi) * ao;
+
+        // 皮肤暖色次表面散射模拟
+        float isSkin = step(0.55, vCol.r) * step(vCol.b, 0.52) * step(metal, 0.10);
+        vec3 sss = isSkin * vec3(0.18, 0.06, 0.03) * (0.4 + 0.6 * max(0.0, dot(N, L1) + 0.35));
+
+        float emissive = rough < 0.20 && metal < 0.05 ? 0.85 : 0.0;
+        float rim = pow(1.0 - ndv, 3.0) * mix(0.16, 0.28, metal);
+        vec3 diffCol = baseCol * (1.0 - metal * 0.48);
+
+        vec3 color = diffCol * (amb * (uNight > 0.5 ? 0.72 : 1.0) + ndl1 * sunTint + ndl2 * fillTint + ndl3 * vec3(0.22, 0.24, 0.28))
+          + spec1 * sunTint + baseCol * emissive + sss + vec3(0.76, 0.81, 0.88) * rim;
+
+        color = pow(acesTone(color * 1.06), vec3(0.92));
         gl_FragColor = vec4(color, 1.0);
       }
     `;

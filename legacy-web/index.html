@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#20251f">
-  <title>战图 · 国共内战</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23202924'/%3E%3Ctext x='32' y='45' font-size='40' text-anchor='middle' fill='%23e0c18a' font-family='serif'%3E战%3C/text%3E%3C/svg%3E">
+  <title>战图 · 统一战区</title>
+  <link rel="icon" type="image/png" href="../assets/zhantu-logo.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="command-room.css">
+  <link rel="stylesheet" href="theme-editorial.css">
   <script defer src="../engine-service/src/data/civil.js"></script>
   <script defer src="../engine-service/src/data/portraits.js"></script>
   <script defer src="../engine-service/src/core/engine.js"></script>
@@ -29,7 +30,7 @@
 <body>
   <div class="app">
     <header class="topbar">
-      <div class="brand"><span id="hoi-flag-badge" class="hoi-flag-badge ccp" aria-hidden="true">★</span><div><h1>战图 · 统一战区</h1><small>同一游戏畅玩：国共内战 · 二战全球 · 抗美援朝</small></div></div>
+      <div class="brand"><img src="../assets/zhantu-logo.png" alt="战图徽标" class="brand-logo"><span id="hoi-flag-badge" class="hoi-flag-badge ccp" aria-hidden="true">★</span><div><h1>战图 · 统一战区</h1><small>同一游戏畅玩：国共内战 · 二战全球 · 抗美援朝</small></div></div>
       <div class="top-status"><span id="player-dot" class="dot ccp"></span><span id="player-name">中国共产党</span><span class="divider"></span><span id="self-banner" class="self-banner" hidden>自成一派 · 不听调遣</span><span id="scope-label">东北战区</span><div id="hoi-hud-stats" class="hoi-hud-stats" aria-label="国家核心指标"></div></div>
       <div class="clock-block">
         <div><time id="date"></time><span class="clock-label" id="clock-label">已暂停</span></div>

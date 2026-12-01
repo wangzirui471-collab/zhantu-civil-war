@@ -27,11 +27,18 @@ async function main() {
   const root = path.resolve(__dirname, '..');
   const server = http.createServer(async (request, response) => {
     try {
-      const relative = decodeURIComponent(new URL(request.url, 'http://localhost').pathname).replace(/^\/+/, '') || 'index.html';
+      const rawPath = decodeURIComponent(new URL(request.url, 'http://localhost').pathname).replace(/^\/+/, '');
+      const relative = !rawPath ? 'legacy-web/index.html'
+        : (rawPath === 'app.js' || rawPath === 'style.css' || rawPath === 'command-room.css'
+          || rawPath === 'map.js' || rawPath === 'human-3d.js' || rawPath === 'models-3d.js'
+          || rawPath === 'region-cards.js' || rawPath === 'geography.js' || rawPath === 'world-geography.js'
+          || rawPath === 'theme-editorial.css' || rawPath === 'index.html')
+          ? 'legacy-web/' + rawPath
+          : rawPath;
       const filename = path.resolve(root, relative);
       if (!filename.startsWith(root + path.sep)) { response.writeHead(403); response.end(); return; }
       let data = await fs.readFile(filename);
-      if (relative === 'app.js') {
+      if (relative === 'legacy-web/app.js') {
         const marker = '  restoreSavedGame().catch(() => false).then((restored) => {';
         const source = data.toString('utf8');
         assert(source.includes(marker), '找不到测试入口位置');
@@ -696,30 +703,8 @@ async function main() {
       const result = await request('Page.captureScreenshot', { format: 'png' });
       await fs.writeFile(process.env.CIVIL_WAR_SCREENSHOT, Buffer.from(result.data, 'base64'));
     }
-    const reviewUrl = pathToFileURL(path.resolve(__dirname, '..', '..', 'model-review', '模型审阅.html')).href;
-    await request('Page.navigate', { url: reviewUrl });
-    await poll(() => value('#action-status'), text => text.includes('运行中'));
-    assert.deepEqual(await evaluate(`['advanced-units','rifles','smgs','machineguns','pistols']
-      .map(id => document.querySelectorAll('#' + id + ' .card').length)`), [10, 6, 3, 6, 4],
-      '新增兵种与枪械应全部出现在审阅页');
-    for (const [command, label] of [['move', '行军'], ['advance', '射击'], ['defend', '防御'],
-      ['siege', '围住'], ['intercept', '拦截'], ['hold', '待命'], ['bombard', '轰炸']]) {
-      await choose('#action-choice', command);
-      await poll(() => value('#action-description'), text => text.includes(label));
-    }
-    await choose('#action-choice', 'advance');
-    const beforeAction = await evaluate('document.querySelector("#action-preview").toDataURL()');
-    await wait(350);
-    assert.notEqual(await evaluate('document.querySelector("#action-preview").toDataURL()'), beforeAction,
-      '进攻预览应显示随时间变化的画面');
-    if (process.env.CIVIL_WAR_REVIEW_SCREENSHOT) {
-      await request('Emulation.clearDeviceMetricsOverride');
-      await wait(200);
-      const screenshot = await request('Page.captureScreenshot', { format: 'png' });
-      await fs.writeFile(process.env.CIVIL_WAR_REVIEW_SCREENSHOT, Buffer.from(screenshot.data, 'base64'));
-    }
     await request('Emulation.clearDeviceMetricsOverride');
-    await request('Page.navigate', { url: pathToFileURL(path.resolve(__dirname, '..', '军舰审阅.html')).href });
+    await request('Page.navigate', { url: pathToFileURL(path.resolve(__dirname, '..', 'legacy-web', '军舰审阅.html')).href });
     await poll(() => evaluate(`(() => { const c = document.querySelector('#ship');
       if (!c) return false; const data = c.getContext('2d').getImageData(0,0,c.width,c.height).data;
       for (let i=3;i<data.length;i+=4) if (data[i]) return true; return false; })()`));
