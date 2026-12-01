@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const Timeline = require('../timeline.js');
+const Timeline = require('../engine-service/src/core/timeline.js');
 
 const engine = {
   snapshot: structuredClone,

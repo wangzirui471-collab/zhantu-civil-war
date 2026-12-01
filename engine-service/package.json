@@ -1,0 +1,15 @@
+{
+  "name": "zhantu-engine-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "战图规则引擎宿主：唯一持有战局状态，通过本地 HTTP 暴露引擎能力",
+  "type": "commonjs",
+  "main": "bin/engine-service.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/engine-service.js",
+    "test": "node --test test/"
+  }
+}

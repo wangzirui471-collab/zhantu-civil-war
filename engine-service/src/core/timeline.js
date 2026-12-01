@@ -11,11 +11,15 @@
     'buildFort', 'buildBuilding', 'recruitArmy', 'setSupport', 'decide',
     'createDesign', 'updateDesign', 'assignDesign', 'researchTech', 'setAirMission', 'startFocus',
     'setProduction', 'commandAbility', 'setBattlePosture', 'intelOperation', 'setLaw', 'diplomacyAction', 'foreignAction', 'setNavalMission',
+    'upgradeCivilMIO', 'designCivilEquipment', 'buildCivilRadar', 'relocateCivilIndustry',
+    'suppressCivilResistance', 'civilNavalThreeLineBattle', 'endPrepEarly', 'declareSandboxWar', 'continueSandboxMode',
     'deployDirectForceCivil', 'setFieldCamp', 'artilleryFire',
     'setTacticalStance', 'guerrillaOperation', 'fieldLogisticsAction', 'warDiplomacyAction']);
   const usesData = new Set(['order', 'setLeader', 'setEquipment', 'createPlan', 'updatePlan', 'executePlan', 'setBattlePosture',
     'pausePlan', 'buildFort', 'buildBuilding', 'recruitArmy', 'setSupport', 'decide', 'commandAbility',
     'portGarrisonOrder', 'fallbackLineOrder', 'scorchedEarth', 'sabotageRail', 'airborneInfiltrate', 'callSovietSupport',
+    'upgradeCivilMIO', 'designCivilEquipment', 'buildCivilRadar', 'relocateCivilIndustry',
+    'suppressCivilResistance', 'civilNavalThreeLineBattle', 'endPrepEarly', 'declareSandboxWar', 'continueSandboxMode',
     'deployDirectForceCivil', 'setFieldCamp', 'artilleryFire',
     'setTacticalStance', 'guerrillaOperation', 'fieldLogisticsAction', 'warDiplomacyAction']);
   const day = 86400000;

@@ -42,10 +42,10 @@ function hashOf(text) {
 }
 
 function loadWorld() {
-  for (const file of ['world-map.js', 'ww2-data.js', 'korean-war-data.js', 'human-3d.js', 'data.js', 'engine.js', 'timeline.js', 'region-cards.js']) {
+  for (const file of ['engine-service/src/data/world.js', 'engine-service/src/data/ww2.js', 'engine-service/src/data/korea.js', 'human-3d.js', 'engine-service/src/data/civil.js', 'engine-service/src/core/engine.js', 'engine-service/src/core/timeline.js', 'region-cards.js']) {
     require(path.join(ROOT, file));
   }
-  const UT = require(path.join(ROOT, 'unified-theaters.js'));
+  const UT = require(path.join(ROOT, 'engine-service/src/data/adapters.js'));
   const World = globalThis.CivilWarWorld;
   const cache = new Map();
   const era = (mode) => {

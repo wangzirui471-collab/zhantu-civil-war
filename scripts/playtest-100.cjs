@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-require('../data.js');
-require('../engine.js');
+require('../engine-service/src/data/civil.js');
+require('../engine-service/src/core/engine.js');
 const D = globalThis.CivilWarData, E = globalThis.CivilWarEngine;
 const rounds = Number(process.env.PLAYTEST_ROUNDS || 100), days = Number(process.env.PLAYTEST_DAYS || 14);
 const initialSeed = Number(process.env.PLAYTEST_SEED || 20261127) >>> 0;

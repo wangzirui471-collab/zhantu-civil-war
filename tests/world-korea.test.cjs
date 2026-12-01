@@ -2,12 +2,12 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
-require('../world-map.js');
-require('../ww2-data.js');
-require('../korean-war-data.js');
-require('../human-3d.js');
-require('../data.js');
-require('../engine.js');
+require('../engine-service/src/data/world.js');
+require('../engine-service/src/data/ww2.js');
+require('../engine-service/src/data/korea.js');
+require('../legacy-web/human-3d.js');
+require('../engine-service/src/data/civil.js');
+require('../engine-service/src/core/engine.js');
 
 const World = globalThis.CivilWarWorld;
 const WW2 = globalThis.WW2Data;
@@ -274,7 +274,7 @@ test('国共内战主战场同步 HOI4 深度玩法：燃油、四大军工设�
 });
 
 test('统一单窗口战区适配器：朝鲜战争与二战全球原生跑在 CivilWarEngine 上，完整兼容国共内战底层', () => {
-  const UT = require('../unified-theaters.js');
+  const UT = require('../engine-service/src/data/adapters.js');
   const kwData = UT.buildKoreanWarCivilData(Korea, World);
   assert.equal(kwData.theaterMode, 'korea');
   assert.equal(kwData.cities.length, Korea.cities.length);
@@ -308,7 +308,7 @@ test('统一单窗口战区适配器：朝鲜战争与二战全球原生跑在 C
 });
 
 test('1952 年上甘岭剧本不会因统一的停战期限在开局立刻判胜', () => {
-  const UT = require('../unified-theaters.js');
+  const UT = require('../engine-service/src/data/adapters.js');
   const data = UT.buildKoreanWarCivilData(Korea, World);
   const state = Engine.createGame(data, { scenarioId: 'kw-1952-10', side: 'ccp', historyMode: 'dynamic', scope: 'national', goal: 'mainland' });
   for (let day = 0; day < 5; day++) Engine.step(data, state, 1);

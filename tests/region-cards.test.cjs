@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-require(path.join(__dirname, '..', 'region-cards.js'));
+require(path.join(__dirname, '..', 'legacy-web', 'region-cards.js'));
 const RC = globalThis.CivilWarRegionCards;
 
 const intersects = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width

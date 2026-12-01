@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-require('../engine.js');
+require('../engine-service/src/core/engine.js');
 
 const engine = globalThis.CivilWarEngine;
 
@@ -240,7 +240,7 @@ test('战役委任可接管己方部队', () => {
 
 test('挖战壕、城内休整、夜间模式与史实多师旅建制正常运作', () => {
   const api = getEngine();
-  require('../data.js');
+  require('../engine-service/src/data/civil.js');
   const fullData = globalThis.CivilWarData;
   const nwState = api.createGame(fullData, { scenarioId: 'northwest', side: 'ccp', scope: 'national', historyMode: 'dynamic' });
   assert.equal(nwState.date, '1949-07-10');
@@ -712,7 +712,7 @@ test('海峡护航只改善所属海域的海上补给', () => {
 });
 
 test('首都失守时仍占有大部分城镇，不能只因支持度低于25就立即结束', () => {
-  require('../data.js');
+  require('../engine-service/src/data/civil.js');
   const full = globalThis.CivilWarData;
   const state = engine.createGame(full, { scenarioId:'siping', side:'roc', historyMode:'dynamic' });
   state.owners[state.capitals.roc] = 'ccp';

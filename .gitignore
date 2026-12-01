@@ -12,8 +12,23 @@ Thumbs.db
 docs/mass-sim-2026*.json
 
 # 探针与压测的临时产物
+.commandcode/
 .workbuddy/
 docs/probe-*.png
 docs/sweep*.json
 docs/sweep-fail.png
 docs/stress-*.json
+
+# 引擎服务的运行时数据与测试临时目录
+engine-service/data/
+data-test/
+.tmp-data/
+tests/.tmp-data/
+*.tmp
+
+# Java 构建产物与运行日志
+zhantu-server/target/
+zhantu-server/boot.log
+zhantu-server/boot.log.err
+zhantu-server/data/
+zhantu-cli/target/

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const SaveStore = require('../save-store.js');
+const SaveStore = require('../engine-service/src/core/save-store.js');
 
 function memoryStorage(initial = {}) {
   const values = new Map(Object.entries(initial));

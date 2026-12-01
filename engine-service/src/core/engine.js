@@ -5714,7 +5714,8 @@
     if (!tgtCity) return { ok: false, error: '未找到可部署的己方城镇。' };
     pol.points -= 15;
     const cityObj = data.cities.find((c) => c.id === tgtCity);
-    const id = 'direct-' + kind + '-' + state.units.length + '-' + Date.now().toString(36).slice(-3);
+    state.nextUnitSeq = (state.nextUnitSeq || 0) + 1;
+    const id = 'direct-' + kind + '-' + state.nextUnitSeq;
     const sName = sideNames[side] || (side === 'ccp' ? '我方' : '敌方');
     const reg = cityObj?.region || state.area || '';
     const tm = data.theaterMode || 'civil';
@@ -5925,7 +5926,7 @@
     state.artilleryStrikes = (state.artilleryStrikes || []).slice(-6);
     state.artilleryStrikes.push({
       fromLon, fromLat, toLon: toCity.lon, toLat: toCity.lat,
-      distKm, mode, date: state.date, at: Date.now(), unitName: unit.name, targetName: toCity.name,
+      distKm, mode, date: state.date, at: state.date, unitName: unit.name, targetName: toCity.name,
     });
     const modeLabel = mode === 'counter' ? '反炮兵压制' : mode === 'creeping' ? '徐进弹幕掩护' : '覆盖压制炮击';
     addLog(state, `🎯 【炮兵跨距开炮 · ${distKm}km】${unit.name} 从 ${fromCity.name}${unit.camp ? `城外${unit.camp.distKm}km营地` : ''}向 ${toCity.name} 实施${modeLabel}，造成敌军伤亡 ${totalCasualties} 人并大幅压制组织度与工事！`, 'bombard', { unitId, city: toCity.id, distKm });
@@ -6001,7 +6002,8 @@
       return { ok: true, intel: { cityName: city.name, count: enemies.length, totalStr, avgOrg, fortLv } };
     }
     if (kind === 'uprising') {
-      const uid = 'guer-' + state.units.length + '-' + Date.now().toString(36).slice(-3);
+      state.nextUnitSeq = (state.nextUnitSeq || 0) + 1;
+      const uid = 'guer-' + state.nextUnitSeq;
       const gName = data.theaterMode === 'ww2' ? `${city.name}反法西斯抵抗游击队` : data.theaterMode === 'korea' ? `${city.name}敌后穿插支队` : `${city.name}敌后武工游击支队`;
       const enemies = state.units.filter((u) => u.city === city.id && u.side !== side && u.strength > 0 && !u.inactive);
       if (!enemies.length) state.owners[city.id] = side;
@@ -6059,7 +6061,8 @@
       if (unit.strength < 8000) return { ok: false, error: '部队兵力不足 8,000 人，无法抽调独立快速穿插支队。' };
       const splitStr = Math.round(unit.strength * 0.25);
       unit.strength -= splitStr;
-      const did = 'detach-' + state.units.length + '-' + Date.now().toString(36).slice(-3);
+      state.nextUnitSeq = (state.nextUnitSeq || 0) + 1;
+      const did = 'detach-' + state.nextUnitSeq;
       const dName = `${unit.name}·快速穿插支队`;
       state.units.push({
         id: did, side, name: dName, city: unit.city, area: unit.area,
@@ -6111,6 +6114,89 @@
     return { ok: true, city: city.id, joined };
   }
 
+  // ── 业务规则下沉（原 app.js BUG-04）：势力城数、招降难度评估、存档完整性校验与补全 ──
+  function ownedCityCount(data, state, side = state.player) {
+    let count = 0;
+    for (const city of data.cities ?? []) if (state.owners?.[city.id] === side) count++;
+    return count;
+  }
+
+  function evaluateDefectTier(data, state, unitOrId) {
+    const unit = typeof unitOrId === 'string'
+      ? state.units.find((u) => u.id === unitOrId)
+      : unitOrId;
+    if (!unit) {
+      return { key: 'blocked', label: '未找到目标部队', contact: false, surrounded: false, isBeipingStyle: false, canAttempt: false, reason: 'not-found', rank: 0 };
+    }
+    const player = state.player;
+    const politics = state.political?.[player] ?? { points: 0, cooldowns: {} };
+    const cooldown = politics.cooldowns?.defect ?? 0;
+    const nearby = index(data).neighbors.get(unit.city) || [];
+    const contact = nearby.some((id) => state.owners[id] === player) || state.battles?.[unit.city]?.side === player;
+    const surrounded = nearby.length > 0 && nearby.every((id) => state.owners[id] !== unit.side);
+    const groupName = (data.groups ?? []).find((g) => g.id === unit.group)?.name || '';
+    const isBeipingStyle = surrounded && (
+      state.capitals?.[unit.side] === unit.city
+      || (unit.name || '').includes('剿总')
+      || groupName.includes('剿总')
+    );
+    if (!contact) {
+      return { key: 'blocked', label: '无法招降（需兵临城下）', contact: false, surrounded, isBeipingStyle, canAttempt: false, reason: 'no-contact', rank: 0 };
+    }
+    if ((politics.points ?? 0) < 30) {
+      return { key: 'blocked', label: '政治点不足', contact: true, surrounded, isBeipingStyle, canAttempt: false, reason: 'no-points', rank: 1 };
+    }
+    if (cooldown > 0) {
+      return { key: 'blocked', label: '需等待 ' + cooldown + ' 天', contact: true, surrounded, isBeipingStyle, canAttempt: false, reason: 'cooldown', cooldown, rank: 1 };
+    }
+    const numVal = (obj, key, fallback) => (Number.isFinite(obj?.[key]) ? obj[key] : fallback);
+    let unfavorable = 0;
+    if ((unit.food ?? 100) >= 40) unfavorable += 1;
+    if ((numVal(state.warSupport, player, 60) - numVal(state.warSupport, unit.side, 60)) <= 0) unfavorable += 1;
+    if ((unit.morale ?? 70) >= 65) unfavorable += 1;
+    if (!surrounded) unfavorable += 1;
+    if (unfavorable >= 3) {
+      return { key: 'low', label: '低', contact: true, surrounded, isBeipingStyle, canAttempt: true, reason: 'ok', rank: 2 };
+    }
+    if (unfavorable >= 1) {
+      return { key: 'mid', label: '中', contact: true, surrounded, isBeipingStyle, canAttempt: true, reason: 'ok', rank: 3 };
+    }
+    return { key: 'high', label: '高', contact: true, surrounded, isBeipingStyle, canAttempt: true, reason: 'ok', rank: 4 };
+  }
+
+  function validateSave(data, rawOrParsed, timelineApi = null) {
+    let result = rawOrParsed;
+    if (typeof rawOrParsed === 'string') {
+      const parser = timelineApi || globalThis.CivilWarTimeline;
+      if (!parser || typeof parser.parse !== 'function') throw new Error('缺少时间线解析器。');
+      result = parser.parse(rawOrParsed);
+    }
+    const map = index(data);
+    for (const item of [result?.state, result?.timeline?.origin]) {
+      if (!item || !Object.hasOwn(sideNames, item.player) || !Array.isArray(item.units) || !Array.isArray(item.log) || !item.owners
+        || !item.policies || !item.economy?.ccp || !item.economy?.roc
+        || !Object.values(item.owners).every((side) => Object.hasOwn(sideNames, side))
+        || (map.cities.has('jinzhou') && !Object.hasOwn(item.owners, 'jinzhou'))
+        || (map.cities.has('beiping') && !Object.hasOwn(item.owners, 'beiping'))
+        || item.units.some((unit) => !map.cities.has(unit.city) || !Object.hasOwn(sideNames, unit.side)
+          || typeof unit.name !== 'string' || !Number.isFinite(unit.strength))) {
+        throw new Error('存档缺少地图或部队数据。');
+      }
+      if (data.cities.some((city) => !Object.hasOwn(item.owners, city.id))) {
+        const baseline = createGame(data, { date: item.date, scenarioId: item.scenarioId, side: item.player }).owners;
+        for (const city of data.cities) {
+          if (Object.hasOwn(item.owners, city.id)) continue;
+          const neighbors = (map.neighbors.get(city.id) || []).map((id) => item.owners[id]).filter(Boolean);
+          item.owners[city.id] = neighbors.length && neighbors.every((side) => side === neighbors[0])
+            ? neighbors[0] : baseline[city.id];
+        }
+      }
+      item.historicalEvents ||= {};
+      prepare(data, item);
+    }
+    return result;
+  }
+
   const api = {
     createGame, step, order, setSide, setGroup, setScope, setPolicy, setDelegated, releaseToAI, setLeader, setEquipment,
     setHistoryMode, setHistoricalEvent, setBattlePosture, setNightMode,
@@ -6126,6 +6212,7 @@
     createDesign, updateDesign, assignDesign, researchTech, setAirMission, setNavalMission,
     startFocus, setProduction, commandAbility, intelOperation, setLaw, diplomacyAction, foreignAction,
     previewOrder, previewOrders, forecast, snapshot, stats, activeUnits,
+    ownedCityCount, evaluateDefectTier, validateSave,
     metadata: { supportKinds, supportKeys, fortKinds, buildingKinds, recruitmentKinds, planModes, planStances, decisionKinds, supplyGoods,
       fortLevel, engineerSupport, unitSupport, supportFactor, power,
       techLines, airMissions, focusTrees, commandAbilities, designBattalions, designSupports,

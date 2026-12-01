@@ -1,0 +1,95 @@
+{
+ "generatedAt": "2026-12-01T06:03:35.398Z",
+ "engineApiCount": 84,
+ "metadataKeys": 40,
+ "cities": 711,
+ "links": 1053,
+ "unitDefs": 125,
+ "scenarios": 30,
+ "runs": [
+  {
+   "run": {
+    "scenarioId": "war1946",
+    "side": "ccp",
+    "difficulty": "normal",
+    "days": 180,
+    "seed": 20261201
+   },
+   "orders": 55,
+   "file": "docs\\parity\\baseline\\war1946-ccp-normal.json",
+   "date": "1946-10-01",
+   "winner": "roc",
+   "ceasefire": false,
+   "ownedCount": {
+    "ccp": 105,
+    "roc": 606
+   },
+   "unitCount": 421,
+   "saveKB": 736,
+   "ms": 1430
+  },
+  {
+   "run": {
+    "scenarioId": "liaoshen",
+    "side": "ccp",
+    "difficulty": "hard",
+    "days": 90,
+    "seed": 20261202
+   },
+   "orders": 42,
+   "file": "docs\\parity\\baseline\\liaoshen-ccp-hard.json",
+   "date": "1948-11-21",
+   "winner": "roc",
+   "ceasefire": false,
+   "ownedCount": {
+    "ccp": 128,
+    "roc": 583
+   },
+   "unitCount": 922,
+   "saveKB": 1318,
+   "ms": 2908
+  },
+  {
+   "run": {
+    "scenarioId": "liaoshen",
+    "side": "roc",
+    "difficulty": "normal",
+    "days": 90,
+    "seed": 20261203
+   },
+   "orders": 54,
+   "file": "docs\\parity\\baseline\\liaoshen-roc-normal.json",
+   "date": "1948-12-11",
+   "winner": null,
+   "ceasefire": false,
+   "ownedCount": {
+    "ccp": 326,
+    "roc": 385
+   },
+   "unitCount": 927,
+   "saveKB": 1309,
+   "ms": 1891
+  },
+  {
+   "run": {
+    "scenarioId": "huaihai",
+    "side": "ccp",
+    "difficulty": "devil",
+    "days": 120,
+    "seed": 20261204
+   },
+   "orders": 53,
+   "file": "docs\\parity\\baseline\\huaihai-ccp-devil.json",
+   "date": "1949-02-01",
+   "winner": "roc",
+   "ceasefire": false,
+   "ownedCount": {
+    "ccp": 156,
+    "roc": 555
+   },
+   "unitCount": 1078,
+   "saveKB": 1348,
+   "ms": 3518
+  }
+ ]
+}

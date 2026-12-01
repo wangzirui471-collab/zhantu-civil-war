@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-require('../map.js');
-require('../engine.js');
-require('../data.js');
+require('../legacy-web/map.js');
+require('../engine-service/src/core/engine.js');
+require('../engine-service/src/data/civil.js');
 const { territoryNodes, nearestTerritory } = globalThis.CivilWarMap;
 
 test('势力范围按城镇归属变化，敌方驻军不会被当作占领派系', () => {

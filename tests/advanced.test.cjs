@@ -1,6 +1,6 @@
 ﻿const assert = require('node:assert/strict');
 const { test } = require('node:test');
-require('../engine.js');
+require('../engine-service/src/core/engine.js');
 
 const engine = globalThis.CivilWarEngine;
 
@@ -317,7 +317,7 @@ test('战斗伤员在己方城镇逐步回补，士气与老兵写入战报', ()
 });
 
 test('存档时间线可回放作战计划、工事与编制指令', () => {
-  const Timeline = require('../timeline.js');
+  const Timeline = require('../engine-service/src/core/timeline.js');
   const state = create();
   const line = Timeline.create(state, engine);
   engine.step(board, state, 1);

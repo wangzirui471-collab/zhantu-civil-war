@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
-const Human3D = require('../human-3d.js');
+const Human3D = require('../legacy-web/human-3d.js');
 
 test('兵力与重装备按统帅指定比例换算：5000人/兵、5坦克/标、3飞机/标、1舰/标', () => {
   assert.equal(Human3D.iconCount(0), 0);

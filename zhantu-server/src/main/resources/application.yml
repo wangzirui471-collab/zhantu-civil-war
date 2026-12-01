@@ -1,0 +1,48 @@
+server:
+  port: ${ZHANTU_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: zhantu-server
+  jackson:
+    default-property-inclusion: non_null
+  datasource:
+    url: jdbc:h2:file:${ZHANTU_DATA_DIR:./data}/zhantu;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  h2:
+    console:
+      enabled: false
+
+zhantu:
+  engine:
+    command: ${ZHANTU_ENGINE_CMD:node}
+    entry: ${ZHANTU_ENGINE_ENTRY:../engine-service/bin/engine-service.js}
+    startup-timeout-ms: ${ZHANTU_ENGINE_STARTUP_TIMEOUT:15000}
+    call-timeout-ms: ${ZHANTU_ENGINE_CALL_TIMEOUT:60000}
+    idle-evict-minutes: ${ZHANTU_IDLE_EVICT_MINUTES:30}
+    data-dir: ${ZHANTU_ENGINE_DATA_DIR:../engine-service/data}
+  data-dir: ${ZHANTU_DATA_DIR:./data}
+  cors:
+    allowed-origins: ${ZHANTU_CORS:http://localhost:*}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    com.zhantu: ${ZHANTU_LOG_LEVEL:INFO}
+    org.springframework.web: WARN

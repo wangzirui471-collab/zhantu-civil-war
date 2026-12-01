@@ -213,30 +213,7 @@
   }
 
   function validateSave(raw) {
-    const result = Timeline.parse(raw);
-    for (const item of [result.state, result.timeline.origin]) {
-      if (!Object.hasOwn(sides, item.player) || !Array.isArray(item.units) || !Array.isArray(item.log) || !item.owners
-        || !item.policies || !item.economy?.ccp || !item.economy?.roc
-        || !Object.values(item.owners).every((side) => Object.hasOwn(sides, side))
-        || (citiesById.has('jinzhou') && !Object.hasOwn(item.owners, 'jinzhou'))
-        || (citiesById.has('beiping') && !Object.hasOwn(item.owners, 'beiping'))
-        || item.units.some((unit) => !citiesById.has(unit.city) || !Object.hasOwn(sides, unit.side)
-          || typeof unit.name !== 'string' || !Number.isFinite(unit.strength))) {
-        throw new Error('存档缺少地图或部队数据。');
-      }
-      if (Data.cities.some((city) => !Object.hasOwn(item.owners, city.id))) {
-        const baseline = Engine.createGame(Data, { date: item.date, scenarioId: item.scenarioId, side: item.player }).owners;
-        for (const city of Data.cities) {
-          if (Object.hasOwn(item.owners, city.id)) continue;
-          const neighbors = (cityConnected.get(city.id) || []).map((id) => item.owners[id]).filter(Boolean);
-          item.owners[city.id] = neighbors.length && neighbors.every((side) => side === neighbors[0])
-            ? neighbors[0] : baseline[city.id];
-        }
-      }
-      item.historicalEvents ||= {};
-      Engine.prepare?.(Data, item);
-    }
-    return result;
+    return Engine.validateSave(Data, raw, Timeline);
   }
 
   let autoSaveTimer = 0;
@@ -245,9 +222,7 @@
   let autoBroken = false;
 
   function ownedCityCount(side) {
-    let count = 0;
-    for (const city of Data.cities) if (state.owners?.[city.id] === side) count++;
-    return count;
+    return Engine.ownedCityCount(Data, state, side);
   }
 
   function saveFacts() {
@@ -2591,39 +2566,7 @@
   }
 
   function evaluateDefectTier(unit) {
-    const player = state.player;
-    const politics = state.political?.[player] ?? { points: 0, cooldowns: {} };
-    const cooldown = politics.cooldowns?.defect ?? 0;
-    const nearby = cityConnected.get(unit.city) || [];
-    const contact = nearby.some((id) => state.owners[id] === player) || state.battles?.[unit.city]?.side === player;
-    const surrounded = nearby.length > 0 && nearby.every((id) => state.owners[id] !== unit.side);
-    const groupName = groupsById.get(unit.group)?.name || '';
-    const isBeipingStyle = surrounded && (
-      state.capitals?.[unit.side] === unit.city
-      || (unit.name || '').includes('剿总')
-      || groupName.includes('剿总')
-    );
-    if (!contact) {
-      return { key: 'blocked', label: '无法招降（需兵临城下）', contact: false, surrounded, isBeipingStyle, canAttempt: false, reason: 'no-contact', rank: 0 };
-    }
-    if ((politics.points ?? 0) < 30) {
-      return { key: 'blocked', label: '政治点不足', contact: true, surrounded, isBeipingStyle, canAttempt: false, reason: 'no-points', rank: 1 };
-    }
-    if (cooldown > 0) {
-      return { key: 'blocked', label: '需等待 ' + cooldown + ' 天', contact: true, surrounded, isBeipingStyle, canAttempt: false, reason: 'cooldown', cooldown, rank: 1 };
-    }
-    let unfavorable = 0;
-    if ((unit.food ?? 100) >= 40) unfavorable += 1;
-    if ((valueOf(state.warSupport, player, 60) - valueOf(state.warSupport, unit.side, 60)) <= 0) unfavorable += 1;
-    if ((unit.morale ?? 70) >= 65) unfavorable += 1;
-    if (!surrounded) unfavorable += 1;
-    if (unfavorable >= 3) {
-      return { key: 'low', label: '低', contact: true, surrounded, isBeipingStyle, canAttempt: true, reason: 'ok', rank: 2 };
-    }
-    if (unfavorable >= 1) {
-      return { key: 'mid', label: '中', contact: true, surrounded, isBeipingStyle, canAttempt: true, reason: 'ok', rank: 3 };
-    }
-    return { key: 'high', label: '高', contact: true, surrounded, isBeipingStyle, canAttempt: true, reason: 'ok', rank: 4 };
+    return Engine.evaluateDefectTier(Data, state, unit);
   }
 
   function renderDefectCards() {

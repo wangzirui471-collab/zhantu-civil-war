@@ -34,7 +34,7 @@
 
 ![补给与运输](docs/supply.png)
 
-![全国战局（406 个城镇节点）](docs/national.png)
+![全国战局（711 个城镇节点）](docs/national.png)
 
 ![战区地图与战役](docs/map.png)
 
@@ -42,7 +42,7 @@
 
 | 模块 | 说明 |
 | --- | --- |
-| 全国 / 战区双轨 | 全国 406 个城镇节点（铁路干线外也铺满县城）与战区指挥同步运行，可暂停、加速，随时换边。 |
+| 全国 / 战区双轨 | 全国 711 个城镇节点（铁路干线外也铺满县城）与战区指挥同步运行，可暂停、加速，随时换边。 |
 | 地图下令 | 全国指挥可调度本方任一战区部队；对任一有陆路集结线的敌城下令，部队会经道路逐站推进，铁路路段更快。纵队、师、团均可独立下令。 |
 | 地图兵种棋子 | 地图上显示步兵小人、炮兵炮组、装甲单位与舰艇；行军路线带移动单位，战斗出现步枪曳光、炮弹弹道与命中烟尘。 |
 | 作战计划 | Ctrl / Shift 多选部队，选择作战决心（突击目标、守备战线、沿战线进攻、后撤至战线），指定目标与战线；统一预览后一键执行、暂停、撤销或委任司令员。 |
@@ -65,44 +65,53 @@
 
 ## 本地运行
 
-方式一：直接双击 `index.html`（Chrome / Edge 等现代浏览器）。
+### 方式一：后端服务 + 命令行客户端（主线架构）
 
-方式二：需要一个地址分享给别人时，用自带的静态服务器（需 Node.js）：
+```bash
+# 1. 启动 Java 后端（会自动拉起 Node 规则引擎，默认端口 8080，接口文档 /swagger-ui.html）
+cd zhantu-server && mvn spring-boot:run
+
+# 2. 编译命令行客户端（首次运行执行一次）
+cd zhantu-cli && mvn -B package
+
+# 3. 使用命令行开局并推演
+zhantu-cli/bin/zhantu.cmd new --scenario war1946 --side ccp
+zhantu-cli/bin/zhantu.cmd status
+zhantu-cli/bin/zhantu.cmd step 10
+```
+
+### 方式二：历史网页版（只读归档）
+
+双击 `legacy-web/index.html`（Chrome / Edge 等现代浏览器），或启动静态服务器：
 
 ```bash
 node scripts/serve.cjs 8099
 ```
-
-终端会打印本机与局域网地址，例如 `http://192.168.1.8:8099/`。
 
 存档按“协议 + 域名 + 端口”隔离：双击打开、`localhost:8099`、局域网 IP 三者互不相通。换地址继续玩请先在存档库导出 JSON，再在新地址导入。
 
 ## 开发与验证
 
 ```bash
-node --test                        # 引擎、国策、科研、生产、编制、空军、海军、指挥、
-                                   #   情报与占领、组织度与战役、补给、工事、政治、存档与时间线测试
-node scripts/browser-smoke.cjs     # 无头 Chrome 浏览器冒烟测试（需本机安装 Chrome）
-node scripts/playtest-100.cjs       # 100 局自动模拟（每局最多推进 14 天）
-node scripts/mass-sim.cjs 20000     # 两万局全自动托管推演（真实引擎 + 真实存档回环，多进程）
+node --test                                # 全部 148 项规则与引擎服务单元测试
+node engine-service/test/smoke.cjs         # 引擎服务 29 项冒烟验收
+node zhantu-server/scripts/verify.cjs      # Java 后端 74 项全链路验收
+node zhantu-server/scripts/e2e-save.cjs    # 跨进程重启持久化 12 项验收
+node zhantu-cli/scripts/verify-cli.cjs     # 命令行客户端 23 项实测
+node scripts/verify-step6-parity.cjs       # 全量 180 局双端等价性验收
 ```
 
 目录结构：
 
 ```
-index.html          入口
-models-3d.js        外部 3D 模型库（model-review/*.glb 内嵌，坦克/火炮/飞机/军舰）
-engine.js           核心规则：命令、战斗、补给、工事、计划、经济
-map.js              Canvas 地图绘制与交互
-app.js              界面与面板
-data.js             城市、部队、剧本、事件、史料
-timeline.js         存档与时间线回放
-save-store.js       IndexedDB 存档与 localStorage 迁移兼容
-geography.js        高程与省界数据
-style.css / command-room.css
-portraits/          将领照片
-tests/              自动测试
-scripts/            本地服务器与浏览器冒烟测试
+engine-service/                    独立 Node 规则引擎服务（零第三方依赖）
+zhantu-server/                     Spring Boot 后端编排与 H2/MySQL 元数据持久化
+zhantu-cli/                        picocli 命令行客户端（支持中文表格与 --json）
+legacy-web/                        原纯浏览器网页版（只读归档）
+portraits/                         将领照片
+tests/                             自动测试
+scripts/                           本地服务器、全量等价性验收与压测脚本
+docs/                              重构方案、已知问题、验收报告与编码规范
 ```
 
 ## 素材与史实说明
