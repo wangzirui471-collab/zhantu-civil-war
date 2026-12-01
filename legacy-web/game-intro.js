@@ -282,7 +282,16 @@
   }
 
   function initIntro() {
+    // 防止旧开局弹窗进入浏览器 Top Layer 盖住片头与领袖选择大厅
+    const closeLegacyDialog = () => {
+      const dlg = document.querySelector('dialog[open]');
+      if (dlg && !root.hidden) {
+        try { dlg.close(); } catch {}
+      }
+    };
     const root = buildDom();
+    closeLegacyDialog();
+    const guardTimer = setInterval(closeLegacyDialog, 120);
     const splash = root.querySelector('#zi-splash');
     const loading = root.querySelector('#zi-loading');
     const lobby = root.querySelector('#zi-lobby');
@@ -313,6 +322,7 @@
         </div>
       `;
       detail.querySelector('#zi-launch-selected').onclick = () => {
+        clearInterval(guardTimer);
         root.hidden = true;
         selected.launch();
       };
@@ -341,10 +351,12 @@
     renderDetail();
 
     root.querySelector('#zi-nav-tutorial').onclick = () => {
+      clearInterval(guardTimer);
       root.hidden = true;
       window.ZhantuEntry?.startTutorial();
     };
     root.querySelector('#zi-nav-continue').onclick = () => {
+      clearInterval(guardTimer);
       root.hidden = true;
       window.ZhantuEntry?.continueLast();
     };
