@@ -837,6 +837,7 @@
   }
 
   function clearOrder(unit) {
+    if (globalThis.__civilTrace) globalThis.__civilTrace.push({ date: globalThis.__civilTraceDate, id: unit.id, act: 'clear', from: unit.order?.type + '>' + unit.order?.target });
     delete unit.order;
     delete unit.orderDays;
     delete unit.automatedOrder;
@@ -869,6 +870,8 @@
   }
 
   function assignOrder(map, state, unit, type, target, automated = false, orderUnit = unit.id, route) {
+    if (globalThis.__civilTrace) globalThis.__civilTrace.push({ date: state.date, id: unit.id, act: 'assign', type, target, automated,
+      from: (new Error().stack || '').split('\n')[2]?.trim().replace(/\s*\(.*?\)$/, '').replace('at ', '') });
     const prevOrder = unit.order;
     const prevDays = unit.orderDays;
     unit.order = { type, target, ...(Array.isArray(route) ? { route: [...route] } : {}) };
@@ -2278,20 +2281,31 @@
     return result;
   }
 
+  // AI 每日调度。诊断钩子：设置 globalThis.__civilTrace = [] 后，这里的每一次
+  // 跳过 / 访问 / 目标评估 / 下令 / 清令都会记一条，scripts/stall-diag.cjs 靠它定位停摆原因。
+  // 未设置时每条只是读一个属性，开销可忽略。
   function aiOrders(map, state, tree) {
     const day = Math.floor(Date.parse(state.date) / dayMillis);
     const garrisons = groupByCity(tree.combat);
     const pressure = frontPressure(map, state, tree);
     // 全线已有四十天没打起来，说明双方都在等对方先动：此后的出击门槛放宽，避免永久对峙。
     const staleFront = (state.lastBattleDate ?? state.date) <= shiftDays(state.date, -40);
+    if (globalThis.__civilTrace) globalThis.__civilTrace.push({ date: state.date, id: '*', act: 'aiOrders', from: 'armies' + tree.armies.length + '/prep' + (state.prepDaysLeft ?? 0) });
     for (const army of tree.armies) {
       // 按军队 id 错峰，每 7 天轮一次指令；错峰保证每天只有七分之一部队换命令，而不是全国同一天动作。
-      if (army.strength <= 0 || army.inactive || (day + hash(army.id)) % 7 !== 0) continue;
+      if (army.strength <= 0 || army.inactive || (day + hash(army.id)) % 7 !== 0) {
+        if (globalThis.__civilTrace) globalThis.__civilTrace.push({ date: state.date, id: army.id, act: 'skip',
+          from: army.strength <= 0 ? 'strength0' : army.inactive ? 'inactive' : 'phase' + ((day + hash(army.id)) % 7) });
+        continue;
+      }
       const otherTheater = state.scope === 'theater' && army.area !== state.area;
       const otherGroup = state.group && army.group !== state.group;
       const outsideControl = army.side !== state.player || otherTheater || otherGroup;
       // 玩家未下命令的下属部队由司令员照看；手动命令始终优先。
-      if (!outsideControl && !army.delegated && !army.autoUnassigned) continue;
+      if (!outsideControl && !army.delegated && !army.autoUnassigned) {
+        if (globalThis.__civilTrace) globalThis.__civilTrace.push({ date: state.date, id: army.id, act: 'skip', from: 'notDelegated' });
+        continue;
+      }
       const aiPlan = (state.plans ?? []).find(plan => plan.aiGenerated && plan.side === army.side
         && plan.status === 'active' && plan.units?.includes(army.id));
       const objective = army.delegated && army.delegateTarget || aiPlan?.target;
@@ -2308,6 +2322,8 @@
         const stationary = orderType === 'hold' || orderType === 'defend' && unit.order.target === unit.city;
         return unit.food >= 30 && (!orderType || stationary && (unit.automatedOrder || outsideControl));
       }));
+      if (globalThis.__civilTrace) globalThis.__civilTrace.push({ date: state.date, id: army.id, act: 'visit',
+        from: 'groups' + armyGroups.size + (objective ? '/obj' + objective : '/noObj') });
       for (const [city, available] of armyGroups) {
         const distance = distances?.get(city);
         if (distances && distance === 0) {
@@ -2324,7 +2340,10 @@
           const ot = u.order?.type;
           return !ot || ot === 'hold' || (ot === 'defend' && u.order.target === city);
         });
-        const strikePool = coLocatedIdle.length > available.length ? coLocatedIdle.slice(0, Math.max(available.length, 4)) : available;
+        // 同城所有可动部队一起算战力：只按当前这支部队（或最多四支）评估，会把一座城里
+        // 二十几万兵算成五万攻击力，比值永远差一点点，于是整条战线永久转入驻防——
+        // 朝鲜 1950-09 实测首尔 24.9 万、元山 69.6 万对面只有 15 万，却连续 45 天零交火。
+        const strikePool = coLocatedIdle.length > available.length ? coLocatedIdle : available;
         const attackPower = power(strikePool, false, state);
         const adjacent = map.neighbors.get(city) ?? [];
         const progress = distance === undefined ? adjacent : adjacent.filter(neighbor => distances.get(neighbor) < distance);
@@ -2405,6 +2424,10 @@
               target = neighbor;
               best = score;
             }
+            if (globalThis.__civilTrace) globalThis.__civilTrace.push({ date: state.date, id: army.id, act: 'cand',
+              from: city + '>' + neighbor + ' ratio' + ratio.toFixed(2) + '/req' + required.toFixed(2)
+                + ' atk' + Math.round(attackPower / 1000) + 'k def' + Math.round(defensePower / 1000) + 'k'
+                + (stalling ? ' STALLING' : '') + ' org' + Math.round(averageOrg) });
           }
           if (target) break;
           }
@@ -5404,8 +5427,10 @@
     ensureLogistics(state);
     ensureSystems(state);
     const elapsed = Number.isFinite(Number(days)) ? Math.max(0, Math.floor(Number(days))) : 0;
+    if (globalThis.__civilTrace) globalThis.__civilTrace.push({ date: state.date, id: '*', act: 'step', from: 'elapsed' + elapsed + ' w' + String(state.winner) + ' cf' + String(state.ceasefire) });
     for (let day = 0; day < elapsed && !state.winner && !state.ceasefire; day += 1) {
       state.date = shiftDays(state.date, 1);
+      globalThis.__civilTraceDate = state.date;
       updateBattlefieldWeather(data, state);
       if ((state.prepDaysLeft || 0) > 0) {
         state.prepDaysLeft -= 1;

@@ -261,8 +261,16 @@ test('挖战壕、城内休整、夜间模式与史实多师旅建制正常运�
 
   const c2 = nwState.units.find(u => u.id === '1f-2').city;
   assert.equal(api.order(fullData, nwState, '1f-2', 'entrench', c2).ok, true);
+  // 壕沟要在后方城市验证：西安是前线，敌军哪天来攻不固定，一开战壕沟累积就会中断。
+  const around = new Map(fullData.cities.map(city => [city.id, []]));
+  for (const [a, b] of fullData.links) { around.get(a).push(b); around.get(b).push(a); }
+  const rear = nwState.units.find(unit => unit.side === 'ccp' && !unit.parent && unit.strength > 0
+    && (around.get(unit.city) || []).length
+    && (around.get(unit.city) || []).every(id => nwState.owners[id] === 'ccp'));
+  assert.ok(rear, '应存在一处后方城市用于验证挖战壕');
+  assert.equal(api.order(fullData, nwState, rear.id, 'entrench', rear.city).ok, true);
   api.step(fullData, nwState, 6);
-  assert.ok((nwState.forts?.[c2]?.trench || 0) >= 1, '挖战壕指令应自动累积并建成战壕等级');
+  assert.ok((nwState.forts?.[rear.city]?.trench || 0) >= 1, '挖战壕指令应自动累积并建成战壕等级');
 
   assert.equal(api.setNightMode(nwState, true).nightMode, true);
 });
