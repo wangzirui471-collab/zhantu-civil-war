@@ -157,13 +157,99 @@
   border-color: rgba(160, 168, 180, 0.24);
 }
 
-/* 统一增强主战场操作手感与铜金金属质感 */
-.topbar,
-.command-panel,
-.side-panel,
-.drawer-panel,
-.panel-card {
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 228, 170, 0.08);
+/* ── 《钢铁雄心4》风格主战场金属铆钉指挥台皮肤 ── */
+.topbar {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, #27323c 0%, #171f27 52%, #11171d 100%) !important;
+  border-bottom: 2px solid #96773c !important;
+  box-shadow:
+    0 6px 22px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 226, 160, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.8) !important;
+}
+
+.brand-logo {
+  border-radius: 50%;
+  border: 1.5px solid rgba(226, 185, 102, 0.72);
+  box-shadow: 0 0 12px rgba(226, 185, 102, 0.25);
+}
+
+#hoi-hud-stats > * {
+  background: linear-gradient(180deg, rgba(10, 14, 18, 0.92), rgba(18, 24, 30, 0.88));
+  border: 1px solid rgba(150, 119, 60, 0.45);
+  border-radius: 4px;
+  padding: 2px 8px;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.75);
+}
+
+.clock-block {
+  background: linear-gradient(180deg, #1b242c 0%, #0f151a 100%);
+  border: 1px solid rgba(182, 145, 76, 0.55);
+  border-radius: 5px;
+  padding: 4px 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 175, 0.14), 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.speed button[aria-pressed="true"],
+.clock-controls button.active {
+  background: linear-gradient(180deg, #c9973b, #8b621c) !important;
+  color: #120e05 !important;
+  border-color: #f3cf7a !important;
+  font-weight: 700;
+}
+
+.command-deck,
+.bottom {
+  background:
+    linear-gradient(180deg, #1f2830 0%, #141b22 100%) !important;
+  border-top: 2px solid #8a6d37 !important;
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 224, 160, 0.16) !important;
+}
+
+.inspector {
+  background: linear-gradient(180deg, rgba(22, 29, 36, 0.97), rgba(14, 18, 23, 0.98)) !important;
+  border-left: 2px solid #7d6332 !important;
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.65) !important;
+}
+
+.inspector-tabs button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #3c4d3e, #243026) !important;
+  border-bottom: 2px solid #e4bc69 !important;
+  color: #fff2cc !important;
+}
+
+#general-dock .general-card,
+.general-dock .general-card {
+  border: 1.5px solid rgba(198, 160, 88, 0.55);
+  background: linear-gradient(180deg, #1f272e, #12171c);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 230, 175, 0.14);
+}
+
+.command-actions button,
+.hoi-battle-plans button,
+.hoi-theaters button,
+.map-zoom button {
+  border: 1px solid rgba(176, 140, 74, 0.48);
+  background: linear-gradient(180deg, #2b3640 0%, #192128 100%);
+  color: #efe4cc;
+  box-shadow: inset 0 1px 0 rgba(255, 235, 185, 0.12), 0 2px 6px rgba(0, 0, 0, 0.38);
+}
+
+.command-actions button:hover,
+.hoi-battle-plans button:hover,
+.hoi-theaters button:hover,
+.map-zoom button:hover {
+  border-color: #eab95c;
+  background: linear-gradient(180deg, #374654 0%, #212c36 100%);
+  box-shadow: 0 0 12px rgba(234, 185, 92, 0.24), inset 0 1px 0 rgba(255, 235, 185, 0.22);
+}
+
+dialog#dialog {
+  background: linear-gradient(180deg, #1e262e 0%, #12181e 100%) !important;
+  border: 2px solid #96773c !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 224, 155, 0.2) !important;
+  color: #efe6d0 !important;
 }
 
 button,
