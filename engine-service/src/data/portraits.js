@@ -159,4 +159,94 @@ globalThis.CivilWarPortraits = {
     source: "https://www.thepaper.cn/newsDetail_forward_3799110",
     credit: "河北省地方志资料所载，摄于1947年或更早，具体日期不详（公有领域，中国大陆）",
   },
+  "贺龙": {
+    file: "portraits/he-long.jpg",
+    source: "https://en.wikipedia.org/wiki/He_Long",
+    credit: "1955年元帅授衔照（公有领域，中国大陆）",
+  },
+  "陈毅": {
+    file: "portraits/chen-yi.jpg",
+    source: "https://en.wikipedia.org/wiki/Chen_Yi_(marshal)",
+    credit: "1955年元帅授衔照（公有领域，中国大陆）",
+  },
+  "徐向前": {
+    file: "portraits/xu-xiangqian.jpg",
+    source: "https://en.wikipedia.org/wiki/Xu_Xiangqian",
+    credit: "1955年元帅授衔照（公有领域，中国大陆）",
+  },
+  "叶剑英": {
+    file: "portraits/ye-jianying.jpg",
+    source: "https://en.wikipedia.org/wiki/Ye_Jianying",
+    credit: "1955年元帅授衔照（公有领域，中国大陆）",
+  },
+  "温斯顿·丘吉尔": {
+    file: "portraits/winston-churchill.jpg",
+    source: "https://en.wikipedia.org/wiki/Winston_Churchill",
+    credit: "Yousuf Karsh 摄，1941年（公有领域）",
+  },
+  "约瑟夫·斯大林": {
+    file: "portraits/joseph-stalin.jpg",
+    source: "https://en.wikipedia.org/wiki/Joseph_Stalin",
+    credit: "1943年德黑兰会议期间历史照片（公有领域）",
+  },
+  "富兰克林·罗斯福": {
+    file: "portraits/franklin-roosevelt.jpg",
+    source: "https://en.wikipedia.org/wiki/Franklin_D._Roosevelt",
+    credit: "1944年历史彩色肖像（公有领域）",
+  },
+  "夏尔·戴高乐": {
+    file: "portraits/charles-de-gaulle.jpg",
+    source: "https://en.wikipedia.org/wiki/Charles_de_Gaulle",
+    credit: "二战自由法国时期历史照片（公有领域）",
+  },
+  "东条英机": {
+    file: "portraits/hideki-tojo.jpg",
+    source: "https://en.wikipedia.org/wiki/Hideki_Tojo",
+    credit: "历史档案照片（公有领域）",
+  },
+  "艾森豪威尔": {
+    file: "portraits/dwight-eisenhower.jpg",
+    source: "https://en.wikipedia.org/wiki/Dwight_D._Eisenhower",
+    credit: "美军历史档案照片（公有领域）",
+  },
+  "麦克阿瑟": {
+    file: "portraits/douglas-macarthur.jpg",
+    source: "https://en.wikipedia.org/wiki/Douglas_MacArthur",
+    credit: "美军历史档案照片（公有领域）",
+  },
+  "乔治·巴顿": {
+    file: "portraits/george-patton.jpg",
+    source: "https://en.wikipedia.org/wiki/George_S._Patton",
+    credit: "美军历史档案照片（公有领域）",
+  },
+  "尼米兹": {
+    file: "portraits/chester-nimitz.jpg",
+    source: "https://en.wikipedia.org/wiki/Chester_W._Nimitz",
+    credit: "美国海军历史档案照片（公有领域）",
+  },
+  "布莱德雷": {
+    file: "portraits/omar-bradley.jpg",
+    source: "https://en.wikipedia.org/wiki/Omar_Bradley",
+    credit: "美军历史档案照片（公有领域）",
+  },
+  "格奥尔基·朱可夫": {
+    file: "portraits/georgy-zhukov.jpg",
+    source: "https://en.wikipedia.org/wiki/Georgy_Zhukov",
+    credit: "苏联红军历史档案照片（公有领域）",
+  },
+  "罗科索夫斯基": {
+    file: "portraits/konstantin-rokossovsky.jpg",
+    source: "https://en.wikipedia.org/wiki/Konstantin_Rokossovsky",
+    credit: "苏联红军历史档案照片（公有领域）",
+  },
+  "蒙哥马利": {
+    file: "portraits/bernard-montgomery.jpg",
+    source: "https://en.wikipedia.org/wiki/Bernard_Montgomery",
+    credit: "英国陆军历史档案照片（公有领域）",
+  },
+  "山本五十六": {
+    file: "portraits/isoroku-yamamoto.jpg",
+    source: "https://en.wikipedia.org/wiki/Isoroku_Yamamoto",
+    credit: "历史档案照片（公有领域）",
+  },
 };

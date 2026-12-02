@@ -1,4 +1,4 @@
-/* 战图 · 黑屏开场片头、加载界面与《钢铁雄心》式领袖选择大厅 */
+/* 战图 · 历史厚重感 + 全息战略科技感 开场与统帅大厅 */
 
 #zhantu-intro-root {
   position: fixed;
@@ -15,11 +15,11 @@
   display: none;
 }
 
-/* 第一幕：纯黑屏两军战戈片头 */
+/* ── 第一幕：纯黑屏开场片头 ── */
 .zi-splash {
   position: absolute;
   inset: 0;
-  background: #000000;
+  background: radial-gradient(circle at 50% 45%, #160908 0%, #000000 68%);
   display: grid;
   place-items: center;
   opacity: 1;
@@ -50,27 +50,15 @@
 }
 
 @keyframes ziLogoRise {
-  0% {
-    opacity: 0;
-    transform: scale(0.84) translateY(18px);
-    filter: brightness(0.4) blur(6px);
-  }
-  65% {
-    opacity: 1;
-    transform: scale(1.03) translateY(0);
-    filter: brightness(1.18) blur(0);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-    filter: brightness(1) blur(0);
-  }
+  0% { opacity: 0; transform: scale(0.84) translateY(18px); filter: brightness(0.35) blur(6px); }
+  65% { opacity: 1; transform: scale(1.03) translateY(0); filter: brightness(1.16) blur(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); filter: brightness(1) blur(0); }
 }
 
 .zi-logo-wrap {
   position: relative;
-  width: 240px;
-  height: 240px;
+  width: 244px;
+  height: 244px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -79,9 +67,9 @@
 .zi-logo-wrap::before {
   content: "";
   position: absolute;
-  inset: -26px;
+  inset: -28px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(235, 168, 72, 0.38) 0%, rgba(182, 46, 30, 0.16) 45%, rgba(0, 0, 0, 0) 72%);
+  background: radial-gradient(circle, rgba(235, 168, 72, 0.42) 0%, rgba(182, 46, 30, 0.18) 46%, rgba(0, 0, 0, 0) 72%);
   animation: ziPulse 2.4s ease-in-out infinite;
 }
 
@@ -91,8 +79,8 @@
 }
 
 .zi-logo-img {
-  width: 224px;
-  height: 224px;
+  width: 226px;
+  height: 226px;
   border-radius: 50%;
   object-fit: contain;
   position: relative;
@@ -103,14 +91,13 @@
 .zi-splash-title {
   margin: 0;
   font-family: "Noto Serif SC", "SimSun", serif;
-  font-size: 54px;
+  font-size: 56px;
   font-weight: 700;
-  letter-spacing: 0.32em;
-  padding-left: 0.32em;
+  letter-spacing: 0.34em;
+  padding-left: 0.34em;
   background: linear-gradient(180deg, #fff8e2 0%, #e4bd72 58%, #a67b36 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.9));
 }
 
 .zi-splash-sub {
@@ -118,8 +105,7 @@
   font-size: 14px;
   letter-spacing: 0.42em;
   padding-left: 0.42em;
-  color: #bcae88;
-  text-transform: uppercase;
+  color: #c2b28a;
 }
 
 .zi-skip-tip {
@@ -128,16 +114,16 @@
   left: 50%;
   transform: translateX(-50%);
   font-size: 12px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   color: rgba(212, 198, 162, 0.62);
   cursor: pointer;
 }
 
-/* 第二幕：华丽加载页 */
+/* ── 第二幕：加载过渡页 ── */
 .zi-loading {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, #1b221e 0%, #090c0a 72%, #000000 100%);
+  background: radial-gradient(ellipse at center, #18201c 0%, #090c0a 72%, #000000 100%);
   display: grid;
   place-items: center;
   opacity: 0;
@@ -151,7 +137,7 @@
 }
 
 .zi-loading-box {
-  width: min(560px, 86vw);
+  width: min(580px, 86vw);
   display: grid;
   justify-items: center;
   gap: 18px;
@@ -159,8 +145,8 @@
 }
 
 .zi-loading-logo {
-  width: 92px;
-  height: 92px;
+  width: 96px;
+  height: 96px;
   filter: drop-shadow(0 0 22px rgba(224, 193, 138, 0.35));
 }
 
@@ -179,7 +165,6 @@
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(212, 178, 108, 0.38);
   overflow: hidden;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
 }
 
 .zi-progress-fill {
@@ -196,16 +181,13 @@
   letter-spacing: 0.14em;
 }
 
-/* 第三幕：《钢铁雄心》风格主大厅与领袖选择 */
+/* ── 第三幕：历史厚重感 + 全息科技感 主大厅 ── */
 .zi-lobby {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(circle at 22% 18%, rgba(164, 52, 34, 0.16) 0%, transparent 45%),
-    radial-gradient(circle at 80% 78%, rgba(208, 168, 86, 0.12) 0%, transparent 48%),
-    linear-gradient(135deg, #101613 0%, #19211d 48%, #0c100e 100%);
+  background: linear-gradient(145deg, #0b100e 0%, #141c18 48%, #090d0b 100%);
   display: grid;
-  grid-template-rows: 76px minmax(0, 1fr) 44px;
+  grid-template-rows: 74px minmax(0, 1fr) 40px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.65s ease;
@@ -216,14 +198,31 @@
   pointer-events: auto;
 }
 
+#zi-holo-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.62;
+}
+
+.zi-lobby-top,
+.zi-lobby-main,
+.zi-lobby-foot {
+  position: relative;
+  z-index: 2;
+}
+
 .zi-lobby-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 32px;
-  border-bottom: 1px solid rgba(208, 174, 102, 0.42);
-  background: rgba(12, 16, 14, 0.88);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  padding: 0 28px;
+  border-bottom: 1px solid rgba(208, 174, 102, 0.45);
+  background: linear-gradient(180deg, rgba(16, 22, 19, 0.94), rgba(11, 15, 13, 0.90));
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(10px);
 }
 
 .zi-lobby-brand {
@@ -233,97 +232,105 @@
 }
 
 .zi-lobby-brand img {
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 12px rgba(212, 168, 78, 0.35));
 }
 
 .zi-lobby-brand h2 {
   margin: 0;
   font-family: "Noto Serif SC", "SimSun", serif;
-  font-size: 26px;
-  letter-spacing: 0.18em;
-  color: #f6e7c1;
+  font-size: 24px;
+  letter-spacing: 0.2em;
+  background: linear-gradient(180deg, #fff5da 0%, #dfbc74 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .zi-lobby-brand small {
   display: block;
   font-size: 11px;
   letter-spacing: 0.16em;
-  color: #9ba89a;
+  color: #93a396;
 }
 
 .zi-lobby-top-actions {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
 }
 
 .zi-btn {
-  border: 1px solid rgba(208, 174, 102, 0.55);
-  background: linear-gradient(180deg, rgba(44, 54, 47, 0.92), rgba(24, 31, 27, 0.96));
+  border: 1px solid rgba(208, 174, 102, 0.48);
+  background: linear-gradient(180deg, rgba(38, 48, 42, 0.9), rgba(20, 26, 23, 0.94));
   color: #f3ead3;
-  border-radius: 6px;
-  padding: 8px 16px;
-  font-size: 13px;
+  border-radius: 5px;
+  padding: 7px 14px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.18s ease;
 }
 
-.zi-btn:hover {
+.zi-btn:hover,
+.zi-btn.is-active {
   border-color: #f4d48e;
-  background: linear-gradient(180deg, rgba(64, 75, 62, 0.96), rgba(34, 42, 36, 0.98));
-  box-shadow: 0 0 16px rgba(224, 193, 138, 0.22);
+  background: linear-gradient(180deg, rgba(84, 58, 34, 0.92), rgba(44, 34, 22, 0.96));
+  box-shadow: 0 0 14px rgba(224, 193, 138, 0.22);
 }
 
 .zi-btn-gold {
-  background: linear-gradient(180deg, #dfc07d 0%, #b3893c 100%);
-  border-color: #f6dfaa;
-  color: #1c180e;
+  background: linear-gradient(180deg, #e5c682 0%, #b48939 100%);
+  border-color: #fae5b4;
+  color: #18130a;
   font-size: 15px;
-  padding: 12px 28px;
+  padding: 12px 24px;
   letter-spacing: 0.1em;
-  box-shadow: 0 6px 22px rgba(212, 168, 78, 0.35);
+  box-shadow: 0 8px 26px rgba(212, 168, 78, 0.34);
 }
 
 .zi-btn-gold:hover {
-  background: linear-gradient(180deg, #f2d594 0%, #c69a49 100%);
-  color: #14110a;
+  background: linear-gradient(180deg, #f6d998 0%, #c99c4a 100%);
+  color: #120e07;
 }
 
 .zi-lobby-main {
   min-height: 0;
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr) 360px;
-  gap: 20px;
-  padding: 22px 32px;
+  grid-template-columns: 236px minmax(0, 1fr) 368px;
+  gap: 18px;
+  padding: 18px 28px;
 }
 
-/* 左侧导航菜单 */
+/* 左侧战略导航 */
 .zi-nav {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: rgba(16, 22, 19, 0.85);
-  border: 1px solid rgba(184, 150, 88, 0.35);
-  border-radius: 10px;
-  padding: 16px;
+  background: rgba(13, 18, 16, 0.86);
+  border: 1px solid rgba(184, 150, 88, 0.38);
+  border-radius: 8px;
+  padding: 15px;
+  backdrop-filter: blur(10px);
 }
 
 .zi-nav-title {
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  color: #c5b48b;
-  margin-bottom: 4px;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: #bfa977;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(184, 150, 88, 0.25);
 }
 
 .zi-nav button {
   text-align: left;
-  padding: 12px 14px;
-  border-radius: 7px;
-  border: 1px solid rgba(124, 136, 118, 0.32);
-  background: rgba(31, 39, 34, 0.82);
+  padding: 11px 13px;
+  border-radius: 6px;
+  border: 1px solid rgba(124, 136, 118, 0.28);
+  background: rgba(27, 35, 30, 0.84);
   color: #ece6d2;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.18s ease;
@@ -332,22 +339,39 @@
 .zi-nav button:hover,
 .zi-nav button.is-primary {
   border-color: #e4c17a;
-  background: linear-gradient(90deg, rgba(114, 52, 36, 0.72), rgba(44, 52, 42, 0.9));
+  background: linear-gradient(90deg, rgba(128, 44, 30, 0.78), rgba(38, 46, 38, 0.92));
   color: #fff6da;
+}
+
+.zi-telemetry {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(20, 28, 24, 0.75);
+  border: 1px solid rgba(108, 158, 136, 0.26);
+  display: grid;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #9dc2b0;
+}
+
+.zi-telemetry strong {
+  color: #d9efe3;
+  font-weight: 600;
 }
 
 .zi-nav-tip {
   margin-top: auto;
-  padding: 12px;
-  border-radius: 7px;
+  padding: 11px;
+  border-radius: 6px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px dashed rgba(184, 150, 88, 0.3);
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.6;
   color: #a6b2a3;
 }
 
-/* 中央：7 位领袖选择墙 */
+/* 中央：分类标签 + 真实历史人物墙 */
 .zi-roster-wrap {
   min-height: 0;
   display: flex;
@@ -357,21 +381,45 @@
 
 .zi-roster-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 10px;
 }
 
-.zi-roster-head h3 {
-  margin: 0;
-  font-family: "Noto Serif SC", "SimSun", serif;
-  font-size: 20px;
-  letter-spacing: 0.1em;
-  color: #f0dfba;
+.zi-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.zi-roster-head span {
+.zi-tab {
+  border: 1px solid rgba(164, 140, 92, 0.38);
+  background: rgba(20, 27, 24, 0.85);
+  color: #c7c3b2;
+  padding: 6px 13px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.zi-tab:hover {
+  border-color: #e0be78;
+  color: #fff2cf;
+}
+
+.zi-tab.is-active {
+  background: linear-gradient(180deg, rgba(132, 46, 30, 0.85), rgba(76, 26, 18, 0.92));
+  border-color: #f0ce84;
+  color: #fff6dc;
+  box-shadow: 0 0 14px rgba(212, 168, 78, 0.22);
+}
+
+.zi-roster-count {
   font-size: 12px;
-  color: #9ba89a;
+  color: #a8b7a8;
 }
 
 .zi-leader-grid {
@@ -379,72 +427,129 @@
   min-height: 0;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-  gap: 14px;
-  padding-right: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  align-content: start;
+  gap: 13px;
+  padding: 2px 6px 8px 2px;
 }
 
+/* 精密全息战术取景框卡片（绝无底部大块空白） */
 .zi-leader-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  border-radius: 10px;
+  border-radius: 7px;
   overflow: hidden;
-  border: 2px solid rgba(140, 120, 83, 0.42);
-  background: #171e1a;
+  border: 1px solid rgba(184, 150, 88, 0.42);
+  background: #121815;
   cursor: pointer;
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   text-align: left;
   padding: 0;
 }
 
+.zi-leader-card::before,
+.zi-leader-card::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  z-index: 3;
+  pointer-events: none;
+  border-color: rgba(244, 212, 142, 0.72);
+  border-style: solid;
+}
+
+.zi-leader-card::before {
+  top: 5px;
+  left: 5px;
+  border-width: 2px 0 0 2px;
+}
+
+.zi-leader-card::after {
+  top: 5px;
+  right: 5px;
+  border-width: 2px 2px 0 0;
+}
+
 .zi-leader-card:hover {
-  transform: translateY(-4px);
-  border-color: #e4c17a;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6);
+  transform: translateY(-3px);
+  border-color: #f0cf84;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 16px rgba(224, 193, 138, 0.16);
 }
 
 .zi-leader-card.is-selected {
-  border-color: #ffe29e;
-  box-shadow: 0 0 0 2px rgba(244, 212, 142, 0.35), 0 14px 32px rgba(212, 168, 78, 0.28);
+  border-color: #ffe4a0;
+  box-shadow: 0 0 0 2px rgba(244, 212, 142, 0.42), 0 14px 32px rgba(212, 168, 78, 0.3);
 }
 
-.zi-leader-card img {
+.zi-photo-box {
+  position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #0c100e;
+}
+
+.zi-photo-box img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: top center;
   display: block;
+  filter: sepia(0.14) contrast(1.06) brightness(0.95);
+  transition: transform 0.3s ease, filter 0.3s ease;
+}
+
+.zi-leader-card:hover .zi-photo-box img {
+  transform: scale(1.04);
+  filter: sepia(0.06) contrast(1.10) brightness(1.02);
+}
+
+.zi-photo-box::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.15) 0%, transparent 32%, transparent 65%, rgba(10, 14, 12, 0.88) 100%);
+  pointer-events: none;
 }
 
 .zi-leader-card-meta {
-  padding: 10px 12px;
-  background: linear-gradient(180deg, rgba(22, 29, 25, 0.96), rgba(14, 19, 16, 0.98));
+  padding: 9px 11px;
+  background: linear-gradient(180deg, rgba(18, 25, 21, 0.98), rgba(11, 15, 13, 0.99));
+  border-top: 1px solid rgba(184, 150, 88, 0.28);
 }
 
 .zi-leader-card-meta strong {
   display: block;
-  font-size: 15px;
-  color: #f6ecd2;
+  font-family: "Noto Serif SC", "SimSun", serif;
+  font-size: 14.5px;
+  color: #f8eed5;
+  letter-spacing: 0.06em;
 }
 
 .zi-leader-card-meta small {
   display: block;
   margin-top: 2px;
   font-size: 11px;
-  color: #cdb889;
+  color: #c8b382;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* 右侧：选中领袖高清详情面板 */
+/* 右侧：高清战略档案面板 */
 .zi-detail {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  background: rgba(16, 22, 19, 0.9);
-  border: 1px solid rgba(208, 174, 102, 0.48);
-  border-radius: 10px;
+  gap: 13px;
+  background: rgba(13, 18, 16, 0.90);
+  border: 1px solid rgba(208, 174, 102, 0.52);
+  border-radius: 8px;
   padding: 18px;
   overflow-y: auto;
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.06), 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 
 .zi-detail-portrait {
@@ -454,31 +559,32 @@
 }
 
 .zi-detail-portrait img {
-  width: 108px;
-  height: 135px;
+  width: 106px;
+  height: 134px;
   object-fit: cover;
   object-position: top center;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 2px solid #d4b16a;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+  filter: sepia(0.1) contrast(1.06);
 }
 
 .zi-detail-title h3 {
   margin: 0;
   font-family: "Noto Serif SC", "SimSun", serif;
   font-size: 24px;
-  color: #fff2cf;
+  color: #fff3d1;
 }
 
 .zi-detail-nation {
-  margin-top: 4px;
+  margin-top: 5px;
   display: inline-block;
   padding: 2px 9px;
   border-radius: 4px;
-  font-size: 12px;
-  background: rgba(168, 56, 38, 0.38);
-  border: 1px solid rgba(224, 152, 108, 0.45);
-  color: #ffe3bc;
+  font-size: 11.5px;
+  background: rgba(154, 48, 32, 0.44);
+  border: 1px solid rgba(224, 152, 108, 0.48);
+  color: #ffe5c0;
 }
 
 .zi-detail-quote {
@@ -488,8 +594,39 @@
   background: rgba(255, 255, 255, 0.03);
   font-family: "Noto Serif SC", "SimSun", serif;
   font-size: 13px;
-  line-height: 1.65;
-  color: #dfd6bc;
+  line-height: 1.6;
+  color: #e4dbb9;
+}
+
+.zi-stats-bars {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(20, 28, 24, 0.78);
+  border: 1px solid rgba(118, 148, 134, 0.25);
+}
+
+.zi-stat-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #bfd0c4;
+}
+
+.zi-stat-track {
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+.zi-stat-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #a64b30 0%, #e4bd6d 100%);
 }
 
 .zi-detail-spirits {
@@ -499,8 +636,8 @@
 
 .zi-detail-spirits div {
   padding: 7px 10px;
-  border-radius: 6px;
-  background: rgba(34, 43, 37, 0.85);
+  border-radius: 5px;
+  background: rgba(30, 39, 34, 0.85);
   border: 1px solid rgba(140, 120, 83, 0.35);
   font-size: 12px;
   color: #dbe3d5;
@@ -509,16 +646,16 @@
 .zi-detail-actions {
   margin-top: auto;
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .zi-lobby-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 32px;
-  font-size: 12px;
-  color: #8f9d8f;
-  border-top: 1px solid rgba(140, 120, 83, 0.25);
-  background: rgba(10, 14, 12, 0.9);
+  padding: 0 28px;
+  font-size: 11.5px;
+  color: #8ea092;
+  border-top: 1px solid rgba(184, 150, 88, 0.28);
+  background: rgba(9, 13, 11, 0.92);
 }

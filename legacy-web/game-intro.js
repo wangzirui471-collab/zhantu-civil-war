@@ -1,92 +1,325 @@
 (() => {
   'use strict';
 
-  // 自动化测试默认跳过片头，传 ?forceIntro=1 可强制展示完整片头与领袖大厅
   const params = new URLSearchParams(location.search);
   const skip = !params.has('forceIntro') && (navigator.webdriver === true || params.has('skipIntro'));
   if (skip) return;
 
-  const LEADERS = [
+  // 全部使用真实历史正能量肖像，覆盖三巨头、十大元帅、国军名将与二战列强司令
+  const ROSTER = [
+    // ── 核心七大统帅 ──
     {
-      id: 'mao',
-      name: '毛泽东',
-      nation: '中国共产党 · 人民解放军',
-      theater: '国共内战主战场（1946–1950）',
-      portrait: '../portraits/mao-zedong.jpg',
+      id: 'mao', group: 'core', name: '毛泽东', nation: '中国共产党 · 人民解放军',
+      theater: '国共内战主战场（1946–1950）', portrait: '../portraits/mao-zedong.jpg',
       quote: '“兵民是胜利之本。集中优势兵力，各个歼灭敌人！”',
       summary: '依托广大解放区群众基础与灵活机动战略，从战略防御转入辽沈、淮海、平津三大决战，解放全中国。',
+      stats: [99, 86, 96, 82, 99],
       spirits: ['★ 人民战争与运动战（行军与穿插优势）', '★ 军民团结（补给恢复与兵员动员加成）', '★ 十大军事原则（多方向合围协同强化）'],
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946'),
     },
     {
-      id: 'chiang',
-      name: '蒋介石',
-      nation: '中国国民政府 · 国军',
-      theater: '国共内战主战场（1946–1950）',
-      portrait: '../portraits/chiang-kai-shek.jpg',
+      id: 'chiang', group: 'core', name: '蒋介石', nation: '中国国民政府 · 国军',
+      theater: '国共内战主战场（1946–1950）', portrait: '../portraits/chiang-kai-shek.jpg',
       quote: '“精诚团结，固守要点，以优势海空火力掌握全局！”',
-      summary: '坐拥全国主要大中城市、铁路枢纽、海空优势与美械精锐主力，统筹五大战略区稳固防线并反击。',
+      summary: '坐拥全国主要大中城市、铁路枢纽、海空优势与美械精锐主力，统筹五大战略区稳固防线。',
+      stats: [82, 90, 76, 88, 72],
       spirits: ['✦ 重点城市与铁路网控制优势', '✦ 空军轰炸与海运投送支援', '✦ 美械整编师重火力加成'],
       launch: () => window.ZhantuEntry?.startCivil('roc', 'war1946'),
     },
     {
-      id: 'churchill',
-      name: '温斯顿·丘吉尔',
-      nation: '大英帝国 · 不列颠联邦',
-      theater: '二战全球战役（欧洲/北非/印缅）',
-      portrait: '../assets/leaders/churchill.png',
+      id: 'churchill', group: 'core', name: '温斯顿·丘吉尔', nation: '大英帝国 · 不列颠联邦',
+      theater: '二战全球战役（欧洲/北非/印缅）', portrait: '../portraits/winston-churchill.jpg',
       quote: '“我们将战斗在海滩，战斗在登陆场，永不投降！”',
       summary: '凭借皇家海军全球制海权、喷火战机防空网与北非第八集团军，守卫英伦并组织盟军反攻欧陆。',
+      stats: [92, 86, 82, 89, 96],
       spirits: ['⚓ 皇家海军双洋制海权（海上补给 +35%）', '✈ 雷达网与本土防空截击加成', '🛡 永不屈服（本土防御韧性提升）'],
       launch: () => window.ZhantuEntry?.startWW2('uk', 'ww2_1940'),
     },
     {
-      id: 'stalin',
-      name: '约瑟夫·斯大林',
-      nation: '苏维埃社会主义共和国联盟',
-      theater: '二战全球战役（苏德东线/远东）',
-      portrait: '../assets/leaders/stalin.png',
+      id: 'stalin', group: 'core', name: '约瑟夫·斯大林', nation: '苏维埃社会主义共和国联盟',
+      theater: '二战全球战役（苏德东线/远东）', portrait: '../portraits/joseph-stalin.jpg',
       quote: '“我们的事业是正义的，敌人必将被粉碎，胜利属于我们！”',
       summary: '依托乌拉尔大后方军工产能、T-34 钢铁洪流与喀秋莎火箭炮群，在东线顶住闪电战并反攻柏林。',
+      stats: [94, 96, 84, 95, 92],
       spirits: ['☭ 卫国战争总动员（人力与恢复 +35%）', '🏭 乌拉尔后方工业大转移', '🔥 大纵深战役与重炮齐射体系'],
       launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2_1941'),
     },
     {
-      id: 'roosevelt',
-      name: '富兰克林·罗斯福',
-      nation: '美利坚合众国',
-      theater: '二战全球战役（太平洋/西欧）',
-      portrait: '../assets/leaders/roosevelt.png',
+      id: 'roosevelt', group: 'core', name: '富兰克林·罗斯福', nation: '美利坚合众国',
+      theater: '二战全球战役（太平洋/西欧）', portrait: '../portraits/franklin-roosevelt.jpg',
       quote: '“我们唯一恐惧的，就是恐惧本身。民主兵工厂将倾力出击！”',
       summary: '坐拥全球最强工业产能与双洋航母特混舰队，通过租借法案支援盟国，以跳岛战术与登陆决胜两大洋。',
+      stats: [96, 95, 90, 99, 91],
       spirits: ['★ 民主兵工厂（军工产出 +45%）', '⚓ 太平洋快速航母特混舰队', '📦 租借法案全球后勤总库'],
       launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2_1941'),
     },
     {
-      id: 'degaulle',
-      name: '夏尔·戴高乐',
-      nation: '法兰西共和国 · 自由法国',
-      theater: '二战全球战役（西欧/北非）',
-      portrait: '../assets/leaders/degaulle.png',
+      id: 'degaulle', group: 'core', name: '夏尔·戴高乐', nation: '法兰西共和国 · 自由法国',
+      theater: '二战全球战役（西欧/北非）', portrait: '../portraits/charles-de-gaulle.jpg',
       quote: '“法国输掉了一场战役，但没有输掉整场战争！”',
       summary: '高举洛林十字旗重整自由法国装甲兵团与海外殖民地部队，联合盟军光复巴黎、重建法兰西荣耀。',
+      stats: [86, 80, 84, 76, 94],
       spirits: ['⚜ 自由法国抵抗火种（士气与抵抗加成）', '🛡 马奇诺与本土纵深防御', '⚔ 装甲纵队快速反击'],
       launch: () => window.ZhantuEntry?.startWW2('fra', 'ww2_1940'),
     },
     {
-      id: 'tojo',
-      name: '东条英机',
-      nation: '大日本帝国',
-      theater: '二战全球战役（太平洋/东亚）',
-      portrait: '../assets/leaders/tojo.png',
+      id: 'tojo', group: 'core', name: '东条英机', nation: '大日本帝国',
+      theater: '二战全球战役（太平洋/东亚）', portrait: '../portraits/hideki-tojo.jpg',
       quote: '“把握战机，以联合舰队与精锐陆军迅速掌控西太平洋！”',
       summary: '指挥联合舰队航空母舰群与零式战机争夺西太平洋制海制空权，面对多线漫长补给线的严峻考验。',
-      spirits: ['⚓ 联合舰队早期机动突袭优势', '✈ 零式长程制空与神风战术', '⚔ 孤岛要塞顽强固守'],
+      stats: [78, 84, 86, 72, 82],
+      spirits: ['⚓ 联合舰队早期机动突袭优势', '✈ 零式长程制空与航空突击', '⚔ 孤岛要塞顽强固守'],
+      launch: () => window.ZhantuEntry?.startWW2('jpn', 'ww2_1941'),
+    },
+
+    // ── 中国人民解放军 · 元帅与名将 ──
+    {
+      id: 'zhude', group: 'pla', name: '朱德', nation: '人民解放军总司令 · 元帅',
+      theater: '全国解放战争全战区', portrait: '../portraits/zhu-de.jpg',
+      quote: '“全军统一意志，大兵团协同推进，夺取全国胜利！”',
+      summary: '中国人民解放军总司令，统揽全军战略部署、后勤整训与军工建设。',
+      stats: [98, 86, 84, 92, 98],
+      spirits: ['★ 红军与解放军之父（全军组织度恢复提升）', '★ 大兵团统筹协调'],
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946'),
+    },
+    {
+      id: 'pengdehuai', group: 'pla', name: '彭德怀', nation: '西北野战军 / 志愿军 · 元帅',
+      theater: '西北战场 · 抗美援朝', portrait: '../portraits/peng-dehuai.jpg',
+      quote: '“谁敢横刀立马，唯我彭大将军！”',
+      summary: '以两万余兵力在陕北拖住十倍敌军，抗美援朝出任志愿军司令员兼政委，打退联合军攻势。',
+      stats: [95, 92, 94, 80, 99],
+      spirits: ['★ 刚毅果敢（逆境反击与山地战强化）', '★ 运动歼敌大师'],
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'northwest'),
+    },
+    {
+      id: 'linbiao', group: 'pla', name: '林彪', nation: '东北野战军 / 四野 · 元帅',
+      theater: '辽沈战役 · 平津战役', portrait: '../portraits/lin-biao.jpg',
+      quote: '“一点两面、三三制、四快一慢，打锦州关门打狗！”',
+      summary: '率东北野战军横扫白山黑水，百万大军入关并一路南下至海南岛。',
+      stats: [97, 94, 95, 86, 90],
+      spirits: ['★ 辽沈大决战统帅（重炮攻坚与包抄加成）', '★ 大兵团长途奔袭'],
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'liaoshen'),
+    },
+    {
+      id: 'liubocheng', group: 'pla', name: '刘伯承', nation: '中原野战军 / 二野 · 元帅',
+      theater: '挺进大别山 · 淮海战役', portrait: '../portraits/liu-bocheng.jpg',
+      quote: '“狭路相逢勇者胜！”',
+      summary: '当代军神，千里跃进大别山揭开战略反攻序幕，与三野协同打赢淮海决战。',
+      stats: [98, 88, 94, 82, 94],
+      spirits: ['★ 战术穿插与夜战专家', '★ 千里跃进（补给不足下仍保持高组织度）'],
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'huaihai'),
+    },
+    {
+      id: 'helong', group: 'pla', name: '贺龙', nation: '西北军区 · 元帅',
+      theater: '晋绥与西南战区', portrait: '../portraits/he-long.jpg',
+      quote: '“两把菜刀闹革命，打通大西南！”',
+      summary: '晋绥与西北军区主要领导人，后率十八兵团入川解放大西南。',
+      stats: [90, 86, 88, 88, 96],
+      spirits: ['★ 军民后勤保障强化', '★ 坚韧山地攻坚'],
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946'),
+    },
+    {
+      id: 'chenyi', group: 'pla', name: '陈毅', nation: '华东野战军 / 三野 · 元帅',
+      theater: '淮海战役 · 渡江战役', portrait: '../portraits/chen-yi.jpg',
+      quote: '“百万雄师过大江，解放南京！”',
+      summary: '与粟裕搭档统率华东野战军，转战鲁南、孟良崮、淮海与上海，军政兼优。',
+      stats: [94, 92, 90, 90, 96],
+      spirits: ['★ 华东主战场统帅', '★ 民工支前与渡江协同加成'],
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'huaihai'),
+    },
+    {
+      id: 'luoronghuan', group: 'pla', name: '罗荣桓', nation: '东北野战军政委 · 元帅',
+      theater: '辽沈战役 · 平津战役', portrait: '../portraits/luo-ronghuan.jpg',
+      quote: '“政治工作是我军的生命线！”',
+      summary: '东北野战军与四野政治委员，保障百万大军团结与战斗力持续提升。',
+      stats: [95, 80, 82, 92, 99],
+      spirits: ['★ 军政双全（政治点增长与士气恢复 +25%）'],
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'liaoshen'),
+    },
+    {
+      id: 'xuxiangqian', group: 'pla', name: '徐向前', nation: '华北第一兵团 · 元帅',
+      theater: '晋中与太原战役', portrait: '../portraits/xu-xiangqian.jpg',
+      quote: '“以少胜多，强攻太原坚城！”',
+      summary: '以地方部队起家连克运城、临汾、晋中与太原，擅长攻坚战与山地围点打援。',
+      stats: [95, 90, 88, 82, 94],
+      spirits: ['★ 攻坚破垒专家（对堡垒城防伤害 +20%）'],
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946'),
+    },
+    {
+      id: 'nierongzhen', group: 'pla', name: '聂荣臻', nation: '华北军区 · 元帅',
+      theater: '华北战区 · 平津战役', portrait: '../portraits/nie-rongzhen.jpg',
+      quote: '“稳固华北根据地，配合东北主力合围平津！”',
+      summary: '长期主持晋察冀与华北军区军政与后勤，也是新中国国防科技重要奠基人。',
+      stats: [93, 84, 82, 96, 92],
+      spirits: ['★ 华北兵工与科研加速'],
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'pingjin'),
+    },
+    {
+      id: 'yejianying', group: 'pla', name: '叶剑英', nation: '中央军委总参谋长 · 元帅',
+      theater: '北平和平解放 · 解放华南', portrait: '../portraits/ye-jianying.jpg',
+      quote: '“吕端大事不糊涂，运筹帷幄决胜千里。”',
+      summary: '长期担任军委总参谋长，参与北平和平接管并挥师解放两广与海南。',
+      stats: [96, 82, 86, 90, 94],
+      spirits: ['★ 参谋统筹（作战计划准备速度 +25%）'],
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'pingjin'),
+    },
+    {
+      id: 'suyu', group: 'pla', name: '粟裕', nation: '华东野战军代司令 · 大将',
+      theater: '苏中 · 孟良崮 · 淮海战役', portrait: '../portraits/su-yu.jpg',
+      quote: '“敢打大仗、恶仗、歼灭战！”',
+      summary: '七战七捷、孟良崮全歼整74师、豫东大捷与淮海决战的核心战役指挥官。',
+      stats: [98, 94, 98, 80, 94],
+      spirits: ['★ 大歼灭战之神（包围歼敌效率极高）'],
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'huaihai'),
+    },
+    {
+      id: 'xiaojinguang', group: 'pla', name: '萧劲光', nation: '东野第1兵团 / 海军司令 · 大将',
+      theater: '长春围困 · 人民海军建设', portrait: '../portraits/xiao-jinguang.jpg',
+      quote: '“建设一支强大的人民海军！”',
+      summary: '主持长春围困并促成守军起义，新中国首任海军司令员。',
+      stats: [90, 84, 82, 88, 92],
+      spirits: ['★ 围城劝降与跨海登陆专家'],
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'changchun'),
+    },
+
+    // ── 国军名将与各战区司令 ──
+    {
+      id: 'baichongxi', group: 'roc', name: '白崇禧', nation: '国军华中剿总司令 · 一级上将',
+      theater: '华中战场 · 四平', portrait: '../portraits/bai-chongxi-1947.jpg',
+      quote: '“以机动主力把握战机，稳固华中防线。”',
+      summary: '素有“小诸葛”之称，统率桂系精锐与华中主力，精通大兵团机动与防御反击。',
+      stats: [92, 86, 90, 82, 82],
+      spirits: ['✦ 华中机动指挥（部队反应与行军加成）'],
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'war1946'),
+    },
+    {
+      id: 'weiliuhuang', group: 'roc', name: '卫立煌', nation: '东北剿总司令 · 上将',
+      theater: '辽沈战役', portrait: '../portraits/wei-lihuang.jpg',
+      quote: '“集中重兵固守沈阳锦州要点！”',
+      summary: '曾率中国远征军反攻滇西，1948 年出任东北剿总司令。',
+      stats: [86, 88, 76, 84, 78],
+      spirits: ['✦ 重装要点防御加成'],
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'liaoshen'),
+    },
+    {
+      id: 'duyuming', group: 'roc', name: '杜聿明', nation: '徐州剿总副总司令 · 中将',
+      theater: '东北 · 淮海战役', portrait: '../portraits/du-yuming.jpg',
+      quote: '“统筹机械化兵团突击！”',
+      summary: '中国机械化装甲兵先驱，曾指挥昆仑关大捷与远征军，转战东北与淮海。',
+      stats: [88, 90, 86, 82, 78],
+      spirits: ['✦ 装甲与机械化集群指挥'],
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'huaihai'),
+    },
+    {
+      id: 'fuzuoyi', group: 'roc', name: '傅作义', nation: '华北剿总司令 · 上将',
+      theater: '平津战役', portrait: '../portraits/fu-zuoyi.jpg',
+      quote: '“顺应大势，护佑古都北平免遭战火。”',
+      summary: '抗日名将（五原大捷），1948 年统率华北重兵，最终促成北平和平解放。',
+      stats: [90, 84, 86, 84, 84],
+      spirits: ['✦ 华北骑兵与要点守备'],
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'pingjin'),
+    },
+    {
+      id: 'sunliren', group: 'roc', name: '孙立人', nation: '新一军军长 · 上将',
+      theater: '四平 · 东北战场', portrait: '../portraits/sun-li-jen.jpg',
+      quote: '“以全美械精锐练就劲旅！”',
+      summary: '印缅远征军名将（仁安羌大捷），统率全美械新一军转战东北。',
+      stats: [90, 92, 88, 86, 86],
+      spirits: ['✦ 美械步炮协同精锐'],
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'siping'),
+    },
+    {
+      id: 'xueyue', group: 'roc', name: '薛岳', nation: '湘鄂粤战区司令 · 一级上将',
+      theater: '华南与海南防卫', portrait: '../portraits/xue-yue.jpg',
+      quote: '“天炉战法，重创来犯之敌！”',
+      summary: '抗战期间三次长沙会战重创日军，后负责华南与海南防务。',
+      stats: [92, 86, 84, 80, 86],
+      spirits: ['✦ 纵深防线天炉战法'],
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'war1946'),
+    },
+
+    // ── 二战列强名将与司令 ──
+    {
+      id: 'eisenhower', group: 'ww2', name: '艾森豪威尔', nation: '盟军欧洲战区最高司令（美国）',
+      theater: '西欧登陆 · 霸王行动', portrait: '../portraits/dwight-eisenhower.jpg',
+      quote: '“伟大的十字军东征已经开始，我们绝不接受任何低于全胜的结果！”',
+      summary: '盟军远征军最高司令，统筹美英法加多国大兵团完成北非登陆与诺曼底登陆。',
+      stats: [98, 92, 88, 96, 94],
+      spirits: ['★ 跨海多国联合登陆统筹大师'],
+      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2_1944'),
+    },
+    {
+      id: 'macarthur', group: 'ww2', name: '麦克阿瑟', nation: '西南太平洋盟军总司令（美国）',
+      theater: '太平洋跳岛 · 仁川登陆', portrait: '../portraits/douglas-macarthur.jpg',
+      quote: '“我将回来！”',
+      summary: '西南太平洋战区总司令，主导“蛙跳战术”反攻菲律宾与日本本土。',
+      stats: [90, 90, 92, 92, 88],
+      spirits: ['★ 太平洋蛙跳两栖突袭'],
+      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2_1941'),
+    },
+    {
+      id: 'patton', group: 'ww2', name: '乔治·巴顿', nation: '美第3集团军司令（美国）',
+      theater: '西西里 · 西欧装甲穿插', portrait: '../portraits/george-patton.jpg',
+      quote: '“进攻，再进攻，永远不要停止前进的履带！”',
+      summary: '以闪电般高速装甲穿插横扫西欧战场，解放法国并突入德国腹地。',
+      stats: [88, 94, 99, 86, 95],
+      spirits: ['★ 装甲矛头（坦克突破与行军速度 +25%）'],
+      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2_1944'),
+    },
+    {
+      id: 'nimitz', group: 'ww2', name: '尼米兹', nation: '美太平洋舰队总司令 · 海军五星上将',
+      theater: '中途岛 · 太平洋海战', portrait: '../portraits/chester-nimitz.jpg',
+      quote: '“中途岛的胜利属于每一艘坚守岗位的战舰。”',
+      summary: '指挥美国太平洋舰队赢下中途岛、瓜岛与莱特湾海战，掌握整个太平洋制海权。',
+      stats: [96, 94, 92, 94, 94],
+      spirits: ['⚓ 航母特混舰队海空决战大师'],
+      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2_1941'),
+    },
+    {
+      id: 'zhukov', group: 'ww2', name: '格奥尔基·朱可夫', nation: '苏联红军副最高统帅 · 元帅',
+      theater: '莫斯科 · 斯大林格勒 · 柏林', portrait: '../portraits/georgy-zhukov.jpg',
+      quote: '“没有莫斯科的退路，每一寸土地都是防线！”',
+      summary: '苏联头号名将，依次扭转列宁格勒、莫斯科、斯大林格勒与库尔斯克战局，最终受降柏林。',
+      stats: [98, 98, 94, 92, 96],
+      spirits: ['☭ 红军钢铁反攻矛头（重装突破与炮火加成）'],
+      launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2_1941'),
+    },
+    {
+      id: 'rokossovsky', group: 'ww2', name: '罗科索夫斯基', nation: '白俄罗斯第1/第2方面军 · 元帅',
+      theater: '巴格拉季昂行动', portrait: '../portraits/konstantin-rokossovsky.jpg',
+      quote: '“用双钳闪击粉碎中央集团军群！”',
+      summary: '主持斯大林格勒天王星围歼与巴格拉季昂大反攻，苏联双元帅勋章得主。',
+      stats: [96, 94, 96, 88, 94],
+      spirits: ['☭ 大纵深双钳合围专家'],
+      launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2_1941'),
+    },
+    {
+      id: 'montgomery', group: 'ww2', name: '蒙哥马利', nation: '英第8集团军 / 第21集团军群 · 元帅',
+      theater: '阿拉曼 · 诺曼底', portrait: '../portraits/bernard-montgomery.jpg',
+      quote: '“充足准备，稳扎稳打，一举摧垮非洲军团！”',
+      summary: '在阿拉曼大败隆美尔非洲军团，随后指挥盟军第21集团军群实施诺曼底登陆。',
+      stats: [92, 92, 82, 92, 90],
+      spirits: ['🛡 稳健协同炮火与后勤专家'],
+      launch: () => window.ZhantuEntry?.startWW2('uk', 'ww2_1942'),
+    },
+    {
+      id: 'yamamoto', group: 'ww2', name: '山本五十六', nation: '日本联合舰队司令长官',
+      theater: '珍珠港 · 太平洋海战', portrait: '../portraits/isoroku-yamamoto.jpg',
+      quote: '“以舰载航空兵集中突袭制海！”',
+      summary: '主导联合舰队航母航空兵集中使用，对太平洋海战格局产生深远影响。',
+      stats: [90, 92, 92, 80, 86],
+      spirits: ['⚓ 航空母舰远程突袭编队'],
       launch: () => window.ZhantuEntry?.startWW2('jpn', 'ww2_1941'),
     },
   ];
 
-  // ── 合成史诗开场音效（战鼓重击 + 兵刃相交铿锵声 + 雄浑铜管和弦）──
+  const TABS = [
+    { id: 'core', label: '核心统帅（7人）' },
+    { id: 'pla', label: '解放军元帅与名将' },
+    { id: 'roc', label: '国军名将与司令' },
+    { id: 'ww2', label: '二战列强名将与司令' },
+  ];
+
   function playIntroFanfare() {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -95,13 +328,13 @@
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const now = ctx.currentTime + 0.05;
 
-      // 1. 低沉战鼓三连重击
-      [0, 0.45, 0.95].forEach((offset, idx) => {
+      // 战鼓三连重击
+      [0, 0.44, 0.92].forEach((offset, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(idx === 2 ? 105 : 88, now + offset);
-        osc.frequency.exponentialRampToValueAtTime(34, now + offset + 0.38);
+        osc.frequency.setValueAtTime(idx === 2 ? 108 : 88, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(32, now + offset + 0.38);
         gain.gain.setValueAtTime(0.45, now + offset);
         gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.42);
         osc.connect(gain).connect(ctx.destination);
@@ -109,115 +342,96 @@
         osc.stop(now + offset + 0.45);
       });
 
-      // 2. 干戈相接金属铿锵声（第 0.95 秒主撞击）
-      const clashAt = now + 0.95;
-      [1420, 2180, 3260, 4410].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = i % 2 === 0 ? 'triangle' : 'sawtooth';
-        osc.frequency.setValueAtTime(freq, clashAt);
-        osc.frequency.exponentialRampToValueAtTime(freq * 0.78, clashAt + 0.7);
-        gain.gain.setValueAtTime(0.10 / (i + 1), clashAt);
-        gain.gain.exponentialRampToValueAtTime(0.0008, clashAt + 0.75);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(clashAt);
-        osc.stop(clashAt + 0.78);
-      });
-
-      // 3. 史诗铜管号角和弦（D 小调转大调）
+      // 冲锋军号铜管三音主旋律 + 宏大底音和弦
       [146.83, 220.0, 293.66, 369.99, 440.0].forEach((freq) => {
         const osc = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
         const gain = ctx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, now + 1.05);
+        osc.frequency.setValueAtTime(freq, now + 0.96);
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(420, now + 1.05);
-        filter.frequency.linearRampToValueAtTime(1750, now + 1.8);
-        filter.frequency.linearRampToValueAtTime(900, now + 3.1);
-        gain.gain.setValueAtTime(0.001, now + 1.05);
-        gain.gain.linearRampToValueAtTime(0.055, now + 1.45);
+        filter.frequency.setValueAtTime(420, now + 0.96);
+        filter.frequency.linearRampToValueAtTime(1850, now + 1.75);
+        filter.frequency.linearRampToValueAtTime(920, now + 3.15);
+        gain.gain.setValueAtTime(0.001, now + 0.96);
+        gain.gain.linearRampToValueAtTime(0.055, now + 1.38);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 3.25);
         osc.connect(filter).connect(gain).connect(ctx.destination);
-        osc.start(now + 1.05);
+        osc.start(now + 0.96);
         osc.stop(now + 3.3);
       });
-    } catch {
-      // 浏览器策略禁止时静默降级
-    }
+    } catch {}
   }
 
-  function buildDom() {
-    const root = document.createElement('div');
-    root.id = 'zhantu-intro-root';
-    root.innerHTML = `
-      <section class="zi-splash" id="zi-splash">
-        <canvas id="zi-sparks-canvas"></canvas>
-        <div class="zi-splash-center">
-          <div class="zi-logo-wrap">
-            <img class="zi-logo-img" src="../assets/zhantu-logo.png" alt="战图徽标">
-          </div>
-          <h1 class="zi-splash-title">战 图</h1>
-          <p class="zi-splash-sub">干 戈 相 接 · 统 一 战 区</p>
-        </div>
-        <div class="zi-skip-tip" id="zi-skip-tip">点击画面或按任意键跳过片头</div>
-      </section>
+  function startHoloBackdrop(canvas) {
+    const ctx = canvas.getContext('2d');
+    let raf = 0;
+    let alive = true;
+    let angle = 0;
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
 
-      <section class="zi-loading" id="zi-loading">
-        <div class="zi-loading-box">
-          <img class="zi-loading-logo" src="../assets/zhantu-logo.png" alt="战图徽标">
-          <p class="zi-loading-quote" id="zi-loading-quote">“兵者，国之大事，死生之地，存亡之道，不可不察也。”</p>
-          <div class="zi-progress-track"><div class="zi-progress-fill" id="zi-progress-fill"></div></div>
-          <div class="zi-loading-status" id="zi-loading-status">正在校核全球 711 座战略城镇与三维兵模数据…</div>
-        </div>
-      </section>
+    const tick = () => {
+      if (!alive) return;
+      angle += 0.0035;
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
 
-      <section class="zi-lobby" id="zi-lobby">
-        <header class="zi-lobby-top">
-          <div class="zi-lobby-brand">
-            <img src="../assets/zhantu-logo.png" alt="战图徽标">
-            <div>
-              <h2>战图 · 统一战区</h2>
-              <small>大型历史战略兵棋 · 国共内战 · 二战全球 · 抗美援朝</small>
-            </div>
-          </div>
-          <div class="zi-lobby-top-actions">
-            <button type="button" class="zi-btn" id="zi-btn-fullscreen">⛶ 全屏切换 (F11)</button>
-            <button type="button" class="zi-btn" id="zi-btn-quit">✕ 退出游戏</button>
-          </div>
-        </header>
+      // 1. 精密战略坐标暗网格
+      ctx.strokeStyle = 'rgba(148, 178, 152, 0.06)';
+      ctx.lineWidth = 1;
+      const step = 64;
+      for (let x = 0; x < w; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
 
-        <div class="zi-lobby-main">
-          <aside class="zi-nav">
-            <div class="zi-nav-title">统帅部行动入口</div>
-            <button type="button" class="is-primary" id="zi-nav-leaders">⚔️ 选择统帅出征</button>
-            <button type="button" id="zi-nav-tutorial">⚑ 新手教程（锦州教学）</button>
-            <button type="button" id="zi-nav-continue">▶ 进入当前战局</button>
-            <div class="zi-nav-tip">
-              提示：选择右侧任意历史统帅后点击「以此统帅出征」，即可立即开战。<br>
-              游戏中按 <strong>F11</strong> 可随时切换全屏或窗口模式。
-            </div>
-          </aside>
+      // 2. 右下/中央全息旋转战略地球经纬圈 + 雷达扫描光束
+      const cx = w * 0.56, cy = h * 0.54;
+      const R = Math.min(w, h) * 0.42;
 
-          <main class="zi-roster-wrap">
-            <div class="zi-roster-head">
-              <h3>历史统帅与领袖选择</h3>
-              <span>已收录 7 位核心历史统帅（油画风格）</span>
-            </div>
-            <div class="zi-leader-grid" id="zi-leader-grid"></div>
-          </main>
+      ctx.strokeStyle = 'rgba(216, 178, 102, 0.14)';
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(130, 186, 156, 0.10)';
+      for (const f of [0.38, 0.68]) {
+        ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, Math.PI * 2); ctx.stroke();
+      }
 
-          <aside class="zi-detail" id="zi-detail"></aside>
-        </div>
+      // 经线椭圆
+      for (let i = 0; i < 6; i++) {
+        const rx = Math.abs(Math.cos(angle + (i * Math.PI) / 6)) * R;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, Math.max(4, rx), R, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(212, 174, 98, 0.08)';
+        ctx.stroke();
+      }
 
-        <footer class="zi-lobby-foot">
-          <span>战图桌面客户端 · 虚拟沙盘引擎</span>
-          <span>支持国共内战、第二次世界大战全球战区与抗美援朝全景推演</span>
-        </footer>
-      </section>
-    `;
-    document.body.appendChild(root);
-    return root;
+      // 雷达扫描扇形
+      const sweep = angle * 2.2;
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+      grad.addColorStop(0, 'rgba(224, 182, 92, 0.02)');
+      grad.addColorStop(1, 'rgba(224, 182, 92, 0.14)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R, sweep, sweep + 0.45);
+      ctx.closePath();
+      ctx.fill();
+
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+    };
   }
 
   function startSparkAnimation(canvas) {
@@ -232,17 +446,13 @@
     resize();
     window.addEventListener('resize', resize);
 
-    for (let i = 0; i < 68; i++) {
+    for (let i = 0; i < 64; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 1.2 + Math.random() * 4.4;
+      const spd = 1.0 + Math.random() * 4.0;
       sparks.push({
-        x: canvas.width * 0.5 + (Math.random() - 0.5) * 40,
-        y: canvas.height * 0.44 + (Math.random() - 0.5) * 40,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 0.8,
-        life: Math.random(),
-        size: 1.5 + Math.random() * 2.6,
-        warm: Math.random() > 0.3,
+        x: canvas.width * 0.5, y: canvas.height * 0.44,
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.8,
+        life: Math.random(), size: 1.4 + Math.random() * 2.4, warm: Math.random() > 0.3,
       });
     }
 
@@ -251,69 +461,151 @@
       ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       for (const p of sparks) {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.035;
-        p.life += 0.012;
+        p.x += p.vx; p.y += p.vy; p.vy += 0.032; p.life += 0.012;
         if (p.life > 1) {
-          const ang = Math.random() * Math.PI * 2;
-          const spd = 1.0 + Math.random() * 3.8;
+          const ang = Math.random() * Math.PI * 2, spd = 1.0 + Math.random() * 3.6;
           p.x = canvas.width * 0.5 + (Math.random() - 0.5) * 24;
           p.y = canvas.height * 0.44 + (Math.random() - 0.5) * 24;
-          p.vx = Math.cos(ang) * spd;
-          p.vy = Math.sin(ang) * spd - 0.7;
-          p.life = 0;
+          p.vx = Math.cos(ang) * spd; p.vy = Math.sin(ang) * spd - 0.6; p.life = 0;
         }
-        const alpha = Math.max(0, 1 - p.life);
-        ctx.fillStyle = p.warm ? `rgba(255, 206, 112, ${alpha})` : `rgba(226, 86, 52, ${alpha})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
+        const a = Math.max(0, 1 - p.life);
+        ctx.fillStyle = p.warm ? `rgba(255, 206, 112, ${a})` : `rgba(226, 78, 48, ${a})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
+    return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+  }
 
-    return () => {
-      alive = false;
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', resize);
-    };
+  function buildDom() {
+    const root = document.createElement('div');
+    root.id = 'zhantu-intro-root';
+    root.innerHTML = `
+      <section class="zi-splash" id="zi-splash">
+        <canvas id="zi-sparks-canvas"></canvas>
+        <div class="zi-splash-center">
+          <div class="zi-logo-wrap">
+            <img class="zi-logo-img" id="zi-splash-logo" src="../assets/zhantu-logo.png" alt="战图徽标">
+          </div>
+          <h1 class="zi-splash-title">战 图</h1>
+          <p class="zi-splash-sub">风 云 激 荡 · 统 一 战 区</p>
+        </div>
+        <div class="zi-skip-tip" id="zi-skip-tip">点击画面或按任意键跳过片头</div>
+      </section>
+
+      <section class="zi-loading" id="zi-loading">
+        <div class="zi-loading-box">
+          <img class="zi-loading-logo" id="zi-loading-logo" src="../assets/zhantu-logo.png" alt="战图徽标">
+          <p class="zi-loading-quote" id="zi-loading-quote">“兵者，国之大事，死生之地，存亡之道，不可不察也。”</p>
+          <div class="zi-progress-track"><div class="zi-progress-fill" id="zi-progress-fill"></div></div>
+          <div class="zi-loading-status" id="zi-loading-status">正在校核全球 711 座战略城镇与历史将领档案…</div>
+        </div>
+      </section>
+
+      <section class="zi-lobby" id="zi-lobby">
+        <canvas id="zi-holo-canvas"></canvas>
+        <header class="zi-lobby-top">
+          <div class="zi-lobby-brand">
+            <img id="zi-lobby-logo" src="../assets/zhantu-logo.png" alt="战图徽标">
+            <div>
+              <h2>战图 · 统一战区指挥部</h2>
+              <small>全息历史战略推演系统 · 国共内战 · 二战全球 · 抗美援朝</small>
+            </div>
+          </div>
+          <div class="zi-lobby-top-actions">
+            <button type="button" class="zi-btn is-active" id="zi-logo-charge" title="预览红军发起冲锋徽标">★ 徽标：冲锋战士</button>
+            <button type="button" class="zi-btn" id="zi-logo-bugler" title="预览红军吹响冲锋号徽标">📯 徽标：吹冲锋号</button>
+            <button type="button" class="zi-btn" id="zi-btn-fullscreen">⛶ 全屏 (F11)</button>
+            <button type="button" class="zi-btn" id="zi-btn-quit">✕ 退出游戏</button>
+          </div>
+        </header>
+
+        <div class="zi-lobby-main">
+          <aside class="zi-nav">
+            <div class="zi-nav-title">战略指挥入口</div>
+            <button type="button" class="is-primary" id="zi-nav-leaders">⚔️ 统帅与名将点将台</button>
+            <button type="button" id="zi-nav-tutorial">⚑ 新手教程（锦州教学）</button>
+            <button type="button" id="zi-nav-continue">▶ 进入当前战局</button>
+            <div class="zi-telemetry">
+              <div>战略节点：<strong>711 座实景城镇</strong></div>
+              <div>历史档案：<strong>${ROSTER.length} 位统帅元帅名将</strong></div>
+              <div>立体兵模：<strong>3D PBR 写实军团</strong></div>
+              <div>跨区推演：<strong>内战 / 二战 / 朝战</strong></div>
+            </div>
+            <div class="zi-nav-tip">
+              点选右侧任意历史统帅或名将即可查看其真实历史档案与能力评估，点击下方按钮立即出征。<br>
+              游戏中按 <strong>F11</strong> 可随时切换全屏。
+            </div>
+          </aside>
+
+          <main class="zi-roster-wrap">
+            <div class="zi-roster-head">
+              <div class="zi-tabs" id="zi-tabs"></div>
+              <span class="zi-roster-count" id="zi-roster-count"></span>
+            </div>
+            <div class="zi-leader-grid" id="zi-leader-grid"></div>
+          </main>
+
+          <aside class="zi-detail" id="zi-detail"></aside>
+        </div>
+
+        <footer class="zi-lobby-foot">
+          <span>战图桌面战略终端 · 历史档案库与全息沙盘</span>
+          <span>全部将领与领袖肖像均采用公开历史档案照片</span>
+        </footer>
+      </section>
+    `;
+    document.body.appendChild(root);
+    return root;
   }
 
   function initIntro() {
-    // 防止旧开局弹窗进入浏览器 Top Layer 盖住片头与领袖选择大厅
+    const root = buildDom();
     const closeLegacyDialog = () => {
       const dlg = document.querySelector('dialog[open]');
-      if (dlg && !root.hidden) {
-        try { dlg.close(); } catch {}
-      }
+      if (dlg && !root.hidden) { try { dlg.close(); } catch {} }
     };
-    const root = buildDom();
     closeLegacyDialog();
     const guardTimer = setInterval(closeLegacyDialog, 120);
+
     const splash = root.querySelector('#zi-splash');
     const loading = root.querySelector('#zi-loading');
     const lobby = root.querySelector('#zi-lobby');
+    const tabsEl = root.querySelector('#zi-tabs');
+    const countEl = root.querySelector('#zi-roster-count');
     const grid = root.querySelector('#zi-leader-grid');
     const detail = root.querySelector('#zi-detail');
     const fill = root.querySelector('#zi-progress-fill');
     const statusText = root.querySelector('#zi-loading-status');
     const quoteText = root.querySelector('#zi-loading-quote');
 
-    let selected = LEADERS[0];
+    let activeGroup = 'core';
+    let selected = ROSTER[0];
+
+    const statLabels = ['战略统筹', '火力投送', '机动穿插', '工业动员', '全军士气'];
     const renderDetail = () => {
+      const stats = selected.stats || [88, 86, 85, 84, 88];
       detail.innerHTML = `
         <div class="zi-detail-portrait">
           <img src="${selected.portrait}" alt="${selected.name}">
           <div class="zi-detail-title">
             <h3>${selected.name}</h3>
             <span class="zi-detail-nation">${selected.nation}</span>
-            <div style="margin-top:6px;font-size:12px;color:#a8b5a6;">${selected.theater}</div>
+            <div style="margin-top:6px;font-size:11.5px;color:#9eb5a6;">${selected.theater}</div>
           </div>
         </div>
         <blockquote class="zi-detail-quote">${selected.quote}</blockquote>
-        <p style="margin:0;font-size:13px;line-height:1.65;color:#ced6c8;">${selected.summary}</p>
+        <p style="margin:0;font-size:12.5px;line-height:1.65;color:#ced6c8;">${selected.summary}</p>
+        <div class="zi-stats-bars">
+          ${statLabels.map((lbl, i) => `
+            <div class="zi-stat-row">
+              <span>${lbl}</span>
+              <div class="zi-stat-track"><div class="zi-stat-fill" style="width:${stats[i]}%"></div></div>
+              <strong style="text-align:right;color:#ecd397;">${stats[i]}</strong>
+            </div>
+          `).join('')}
+        </div>
         <div class="zi-detail-spirits">
           ${selected.spirits.map((s) => `<div>${s}</div>`).join('')}
         </div>
@@ -323,15 +615,31 @@
       `;
       detail.querySelector('#zi-launch-selected').onclick = () => {
         clearInterval(guardTimer);
+        stopHolo?.();
         root.hidden = true;
         selected.launch();
       };
     };
 
-    const renderGrid = () => {
-      grid.innerHTML = LEADERS.map((l) => `
+    const renderTabsAndGrid = () => {
+      tabsEl.innerHTML = TABS.map((t) => `
+        <button type="button" class="zi-tab ${t.id === activeGroup ? 'is-active' : ''}" data-group="${t.id}">${t.label}</button>
+      `).join('');
+      tabsEl.querySelectorAll('.zi-tab').forEach((btn) => {
+        btn.onclick = () => {
+          activeGroup = btn.dataset.group;
+          const items = ROSTER.filter((x) => x.group === activeGroup);
+          if (items.length && !items.some((x) => x.id === selected.id)) selected = items[0];
+          renderTabsAndGrid();
+          renderDetail();
+        };
+      });
+
+      const list = ROSTER.filter((x) => x.group === activeGroup);
+      countEl.textContent = `当前分类共 ${list.length} 位真实历史人物`;
+      grid.innerHTML = list.map((l) => `
         <button type="button" class="zi-leader-card ${l.id === selected.id ? 'is-selected' : ''}" data-leader="${l.id}">
-          <img src="${l.portrait}" alt="${l.name}">
+          <div class="zi-photo-box"><img src="${l.portrait}" alt="${l.name}" loading="lazy"></div>
           <div class="zi-leader-card-meta">
             <strong>${l.name}</strong>
             <small>${l.nation}</small>
@@ -340,23 +648,38 @@
       `).join('');
       grid.querySelectorAll('.zi-leader-card').forEach((card) => {
         card.onclick = () => {
-          selected = LEADERS.find((x) => x.id === card.dataset.leader) || LEADERS[0];
-          renderGrid();
+          selected = ROSTER.find((x) => x.id === card.dataset.leader) || ROSTER[0];
+          renderTabsAndGrid();
           renderDetail();
         };
       });
     };
 
-    renderGrid();
+    renderTabsAndGrid();
     renderDetail();
+
+    // 两款红军徽标切换预览
+    const btnCharge = root.querySelector('#zi-logo-charge');
+    const btnBugler = root.querySelector('#zi-logo-bugler');
+    const lobbyLogo = root.querySelector('#zi-lobby-logo');
+    const setLogoPreview = (which) => {
+      const src = which === 'bugler' ? '../assets/zhantu-logo-bugler.png' : '../assets/zhantu-logo-charge.png';
+      lobbyLogo.src = src;
+      btnCharge.classList.toggle('is-active', which === 'charge');
+      btnBugler.classList.toggle('is-active', which === 'bugler');
+    };
+    btnCharge.onclick = () => setLogoPreview('charge');
+    btnBugler.onclick = () => setLogoPreview('bugler');
 
     root.querySelector('#zi-nav-tutorial').onclick = () => {
       clearInterval(guardTimer);
+      stopHolo?.();
       root.hidden = true;
       window.ZhantuEntry?.startTutorial();
     };
     root.querySelector('#zi-nav-continue').onclick = () => {
       clearInterval(guardTimer);
+      stopHolo?.();
       root.hidden = true;
       window.ZhantuEntry?.continueLast();
     };
@@ -370,6 +693,7 @@
       else root.hidden = true;
     };
 
+    let stopHolo = null;
     const stopSparks = startSparkAnimation(root.querySelector('#zi-sparks-canvas'));
     playIntroFanfare();
 
@@ -379,31 +703,32 @@
       enteredLoading = true;
       splash.classList.add('is-leaving');
       loading.classList.add('is-active');
-      setTimeout(() => { stopSparks(); splash.style.display = 'none'; }, 800);
+      setTimeout(() => { stopSparks(); splash.style.display = 'none'; }, 750);
 
       const stages = [
-        [28, '正在载入历史剧本与战区铁路路网…', '“知彼知己，百战不殆。”'],
-        [64, '正在编译写实三维兵模与地形着色器…', '“兵贵神速，攻其不备，出其不意。”'],
-        [100, '统帅部沙盘准备就绪，正在进入大厅…', '“运筹帷幄之中，决胜千里之外。”'],
+        [30, '正在载入历史剧本与战区铁路路网…', '“知彼知己，百战不殆。”'],
+        [68, '正在校准全部历史元帅、名将与三维兵模…', '“兵贵神速，攻其不备，出其不意。”'],
+        [100, '全息战略沙盘就绪，正在进入统帅大厅…', '“运筹帷幄之中，决胜千里之外。”'],
       ];
       stages.forEach(([pct, msg, q], idx) => {
         setTimeout(() => {
           fill.style.width = pct + '%';
           statusText.textContent = msg;
           quoteText.textContent = q;
-        }, idx * 420);
+        }, idx * 380);
       });
       setTimeout(() => {
         loading.classList.remove('is-active');
         lobby.classList.add('is-active');
-      }, 1500);
+        stopHolo = startHoloBackdrop(root.querySelector('#zi-holo-canvas'));
+      }, 1350);
     };
 
     splash.addEventListener('click', goLoading);
     window.addEventListener('keydown', (e) => {
       if (!enteredLoading && !e.metaKey && !e.ctrlKey && !e.altKey) goLoading();
     }, { once: true });
-    setTimeout(goLoading, 2900);
+    setTimeout(goLoading, 2600);
   }
 
   if (document.readyState === 'loading') {
