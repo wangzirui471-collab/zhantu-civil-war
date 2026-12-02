@@ -147,19 +147,25 @@
     "file": "../assets/audio/voice/ww2_uk.mp3",
     "speaker": "温斯顿·丘吉尔",
     "role": "大英帝国首相",
-    "text": "We shall fight on the beaches, we shall never surrender!"
+    "text": "我们将在海滩上战斗，在登陆场上战斗，永不投降！"
   },
   "ww2_usa": {
     "file": "../assets/audio/voice/ww2_usa.wav",
     "speaker": "富兰克林·罗斯福",
     "role": "美国总统",
-    "text": "The only thing we have to fear is fear itself. Full speed ahead!"
+    "text": "我们唯一要恐惧的，就是恐惧本身！全速出击！"
   },
   "ww2_fra": {
     "file": "../assets/audio/voice/ww2_fra.wav",
     "speaker": "夏尔·戴高乐",
     "role": "自由法国统帅",
-    "text": "La France a perdu une bataille, mais la France n’a pas perdu la guerre!"
+    "text": "法国输掉了一场战役，但法国绝不会输掉整场战争！"
+  },
+  "ww2_ita": {
+    "file": "../assets/audio/voice/ww2_ger.wav",
+    "speaker": "意大利王国前线司令部",
+    "role": "地中海与北非战区",
+    "text": "意军海岸炮台与北非装甲纵队已就位，全线封锁地中海航线！"
   },
   "ww2_ussr": {
     "file": "../assets/audio/voice/ww2_ussr.wav",
@@ -184,6 +190,12 @@
     "speaker": "中国人民志愿军司令部",
     "role": "抗美援朝前线",
     "text": "雄赳赳气昂昂跨过鸭绿江！保家卫国，穿插分割打退敌军攻势！"
+  },
+  "korea_kpa": {
+    "file": "../assets/audio/voice/korea_pva.wav",
+    "speaker": "朝鲜人民军最高司令部",
+    "role": "朝鲜半岛前线",
+    "text": "保卫祖国每一寸山河！沿半岛东西两翼联合协防反击！"
   },
   "korea_un": {
     "file": "../assets/audio/voice/korea_un.wav",

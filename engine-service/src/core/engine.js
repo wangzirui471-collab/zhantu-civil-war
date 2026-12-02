@@ -200,6 +200,11 @@
       strength: size, maxStrength: capacity, food: seed.food ?? 100, equipment,
       area: city.region ?? seed.area, group: seed.group ?? null, level: 'army', delegated: false,
       delegateTarget: null, branch, profile: seed.profile ?? branch,
+      ...(seed.nationModel ? { nationModel: seed.nationModel } : {}),
+      ...(seed.tankModel ? { tankModel: seed.tankModel } : {}),
+      ...(seed.aircraftModel ? { aircraftModel: seed.aircraftModel } : {}),
+      ...(seed.category ? { category: seed.category } : {}),
+      ...(seed.modelKind ? { modelKind: seed.modelKind } : {}),
       design: seed.design ?? autoDesign,
       ammo: 100, fuel: 100, medical: 100, morale: 70, veteran: 0, wounded: 0, org: 100,
       support: {
@@ -399,12 +404,37 @@
       }
     }
     for (const side of sides) state.economy[side] = startingEconomy(map, data, state, side);
+    const nationCapitalMap = {
+      ita: ['rome', 'milan', 'tripoli', 'naples'],
+      italy: ['rome', 'milan', 'tripoli', 'naples'],
+      jpn: ['tokyo', 'osaka', 'shenyang'],
+      japan: ['tokyo', 'osaka', 'shenyang'],
+      usa: ['washington', 'new_york', 'san_francisco', 'pearl_harbor'],
+      uk: ['london', 'cairo', 'alexandria', 'delhi', 'singapore'],
+      ussr: ['moscow', 'kuibyshev', 'leningrad', 'stalingrad'],
+      fra: ['paris', 'lyon', 'algiers', 'tunis'],
+      france: ['paris', 'lyon', 'algiers', 'tunis'],
+      ger: ['berlin', 'munich', 'rome'],
+      germany: ['berlin', 'munich', 'rome'],
+      china: ['chongqing', 'nanjing', 'beiping', 'kunming'],
+      china_pla: ['beiping', 'yanan', 'shenyang'],
+    };
+    const pickOwnedCity = (candidates, s) => {
+      const list = Array.isArray(candidates) ? candidates : candidates ? [candidates] : [];
+      for (const cid of list) {
+        if (cid && state.owners[cid] === s) return map.cities.get(cid);
+      }
+      return null;
+    };
     for (const side of sides) {
       const preferred = data.capitals?.[side];
+      const nationPrefs = side === state.player && options.nationId ? nationCapitalMap[options.nationId] : null;
+      const scenarioFocus = chosenScenario?.focus && state.owners[chosenScenario.focus] === side ? chosenScenario.focus : null;
       const owned = data.cities.filter(city => state.owners[city.id] === side);
-      const capital = preferred && state.owners[preferred] === side
-        ? map.cities.get(preferred)
-        : owned.slice().sort((a, b) => (Number(b.value) || 0) - (Number(a.value) || 0))[0];
+      const capital = pickOwnedCity(nationPrefs, side)
+        || pickOwnedCity(preferred, side)
+        || (scenarioFocus ? map.cities.get(scenarioFocus) : null)
+        || owned.slice().sort((a, b) => ((b.capital ? 50 : 0) + (Number(b.value) || 0)) - ((a.capital ? 50 : 0) + (Number(a.value) || 0)))[0];
       state.capitals[side] = capital?.id ?? null;
     }
     ensurePolitics(state);
@@ -5923,11 +5953,22 @@
   function civilNavalThreeLineBattle(data, state) {
     const side = state.player;
     const enemy = side === 'ccp' ? 'roc' : 'ccp';
-    const cmd = state.command?.[side];
-    if (!cmd || cmd.points < 20) return { ok: false, error: '发动三排海战阵型决战需要 20 指挥点。' };
-    cmd.points -= 20;
+    const hasPort = (data.cities || []).some((c) => (c.port || c.terrain === 'port') && state.owners[c.id] === side);
+    if (!hasPort) return { ok: false, error: '本方尚未控制海港，无法出动特混舰队决战。' };
     const hoi = ensureCivilHoi(state);
     const atkTF = hoi[side].taskForce;
+    const totalShips = (Number(atkTF.dd) || 0) + (Number(atkTF.ss) || 0) + (Number(atkTF.bb) || 0) + (Number(atkTF.ca) || 0) + (Number(atkTF.cv) || 0);
+    if (totalShips <= 0) return { ok: false, error: '本方当前无在编作战舰艇，无法发动海战。' };
+    const hasSeaMission = Object.values(state.seaZones || {}).some((z) => (z?.[side]?.strength || 0) > 0);
+    if (!hasSeaMission) return { ok: false, error: '请先在海区中分配至少 1 项海军任务后再出海决战。' };
+    const cmd = state.command?.[side];
+    if (!cmd || cmd.points < 20) return { ok: false, error: '发动三排海战阵型决战需要 20 指挥点。' };
+    cmd.cooldowns ??= {};
+    if (cmd.cooldowns.navalBattle > 0) {
+      return { ok: false, error: '三排海战舰队正在港内整补，还需冷却 ' + cmd.cooldowns.navalBattle + ' 天。' };
+    }
+    cmd.points -= 20;
+    cmd.cooldowns.navalBattle = 7;
     const defTF = hoi[enemy].taskForce;
     const atkScr = Math.min(100, Math.round((atkTF.dd / Math.max(1, (atkTF.bb + atkTF.ca + atkTF.cv) * 2.5)) * 100));
     const defScr = Math.min(100, Math.round((defTF.dd / Math.max(1, (defTF.bb + defTF.ca + defTF.cv) * 2.5)) * 100));

@@ -53,6 +53,19 @@
     gerHelm:     [0.21, 0.25, 0.24, 0.42, 0.42], // 德军 M35 护颈钢盔
     pvaCotton:   [0.52, 0.45, 0.28, 0.04, 0.90], // 志愿军土黄棉军服
     kpaKhaki:    [0.46, 0.42, 0.27, 0.06, 0.86], // 朝鲜人民军土黄军服
+    dakSand:     [0.68, 0.59, 0.40, 0.05, 0.86], // 德军非洲军团热带沙漠服
+    dakGoggle:   [0.16, 0.24, 0.28, 0.72, 0.20], // 沙漠风沙护目镜
+    ukDesert:    [0.73, 0.65, 0.45, 0.05, 0.86], // 英第8集团军北非沙漠浅卡其
+    itaGreen:    [0.42, 0.47, 0.37, 0.06, 0.84], // 意大利北非灰绿军服
+    itaFeather:  [0.12, 0.14, 0.12, 0.06, 0.78], // 意军帽徽黑羽饰
+    usmcCamo:    [0.30, 0.41, 0.23, 0.05, 0.84], // 美海军陆战队蛙斑迷彩绿
+    usmcSpot:    [0.47, 0.36, 0.22, 0.05, 0.86], // 迷彩褐色斑点
+    jpnJungle:   [0.46, 0.48, 0.28, 0.06, 0.88], // 日军太平洋热区防暑黄绿服
+    armorTigerDes: [0.72, 0.61, 0.38, 0.20, 0.60], // 非洲沙漠黄虎式涂装
+    armorCrusader: [0.75, 0.67, 0.48, 0.20, 0.58], // 英军十字军沙漠波特兰色
+    armorIta:    [0.55, 0.51, 0.36, 0.24, 0.56], // 意军北非沙棕装甲
+    navySeaBlue: [0.14, 0.21, 0.34, 0.42, 0.36], // 美海军舰载机深海蓝
+    cvFlightDeck:[0.22, 0.24, 0.27, 0.24, 0.64], // 航母深蓝灰防滑甲板
 
     skin:        [0.80, 0.61, 0.47, 0.04, 0.68],
     skinShade:   [0.69, 0.49, 0.36, 0.04, 0.72],
@@ -553,13 +566,18 @@
     if (v === 'jinsui' || v === 'suiyuan') {
       return { tunic: MAT.rocJinWool, pants: MAT.rocJinWool, hat: 'roc_m35', gun: 'gun_type38', redTab: true };
     }
-    // 二战 & 朝鲜战争各国专属单兵涂装与装备（每个国家独一无二！）
-    if (variant === 'usa') return { tunic: MAT.usaOlive, pants: MAT.usaPants, hat: 'usa_m1', gun: 'gun_thompson', nation: 'usa' };
+    // 二战 & 朝鲜战争各国专属单兵涂装与装备（含非洲/太平洋战区特色装具）
+    if (variant === 'usa') return { tunic: MAT.usaOlive, pants: MAT.usaPants, hat: 'usa_m1', gun: 'gun_thompson', nation: 'usa', gaiters: true };
+    if (variant === 'usa_usmc') return { tunic: MAT.usmcCamo, pants: MAT.usaOlive, hat: 'usmc_camo_m1', gun: 'gun_thompson', nation: 'usa_usmc', gaiters: true };
     if (variant === 'ussr') return { tunic: MAT.ussrKhaki, pants: MAT.ussrKhaki, hat: 'ussr_ssh40', gun: 'gun_ppsh', nation: 'ussr', isRed: true };
-    if (variant === 'uk') return { tunic: MAT.ukBrown, pants: MAT.ukBrown, hat: 'uk_brodie', gun: 'gun_zhongzheng', nation: 'uk' };
-    if (variant === 'france') return { tunic: MAT.fraKhaki, pants: MAT.fraKhaki, hat: 'fra_adrian', gun: 'gun_zhongzheng', nation: 'france' };
-    if (variant === 'japan') return { tunic: MAT.jpnKhaki, pants: MAT.jpnKhaki, hat: 'jpn_helm', gun: 'gun_type38', nation: 'japan' };
+    if (variant === 'uk') return { tunic: MAT.ukBrown, pants: MAT.ukBrown, hat: 'uk_brodie', gun: 'gun_zhongzheng', nation: 'uk', gaiters: true };
+    if (variant === 'uk_desert') return { tunic: MAT.ukDesert, pants: MAT.ukDesert, hat: 'uk_desert_hat', gun: 'gun_zhongzheng', nation: 'uk_desert', gaiters: true };
+    if (variant === 'france') return { tunic: MAT.fraKhaki, pants: MAT.fraKhaki, hat: 'fra_adrian', gun: 'gun_zhongzheng', nation: 'france', gaiters: true };
+    if (variant === 'japan') return { tunic: MAT.jpnKhaki, pants: MAT.jpnKhaki, hat: 'jpn_helm', gun: 'gun_type38', nation: 'japan', gaiters: true };
+    if (variant === 'jpn_pacific') return { tunic: MAT.jpnJungle, pants: MAT.jpnJungle, hat: 'jpn_cap_flap', gun: 'gun_type38', nation: 'jpn_pacific', gaiters: true };
     if (variant === 'germany') return { tunic: MAT.gerFeldgrau, pants: MAT.gerFeldgrau, hat: 'ger_m35', gun: 'gun_zhongzheng', nation: 'germany', gasMaskCan: true };
+    if (variant === 'ger_dak') return { tunic: MAT.dakSand, pants: MAT.dakSand, hat: 'ger_dak_cap', gun: 'gun_thompson', nation: 'ger_dak', gasMaskCan: true };
+    if (variant === 'ita_africa') return { tunic: MAT.itaGreen, pants: MAT.itaGreen, hat: 'ita_pith', gun: 'gun_mosin', nation: 'ita_africa', gaiters: true };
     if (variant === 'china_ww2') return { tunic: MAT.rocCentral, pants: MAT.rocCentral, hat: 'roc_m35', gun: 'gun_zhongzheng', nation: 'china', broadsword: true };
     if (variant === 'pva') return { tunic: MAT.pvaCotton, pants: MAT.pvaCotton, hat: 'ccp_ushanka', gun: 'gun_ppsh', nation: 'pva', isRed: true };
     if (variant === 'kpa') return { tunic: MAT.kpaKhaki, pants: MAT.kpaKhaki, hat: 'ussr_ssh40', gun: 'gun_mosin', nation: 'kpa', isRed: true };
@@ -803,7 +821,7 @@
         b.cyl(knee[0], knee[1], knee[2], mid[0], mid[1], mid[2], 0.076, 0.068, pantsMat, 12);
         b.cyl(mid[0], mid[1], mid[2], ank[0], ank[1], ank[2], 0.070, 0.056, MAT.rocWebbing, 12);
         buildFootBoot(ank, MAT.leather, MAT.rubber);
-      } else if (isCCP) {
+      } else if (isCCP && !style.nation) {
         b.cyl(knee[0], knee[1], knee[2], ank[0], ank[1], ank[2], 0.074, 0.055, MAT.ccpPuttee, 12);
         for (let band = 1; band <= 5; band++) {
           const bt = band / 6;
@@ -984,6 +1002,12 @@
       b.ellipsoid(hdX, hdY + 0.054, hdZ - 0.008, 0.150, 0.128, 0.162, MAT.rocHelmM1, Math.PI * 0.58);
       b.cyl(hdX, hdY + 0.036, hdZ - 0.008, hdX, hdY + 0.052, hdZ - 0.008, 0.162, 0.152, MAT.rocHelmM1, 16);
       b.box(hdX, hdY + 0.102, hdZ + 0.148, 0.052, 0.016, 0.010, MAT.eyeWhite);
+    } else if (hg === 'usmc_camo_m1') {
+      // 美国海军陆战队太平洋蛙斑迷彩罩 M1 钢盔
+      b.ellipsoid(hdX, hdY + 0.054, hdZ - 0.008, 0.152, 0.130, 0.164, MAT.usmcCamo, Math.PI * 0.58);
+      b.cyl(hdX, hdY + 0.036, hdZ - 0.008, hdX, hdY + 0.052, hdZ - 0.008, 0.164, 0.154, MAT.usmcCamo, 16);
+      b.ellipsoid(hdX + 0.08, hdY + 0.10, hdZ + 0.07, 0.055, 0.040, 0.050, MAT.usmcSpot);
+      b.ellipsoid(hdX - 0.07, hdY + 0.12, hdZ - 0.05, 0.055, 0.038, 0.055, MAT.usmcSpot);
     } else if (hg === 'ussr_ssh40') {
       // 苏联红军/人民军 SSh-40 圆顶宽檐钢盔 + 正面红五角星
       b.ellipsoid(hdX, hdY + 0.056, hdZ - 0.006, 0.152, 0.126, 0.162, MAT.ussrHelm, Math.PI * 0.58);
@@ -993,6 +1017,11 @@
       // 英军标志性宽边飞碟型布罗迪钢盔（Brodie Mk.II 托米盔）
       b.ellipsoid(hdX, hdY + 0.068, hdZ, 0.140, 0.088, 0.144, MAT.ukBrodie, Math.PI * 0.55);
       b.cyl(hdX, hdY + 0.048, hdZ, hdX, hdY + 0.064, hdZ, 0.228, 0.214, MAT.ukBrodie, 18);
+    } else if (hg === 'uk_desert_hat') {
+      // 英第8集团军北非沙漠浅沙色布罗迪阔檐盔 + 防沙网罩帯
+      b.ellipsoid(hdX, hdY + 0.068, hdZ, 0.142, 0.090, 0.146, MAT.ukDesert, Math.PI * 0.55);
+      b.cyl(hdX, hdY + 0.048, hdZ, hdX, hdY + 0.064, hdZ, 0.232, 0.216, MAT.ukDesert, 18);
+      b.cyl(hdX, hdY + 0.066, hdZ, hdX, hdY + 0.082, hdZ, 0.146, 0.142, MAT.dakSand, 16);
     } else if (hg === 'fra_adrian') {
       // 法军标志性 M26 亚德里安钢盔（顶部厚实纵向防弹脊 + RF 金盾徽）
       b.ellipsoid(hdX, hdY + 0.056, hdZ - 0.006, 0.148, 0.122, 0.160, MAT.fraAdrian, Math.PI * 0.58);
@@ -1007,11 +1036,32 @@
       for (const sx of [-0.11, 0, 0.11]) {
         b.box(hdX + sx, hdY - 0.04, hdZ - 0.132, 0.085, 0.14, 0.016, MAT.jpnKhaki);
       }
+    } else if (hg === 'jpn_cap_flap') {
+      // 日军太平洋热带战斗略帽 + 加长防暑护颈四片垂布
+      b.ellipsoid(hdX, hdY + 0.072, hdZ - 0.004, 0.132, 0.082, 0.140, MAT.jpnJungle);
+      b.box(hdX, hdY + 0.050, hdZ + 0.132, 0.158, 0.015, 0.076, MAT.jpnJungle, 0.22, 0, 0);
+      b.cyl(hdX, hdY + 0.094, hdZ + 0.134, hdX, hdY + 0.094, hdZ + 0.142, 0.024, 0.024, MAT.brass, 5);
+      for (const sx of [-0.11, -0.04, 0.04, 0.11]) {
+        b.box(hdX + sx, hdY - 0.05, hdZ - 0.128, 0.068, 0.17, 0.016, MAT.jpnJungle);
+      }
     } else if (hg === 'ger_m35') {
       // 德军标志性深护颈外扩 M35/M42 钢盔（原野深灰+护耳折边）
       b.ellipsoid(hdX, hdY + 0.052, hdZ - 0.008, 0.150, 0.128, 0.162, MAT.gerHelm, Math.PI * 0.58);
       b.cyl(hdX, hdY + 0.034, hdZ - 0.008, hdX, hdY + 0.052, hdZ - 0.008, 0.164, 0.152, MAT.gerHelm, 16);
       b.box(hdX, hdY + 0.018, hdZ - 0.048, 0.320, 0.052, 0.195, MAT.gerHelm);
+    } else if (hg === 'ger_dak_cap') {
+      // 德军非洲军团热带遮阳软帽 (M40 Afrikamütze) + 前额双片防沙护目风镜
+      b.cyl(hdX, hdY + 0.050, hdZ - 0.004, hdX, hdY + 0.132, hdZ + 0.008, 0.124, 0.126, MAT.dakSand, 16);
+      b.box(hdX, hdY + 0.052, hdZ + 0.138, 0.174, 0.015, 0.095, MAT.dakSand, 0.22, 0, 0);
+      for (const sx of [-0.042, 0.042]) {
+        b.box(hdX + sx, hdY + 0.092, hdZ + 0.128, 0.062, 0.036, 0.022, MAT.dakGoggle);
+      }
+      b.cyl(hdX, hdY + 0.092, hdZ, hdX, hdY + 0.106, hdZ, 0.134, 0.134, MAT.leatherDark, 14);
+    } else if (hg === 'ita_pith') {
+      // 意大利北非军团高顶木髓遮阳热带盔 + 侧面黑色狙击兵/步兵羽饰
+      b.ellipsoid(hdX, hdY + 0.088, hdZ, 0.140, 0.118, 0.148, MAT.ukDesert, Math.PI * 0.58);
+      b.cyl(hdX, hdY + 0.052, hdZ, hdX, hdY + 0.064, hdZ, 0.210, 0.198, MAT.ukDesert, 18);
+      b.box(hdX - 0.12, hdY + 0.12, hdZ - 0.08, 0.030, 0.14, 0.16, MAT.itaFeather, -0.35, 0.2, 0.25);
     } else if (hg === 'roc_cap') {
       b.cyl(hdX, hdY + 0.048, hdZ, hdX, hdY + 0.136, hdZ + 0.012, 0.122, 0.128, tunicMat, 18);
       b.cyl(hdX, hdY + 0.050, hdZ, hdX, hdY + 0.095, hdZ + 0.005, 0.130, 0.132, tunicMat, 18);
@@ -1867,6 +1917,130 @@
       b.cyl(0, 0.82, 0.18, 0, 1.18, 0.18, 0.022, 0.016, MAT.gunmetal, 8); // 潜望镜
       b.cyl(0, 0.46, 0.76, 0, 0.48, 1.24, 0.026, 0.020, MAT.bluedSteel, 8); // 88mm甲板炮
       if (isFiring) b.cyl(0, 0.22, 2.06, 0, 0.22, 2.65, 0.06, 0.02, MAT.waterFoam, 8); // 鱼雷尾迹
+    } else if (kind === 'tiger_desert') {
+      // 北非沙漠黄虎式 I 型重型坦克：宽体交错负重轮 + 竖直方正重甲车体 + 前置 88mm 炮与炮口制退器 + 防沙滤清器
+      for (const sx of [-0.52, 0.52]) {
+        b.box(sx, 0.25 + bounce, 0, 0.24, 0.34, 1.72, MAT.rubber);
+        b.box(sx, 0.43 + bounce, 0, 0.26, 0.04, 1.74, MAT.armorTigerDes);
+        for (let w = 0; w < 6; w++) b.cyl(sx - 0.12, 0.17 + bounce, -0.62 + w * 0.25, sx + 0.12, 0.17 + bounce, -0.62 + w * 0.25, 0.12, 0.12, MAT.armorTigerDes, 10);
+      }
+      b.box(0, 0.42 + bounce, 0, 0.92, 0.34, 1.60, MAT.armorTigerDes); // 宽大车体
+      b.box(0, 0.46 + bounce, 0.78, 0.88, 0.24, 0.14, MAT.armorTigerDes); // 首上装甲
+      b.cyl(-0.22, 0.62 + bounce, -0.66, -0.22, 0.78 + bounce, -0.66, 0.09, 0.09, MAT.armorDark, 8); // 菲弗尔防沙滤清罐
+      b.cyl( 0.22, 0.62 + bounce, -0.66,  0.22, 0.78 + bounce, -0.66, 0.09, 0.09, MAT.armorDark, 8);
+      b.cyl(0, 0.60 + bounce, 0.06, 0, 0.90 + bounce, 0.06, 0.40, 0.38, MAT.armorTigerDes, 16); // 马蹄型厚炮塔
+      b.box(0, 0.76 + bounce, -0.34, 0.44, 0.22, 0.22, MAT.armorTigerDes); // 炮塔尾箱
+      b.box(0, 0.74 + bounce, 0.44, 0.46, 0.22, 0.10, MAT.armorDark); // 88炮盾
+      b.cyl(-0.16, 0.90 + bounce, -0.02, -0.16, 1.01 + bounce, -0.02, 0.11, 0.11, MAT.armorDark, 10); // 车长塔
+      b.cyl(0, 0.75 + bounce, 0.46, 0, 0.75 + bounce, 1.66, 0.042, 0.036, MAT.bluedSteel, 10); // 88mm KwK 36 长管
+      b.box(0, 0.75 + bounce, 1.68, 0.11, 0.09, 0.12, MAT.gunmetal); // 标志性双室制退器
+      if (isFiring) b.cyl(0, 0.75 + bounce, 1.76, 0, 0.75 + bounce, 2.26, 0.15, 0.03, MAT.flameOuter, 8);
+    } else if (kind === 'crusader') {
+      // 英军北非十字军 Mk.III 巡洋坦克：流线楔形车首 + 全长沙漠侧裙 + 斜角低矮多边形炮塔 + 6磅炮
+      for (const sx of [-0.46, 0.46]) {
+        b.box(sx, 0.22 + bounce, 0, 0.18, 0.28, 1.68, MAT.rubber);
+        b.box(sx, 0.34 + bounce, 0, 0.22, 0.12, 1.72, MAT.armorCrusader); // 沙漠防尘全侧裙
+      }
+      b.box(0, 0.36 + bounce, 0, 0.76, 0.26, 1.54, MAT.armorCrusader);
+      b.box(0, 0.34 + bounce, 0.80, 0.74, 0.18, 0.24, MAT.armorCrusader, -0.35, 0, 0); // 楔形斜首甲
+      b.box(0, 0.58 + bounce, 0.08, 0.48, 0.22, 0.64, MAT.armorCrusader, 0, 0, 0); // 多边形扁炮塔
+      b.box(0, 0.58 + bounce, 0.42, 0.28, 0.14, 0.12, MAT.armorDark);
+      b.cyl(0, 0.58 + bounce, 0.46, 0, 0.58 + bounce, 1.38, 0.030, 0.024, MAT.bluedSteel, 8); // 57mm 6磅炮
+      b.cyl(-0.34, 0.44 + bounce, -0.78, 0.34, 0.44 + bounce, -0.78, 0.09, 0.09, MAT.armorDark, 10); // 沙漠附加副油箱
+      if (isFiring) b.cyl(0, 0.58 + bounce, 1.40, 0, 0.58 + bounce, 1.82, 0.11, 0.025, MAT.flameOuter, 8);
+    } else if (kind === 'm13_40') {
+      // 意大利 M13/40 北非中型坦克：紧凑高身铆接车体 + 圆润意式双人炮塔 + 47mm 主炮
+      for (const sx of [-0.38, 0.38]) {
+        b.box(sx, 0.19 + bounce, 0, 0.16, 0.24, 1.36, MAT.rubber);
+        b.box(sx, 0.32 + bounce, 0, 0.19, 0.035, 1.40, MAT.armorIta);
+      }
+      b.box(0, 0.39 + bounce, 0, 0.64, 0.30, 1.28, MAT.armorIta);
+      b.box(0, 0.42 + bounce, 0.44, 0.62, 0.20, 0.22, MAT.armorIta, -0.32, 0, 0);
+      b.cyl(0, 0.54 + bounce, 0.06, 0, 0.78 + bounce, 0.06, 0.26, 0.22, MAT.armorIta, 12); // 圆锥形意式铸造炮塔
+      b.box(0, 0.64 + bounce, 0.28, 0.22, 0.14, 0.08, MAT.armorDark);
+      b.cyl(0, 0.64 + bounce, 0.30, 0, 0.64 + bounce, 1.06, 0.026, 0.020, MAT.bluedSteel, 8); // 47/32 炮
+      if (isFiring) b.cyl(0, 0.64 + bounce, 1.08, 0, 0.64 + bounce, 1.44, 0.09, 0.02, MAT.flameOuter, 8);
+    } else if (kind === 'lvt_amtrac') {
+      // 美军 LVT-4 水陆两栖履带登陆车 (Alligator/Amtrac)：高壁方船首 + 开放乘员舱 + 双挺高平两用机枪
+      for (const sx of [-0.52, 0.52]) {
+        b.box(sx, 0.28 + bounce, 0, 0.20, 0.38, 1.76, MAT.rubber);
+        b.box(sx, 0.48 + bounce, 0, 0.22, 0.12, 1.78, MAT.usaOlive); // 水面防水链条翼板
+      }
+      b.box(0, 0.44 + bounce, 0.0, 0.88, 0.44, 1.66, MAT.usaOlive); // 主船体浮箱
+      b.box(0, 0.48 + bounce, 0.86, 0.86, 0.36, 0.24, MAT.usaOlive, -0.45, 0, 0); // 高昂抢滩登陆艇首
+      b.box(0, 0.70 + bounce, 0.50, 0.84, 0.20, 0.38, MAT.usmcCamo); // 前置装甲驾驶台
+      b.box(0, 0.68 + bounce, -0.22, 0.70, 0.16, 0.92, MAT.armorDark); // 开放乘员舱凹槽阴影
+      b.box(-0.36, 0.72 + bounce, -0.22, 0.08, 0.22, 0.96, MAT.usaOlive); // 左舷高装甲护壁
+      b.box( 0.36, 0.72 + bounce, -0.22, 0.08, 0.22, 0.96, MAT.usaOlive); // 右舷高装甲护壁
+      b.box(0, 0.68 + bounce, -0.78, 0.64, 0.28, 0.06, MAT.armorSand); // 后部跳板斜门
+      for (const gx of [-0.20, 0.20]) {
+        b.cyl(gx, 0.82 + bounce, 0.34, gx, 0.92 + bounce, 0.34, 0.025, 0.025, MAT.gunmetal, 6);
+        b.cyl(gx, 0.92 + bounce, 0.34, gx, 0.96 + bounce, 0.72, 0.016, 0.014, MAT.bluedSteel, 6);
+        if (isFiring) b.cyl(gx, 0.96 + bounce, 0.74, gx, 0.96 + bounce, 1.05, 0.045, 0.012, MAT.flameOuter, 6);
+      }
+    } else if (kind === 'sherman_pacific') {
+      // 美军太平洋战区加挂防磁雷木板装甲 + 沙袋护首 M4A3 谢尔曼
+      for (const sx of [-0.46, 0.46]) {
+        b.box(sx, 0.22 + bounce, 0, 0.20, 0.28, 1.50, MAT.rubber);
+        b.box(sx * 1.14, 0.44 + bounce, 0, 0.05, 0.24, 1.38, MAT.woodLight); // 太平洋特产：侧壁防磁性雷木板装甲
+      }
+      b.box(0, 0.42 + bounce, 0, 0.78, 0.32, 1.42, MAT.usmcCamo);
+      b.box(0, 0.46 + bounce, 0.72, 0.68, 0.20, 0.14, MAT.sandbag); // 首上附加沙袋堆
+      b.cyl(0, 0.58 + bounce, 0.08, 0, 0.84 + bounce, 0.08, 0.32, 0.30, MAT.usmcCamo, 14);
+      b.box(0, 0.70 + bounce, 0.38, 0.28, 0.16, 0.10, MAT.armorDark);
+      b.cyl(0, 0.70 + bounce, 0.40, 0, 0.70 + bounce, 1.24, 0.036, 0.030, MAT.bluedSteel, 8); // 75mm/喷火主炮
+      b.cyl(-0.22, 0.62 + bounce, -0.68, -0.22, 0.98 + bounce, -0.68, 0.07, 0.06, MAT.armorDark, 8); // 涉水登陆高烟囱
+      if (isFiring) b.cyl(0, 0.70 + bounce, 1.26, 0, 0.70 + bounce, 1.92, 0.18, 0.04, MAT.flameOuter, 8); // 太平洋喷火/直瞄炽焰
+    } else if (kind === 'hellcat') {
+      // 美军 F6F“地狱猫”太平洋舰载战斗机：深海蓝涂装 + 粗大星形发动机的圆滚机身 + 美军白色星徽条机翼
+      const bank = Math.sin(phase) * 0.08;
+      b.cyl(0, 0.86, -1.04, 0, 0.86, 0.82, 0.13, 0.22, MAT.navySeaBlue, 14); // 粗大机头机身
+      b.cyl(0, 0.86, 0.82, 0, 0.86, 1.06, 0.22, 0.16, MAT.navySeaBlue, 14); // 大口径普惠双黄蜂引擎整流罩
+      const spin = phase * 4.0;
+      for (let k = 0; k < 3; k++) {
+        const a = spin + k * (Math.PI * 2 / 3);
+        b.cyl(0, 0.86, 1.08, Math.cos(a) * 0.46, 0.86 + Math.sin(a) * 0.46, 1.09, 0.030, 0.012, MAT.brightStl, 6);
+      }
+      b.ellipsoid(0, 1.05, 0.06, 0.13, 0.12, 0.40, MAT.glass); // 气泡水滴座舱盖
+      b.box(0, 0.78, 0.20, 2.48, 0.055, 0.58, MAT.navySeaBlue, 0, 0, bank); // 宽大中下单翼
+      b.box(-0.74, 0.815, 0.20, 0.38, 0.015, 0.14, MAT.eyeWhite, 0, 0, bank); // 左翼美军白星条识别翼标
+      b.box( 0.74, 0.815, 0.20, 0.38, 0.015, 0.14, MAT.eyeWhite, 0, 0, bank);
+      b.box(0, 0.88, -0.96, 0.90, 0.036, 0.26, MAT.navySeaBlue, 0, 0, bank);
+      b.box(0, 1.08, -0.96, 0.042, 0.38, 0.30, MAT.navySeaBlue);
+      b.cyl(0, 0.62, -0.08, 0, 0.62, 0.42, 0.09, 0.06, MAT.navalLight, 8); // 机腹中央副油箱
+      if (isFiring) {
+        for (const sx of [-0.52, -0.42, 0.42, 0.52]) b.cyl(sx, 0.78, 0.50, sx, 0.78, 1.38, 0.030, 0.010, MAT.flameOuter, 6);
+      }
+    } else if (kind === 'essex_cv') {
+      // 美军埃塞克斯级大型快速航母：深海灰全长主舰体 + 深蓝防滑飞行甲板 + 中白虚线 + 右舷双烟囱防空舰岛 + 甲板3架待命舰载机
+      const hull = [
+        [-2.75, 0.12, 0.22, 0.04, 0.90],
+        [-2.20, 0.04, 0.36, 0.22, 1.00],
+        [ 0.00, 0.02, 0.42, 0.40, 1.05],
+        [ 2.15, 0.04, 0.36, 0.24, 1.02],
+        [ 2.82, 0.14, 0.28, 0.03, 0.94],
+      ];
+      b.loftHullZ(hull, MAT.hullRed, 0.0, 0.16);
+      b.loftHullZ(hull, MAT.navySeaBlue, 0.16, 0.54);
+      // 开放机库层柱网 + 全长直通深蓝灰飞行甲板（含白条中轴线）
+      b.box(0, 0.58, 0, 0.84, 0.10, 4.90, MAT.navySeaBlue);
+      b.box(0, 0.65, 0.04, 0.96, 0.05, 5.20, MAT.cvFlightDeck);
+      for (let z = -2.2; z <= 2.2; z += 0.55) {
+        b.box(0, 0.682, z, 0.055, 0.012, 0.30, MAT.eyeWhite);
+      }
+      // 右舷大型指挥舰岛 + 前后防空 127mm 副炮塔 + 主烟囱 + 三角雷达桅
+      b.box(0.36, 0.86, 0.12, 0.20, 0.38, 1.24, MAT.navalGrey);
+      b.box(0.36, 1.06, 0.34, 0.22, 0.20, 0.46, MAT.navalLight);
+      b.cyl(0.36, 0.92, -0.18, 0.36, 1.30, -0.22, 0.08, 0.09, MAT.armorDark, 10); // 烟囱顶黑烟帽
+      b.cyl(0.36, 1.15, 0.32, 0.36, 1.56, 0.30, 0.018, 0.010, MAT.gunmetal, 8); // SK 防空搜敌雷达桅杆
+      b.box(0.36, 1.52, 0.30, 0.22, 0.12, 0.02, MAT.brightStl);
+      for (const gz of [0.85, -0.82]) b.box(0.38, 0.78, gz, 0.16, 0.14, 0.20, MAT.navalGrey);
+      // 飞行甲板尾端/中段停放的三架折叠翼“地狱猫”舰载战斗机！
+      for (const [px, pz] of [[-0.22, -1.65], [0.10, -1.88], [-0.18, -1.15]]) {
+        b.cyl(px, 0.72, pz - 0.12, px, 0.72, pz + 0.18, 0.036, 0.045, MAT.navySeaBlue, 8);
+        b.box(px, 0.72, pz + 0.04, 0.32, 0.018, 0.09, MAT.navySeaBlue);
+      }
+      if (isFiring) b.box(0, 0.12, 2.86, 0.48, 0.03, 0.42, MAT.waterFoam);
     }
   }
 
@@ -2105,13 +2279,18 @@
     else if (kind === 'zero' || kind === 'spitfire') buildPropFighter(b, kind, action, phase);
     else if (kind === 't34' || kind === 'm26') buildHistoricalTank(b, kind, action, phase);
     else if (kind === 'sherman' || kind === 'charb1' || kind === 'tiger') buildWW2Tank(b, kind, action, phase);
-    else if (['churchill', 'chiha', 'stuka', 'il2', 'p40', 'uboat'].includes(kind)) buildExtraWW2Vehicles(b, kind, action, phase);
+    else if (['churchill', 'chiha', 'stuka', 'il2', 'p40', 'uboat', 'tiger_desert', 'crusader', 'm13_40', 'lvt_amtrac', 'sherman_pacific', 'hellcat', 'essex_cv'].includes(kind)) {
+      buildExtraWW2Vehicles(b, kind, action, phase);
+    }
     else if (kind === 'katyusha') buildKatyusha(b, action, phase);
     else if (kind === 'ship' || kind === 'warship') buildWarship(b, side, action, phase);
     else if (kind === 'tank') buildMapTank(b, side, action, phase);
     else if (kind === 'artillery') buildMapArtillery(b, side, action, phase);
     else if (kind === 'aircraft') buildMapAircraft(b, side, action, phase);
-    else if (kind.startsWith('soldier_')) addSoldier(b, { side: kind === 'soldier_ussr' || kind === 'soldier_pva' || kind === 'soldier_kpa' ? 'ccp' : 'roc', variant: kind.slice(8), action, phase });
+    else if (kind.startsWith('soldier_')) {
+      const soldierSide = /^soldier_(usa|uk|fra|ussr|china|pva|kpa)/.test(kind) ? 'ccp' : 'roc';
+      addSoldier(b, { side: soldierSide, variant: kind.slice(8), action, phase });
+    }
     else addSoldier(b, { side, variant, action, phase });
     return b.finish();
   }
@@ -2423,13 +2602,13 @@
 
     function cameraFor(kind, action, side) {
       const dir = side === 'ccp' ? 1 : -1;
-      if (kind === 'carrier' || kind === 'battleship' || kind === 'yamato' || kind === 'uboat') {
-        return { eye: [dir * 3.9, 2.2, 4.0], center: [0, 0.58, 0.0], fov: 0.98 };
+      if (kind === 'carrier' || kind === 'essex_cv' || kind === 'battleship' || kind === 'yamato' || kind === 'uboat') {
+        return { eye: [dir * 4.2, 2.4, 4.3], center: [0, 0.58, 0.0], fov: 0.98 };
       }
-      if (kind === 'jet' || kind === 'mig15' || kind === 'f86' || kind === 'b29' || kind === 'zero' || kind === 'spitfire' || kind === 'stuka' || kind === 'il2' || kind === 'p40' || kind === 'aircraft') {
+      if (kind === 'jet' || kind === 'mig15' || kind === 'f86' || kind === 'b29' || kind === 'zero' || kind === 'spitfire' || kind === 'stuka' || kind === 'il2' || kind === 'p40' || kind === 'hellcat' || kind === 'aircraft') {
         return { eye: [dir * 3.6, 2.3, 3.6], center: [0, 0.88, 0.02], fov: 1.0 };
       }
-      if (kind === 't34' || kind === 'm26' || kind === 'sherman' || kind === 'charb1' || kind === 'tiger' || kind === 'churchill' || kind === 'chiha' || kind === 'katyusha') {
+      if (kind === 't34' || kind === 'm26' || kind === 'sherman' || kind === 'charb1' || kind === 'tiger' || kind === 'churchill' || kind === 'chiha' || kind === 'katyusha' || kind === 'tiger_desert' || kind === 'crusader' || kind === 'm13_40' || kind === 'lvt_amtrac' || kind === 'sherman_pacific') {
         return { eye: [dir * 3.2, 1.8, 3.2], center: [0, 0.52, 0.06], fov: 0.96 };
       }
       if (kind === 'ship' || kind === 'warship') {

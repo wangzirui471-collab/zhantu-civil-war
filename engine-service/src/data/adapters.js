@@ -118,6 +118,18 @@
       [[129.20, 34.12], [129.42, 34.62], [129.48, 34.58], [129.30, 34.08]],
     ];
 
+    const koreaEvents = [
+      { id: 'kw-ev-1', date: '1950-06-25', title: '朝鲜战争全面爆发', detail: '朝鲜人民军第105装甲旅越过三八线南下，半岛全线进入大战状态。', city: null, side: null },
+      { id: 'kw-ev-2', date: '1950-09-15', title: '仁川两栖登陆', detail: '联合国军在仁川港实施“铬铁行动”突袭，南北补给交通线面临严峻考验。', city: null, side: null },
+      { id: 'kw-ev-3', date: '1950-10-19', title: '中国人民志愿军跨过鸭绿江', detail: '彭德怀统率志愿军秘密入朝，拉响保家卫国、抗美援朝的号角。', city: null, side: null },
+      { id: 'kw-ev-4', date: '1950-11-01', title: '云山战斗打响', detail: '志愿军第39军在云山重创美骑兵第1师，打破敌军“感恩节前结束战争”企图。', city: null, side: null },
+      { id: 'kw-ev-5', date: '1950-11-27', title: '长津湖东线大合围', detail: '志愿军第9兵团冒零下三十度极寒合围下碣隅里与新兴里，全歼“北极熊团”。', city: null, side: null },
+      { id: 'kw-ev-6', date: '1951-01-04', title: '第三次战役克复汉城', detail: '中朝联军突破临津江防线全线南进，一度光复汉城与水原一线。', city: null, side: null },
+      { id: 'kw-ev-7', date: '1951-04-22', title: '五次战役与铁原阻击', detail: '志愿军依托铁原与金化山地阵地节节阻击，稳定三八线附近战局。', city: null, side: null },
+      { id: 'kw-ev-8', date: '1952-10-14', title: '上甘岭坑道坚守战', detail: '第15军依托反斜面坑道阵地顶住联合国军“摊牌行动”万炮轰击 43 昼夜。', city: null, side: null },
+      { id: 'kw-ev-9', date: '1953-07-13', title: '金城反击战与停战签字', detail: '志愿军发起最后一次大兵团反击夺占金城南翼，7 月 27 日各方签署《朝鲜停战协定》。', city: null, side: null },
+    ];
+
     return {
       theaterMode: 'korea',
       theaterTitle: '抗美援朝 · 朝鲜战争（1950–1953）',
@@ -136,11 +148,11 @@
       leaders,
       units,
       scenarios,
-      events: [],
+      events: koreaEvents,
       anchors: [],
       sources: [],
       groups,
-      capitals: { ccp: 'pyongyang', roc: 'seoul' },
+      capitals: { ccp: ['pyongyang', 'sinyiju', 'dandong', 'kaesong'], roc: ['seoul', 'pusan', 'taegu', 'incheon'] },
       land,
       notes: ['抗美援朝统一高精战区模式（与国共内战同源引擎与同级地图精细度）'],
     };
@@ -176,8 +188,15 @@
     }
 
     const nationToSide = (nation) => (WW2.factions[nation]?.bloc === 'axis' ? 'roc' : 'ccp');
-    const tankByNation = { germany: 'tiger', ussr: 't34', usa: 'sherman', uk: 'churchill', france: 'charb1', japan: 'chiha', china: 'sherman' };
-    const soldierByNation = { usa: 'soldier_usa', ussr: 'soldier_ussr', uk: 'soldier_uk', france: 'soldier_france', japan: 'soldier_japan', germany: 'soldier_germany', china: 'soldier_china_ww2' };
+    const tankByNation = {
+      germany: 'tiger', ussr: 't34', usa: 'sherman', uk: 'churchill',
+      france: 'charb1', japan: 'chiha', china: 'sherman', italy: 'm13_40',
+    };
+    const soldierByNation = {
+      usa: 'soldier_usa', ussr: 'soldier_ussr', uk: 'soldier_uk',
+      france: 'soldier_france', japan: 'soldier_japan', germany: 'soldier_germany',
+      china: 'soldier_china_ww2', italy: 'soldier_ita_africa',
+    };
 
     const focusByScenario = {
       'ww2-1939-poland': 'warsaw',
@@ -194,8 +213,42 @@
       'ww2-1942-pacific': 'midway',
       'ww2-1944-leyte': 'manila',
       'ww2-1945-okinawa': 'okinawa',
+      'ww2-1941-malaya': 'my_kuala_lumpur',
+      'ww2-1942-guadalcanal': 'guadalcanal',
+      'ww2-1944-saipan': 'pac_saipan',
+      'ww2-1944-burma': 'mm_meiktila',
+      'ww2-1940-compass': 'af_bardia',
       'ww2-1941-tobruk': 'tobruk',
+      'ww2-1942-gazala': 'af_gazala',
       'ww2-1942-africa': 'el_alamein',
+      'ww2-1943-tunisia': 'af_kasserine',
+      'ww2-1943-sicily': 'eu_syracuse',
+    };
+    const scenarioDefaults = {
+      'ww2-1939-poland': { allied: 'france', axis: 'germany' },
+      'ww2-1940': { allied: 'france', axis: 'germany' },
+      'ww2-1940-britain': { allied: 'uk', axis: 'germany' },
+      'ww2-1941-barbarossa': { allied: 'ussr', axis: 'germany' },
+      'ww2-1942-stalingrad': { allied: 'ussr', axis: 'germany' },
+      'ww2-1944-dday': { allied: 'usa', axis: 'germany' },
+      'ww2-1937-shanghai': { allied: 'china', axis: 'japan' },
+      'ww2-1938-china': { allied: 'china', axis: 'japan' },
+      'ww2-1940-hundred': { allied: 'china', axis: 'japan' },
+      'ww2-1944-china': { allied: 'china', axis: 'japan' },
+      'ww2-1941-pacific': { allied: 'usa', axis: 'japan' },
+      'ww2-1942-pacific': { allied: 'usa', axis: 'japan' },
+      'ww2-1944-leyte': { allied: 'usa', axis: 'japan' },
+      'ww2-1945-okinawa': { allied: 'usa', axis: 'japan' },
+      'ww2-1941-malaya': { allied: 'uk', axis: 'japan' },
+      'ww2-1942-guadalcanal': { allied: 'usa', axis: 'japan' },
+      'ww2-1944-saipan': { allied: 'usa', axis: 'japan' },
+      'ww2-1944-burma': { allied: 'uk', axis: 'japan' },
+      'ww2-1940-compass': { allied: 'uk', axis: 'italy' },
+      'ww2-1941-tobruk': { allied: 'uk', axis: 'germany' },
+      'ww2-1942-gazala': { allied: 'uk', axis: 'germany' },
+      'ww2-1942-africa': { allied: 'uk', axis: 'germany' },
+      'ww2-1943-tunisia': { allied: 'uk', axis: 'italy' },
+      'ww2-1943-sicily': { allied: 'uk', axis: 'germany' },
     };
     const scenarios = (WW2.scenarios || []).map((sc) => {
       const overrides = {};
@@ -207,6 +260,7 @@
       const focusCity = (mappedFocusId && WW2.cities.find((c) => c.id === mappedFocusId))
         || WW2.cities.find((c) => c.theater === sc.focus)
         || WW2.cities[0];
+      const def = scenarioDefaults[sc.id] || {};
       return {
         id: sc.id,
         title: String(sc.title || '').replace(/^🇪🇺\s*/, '⚔️ ').replace(/^🇨🇳\s*/, '🏮 '),
@@ -216,11 +270,13 @@
         summary: sc.summary,
         overrides,
         ww2Theater: sc.focus || 'europe',
+        defaultNation: sc.defaultNation || def.allied || null,
+        defaultEnemyNation: sc.defaultEnemyNation || def.axis || null,
       };
     });
 
     const cleanLabel = (txt) => String(txt || '')
-      .replace(/\s*\((?:PVA|KPA|US\s*\/\s*UN|ROK|UK\s*\/\s*TR\s*\/\s*CA\s*\/\s*AU|USA|USSR|UK|FRA|JPN|GER)\)/gi, '')
+      .replace(/\s*\((?:PVA|KPA|US\s*\/\s*UN|ROK|UK\s*\/\s*TR\s*\/\s*CA\s*\/\s*AU|USA|USSR|UK|FRA|JPN|GER|ITA)\)/gi, '')
       .replace(/DLM轻机械化师/g, '轻机械化师')
       .replace(/\(DAK\s*·\s*沙漠之狐\)/g, '（沙漠之狐）')
       .trim();
@@ -232,6 +288,7 @@
       japan: 'pacific',
       germany: 'europe',
       china: 'china',
+      italy: 'africa',
     };
 
     const units = [];
@@ -271,8 +328,10 @@
           group: `ww2-${f.id}`,
           leader: lid,
           area: c.theater || cityObj?.theater || 'europe',
-          nationModel: soldierByNation[f.id] || 'soldier_usa',
-          tankModel: tankByNation[f.id] || 'sherman',
+          nationModel: c.nationModel || soldierByNation[f.id] || 'soldier_usa',
+          tankModel: c.tankModel || tankByNation[f.id] || 'sherman',
+          aircraftModel: c.aircraftModel || '',
+          ...(c.category ? { category: c.category } : {}),
           support: {
             infantry: 3,
             artillery: Math.min(4, Math.max(1, Math.round((c.artillery || 200) / 150))),
@@ -284,6 +343,35 @@
       }
     }
 
+    const ww2Events = [
+      { id: 'ww2-ev-01', date: '1937-08-13', title: '淞沪会战全面打响', detail: '中国军队依托大上海及苏州河阵地抗击日军海陆空立体攻势，粉碎其三个月亡华企图。', city: null, side: null },
+      { id: 'ww2-ev-02', date: '1937-09-25', title: '平型关伏击首捷', detail: '八路军第115师在平型关乔沟歼灭日军精锐辎重纵队，极大鼓舞全国抗日士气。', city: null, side: null },
+      { id: 'ww2-ev-03', date: '1938-04-07', title: '台儿庄大捷告捷', detail: '中国第5战区各部协同合围突入台儿庄的日军，取得正面战场抗战初期重大胜利。', city: null, side: null },
+      { id: 'ww2-ev-04', date: '1938-06-11', title: '武汉会战与万家岭大捷', detail: '百万中国军民节节阻敌耗尽日军进攻锐气，抗日战争进入战略相持阶段。', city: null, side: null },
+      { id: 'ww2-ev-05', date: '1939-09-01', title: '欧战爆发：德军越过波兰边境', detail: '德军实施白色方案突袭华沙，英法随后依据盟约正式对德宣战。', city: null, side: null },
+      { id: 'ww2-ev-06', date: '1940-05-10', title: '西线阿登闪击与敦刻尔克', detail: '德军装甲师穿过阿登森林突破色当防线，英法调动“发电机行动”海运保存核心有生力量。', city: null, side: null },
+      { id: 'ww2-ev-07', date: '1940-08-13', title: '不列颠空战“鹰日”', detail: '英国皇家空军喷火战斗机依托本土雷达预警网迎击大批来袭轰炸机群。', city: null, side: null },
+      { id: 'ww2-ev-08', date: '1940-08-20', title: '华北百团大战展开', detail: '八路军出动逾百个团对正太线等日占铁路发动大规模破袭作战。', city: null, side: null },
+      { id: 'ww2-ev-09', date: '1940-12-09', title: '北非“罗盘行动”沙漠反击', detail: '英联邦西部沙漠部队在西迪巴拉尼突袭意大利第10集团军防线并向昔兰尼加推进。', city: null, side: null },
+      { id: 'ww2-ev-10', date: '1941-03-24', title: '隆美尔非洲军团进逼托布鲁克', detail: '德意装甲纵队夺占昔兰尼加沿岸城镇，托布鲁克英澳守军进入漫长围城固守。', city: null, side: null },
+      { id: 'ww2-ev-11', date: '1941-06-22', title: '苏德东线全面开战', detail: '德军三大集团军群发动“巴巴罗萨行动”，苏军全线转入保卫莫斯科、列宁格勒与基辅的卫国战争。', city: null, side: null },
+      { id: 'ww2-ev-12', date: '1941-12-07', title: '太平洋战争与马来半岛登陆', detail: '日军偷袭珍珠港同时强攻哥打巴鲁与菲律宾，美国与英联邦全面投入太平洋战争。', city: null, side: null },
+      { id: 'ww2-ev-13', date: '1942-05-26', title: '加查拉迂回与比尔哈基姆血战', detail: '隆美尔装甲纵队自南翼沙漠迂回加查拉防线，自由法国第1旅死守比尔哈基姆为撤退争取宝贵时间。', city: null, side: null },
+      { id: 'ww2-ev-14', date: '1942-06-04', title: '中途岛海空大捷', detail: '美太平洋舰队侦破电报加密并俯冲轰炸击沉日军四艘大型航母，扭转太平洋海空均势。', city: null, side: null },
+      { id: 'ww2-ev-15', date: '1942-08-07', title: '瓜达尔卡纳尔岛登陆战', detail: '美陆战第1师抢滩瓜岛与图拉吉夺占亨德森机场，所罗门海空绞肉机战打响。', city: null, side: null },
+      { id: 'ww2-ev-16', date: '1942-10-23', title: '阿拉曼战役与北非火炬登陆', detail: '蒙哥马利第8集团军千炮齐轰击溃非洲军团阵线，美英不久后实施北非登陆东西夹击。', city: null, side: null },
+      { id: 'ww2-ev-17', date: '1942-11-19', title: '斯大林格勒“天王星”双钳合围', detail: '苏军自顿河、伏尔加河南北翼突破合围德第6集团军，彻底扭转东线战略主动权。', city: null, side: null },
+      { id: 'ww2-ev-18', date: '1943-02-14', title: '凯塞林山口与突尼斯决战', detail: '德意军团与盟军在突尼斯山区马雷斯防线激烈交锋，非洲战线迎向大合围尾声。', city: null, side: null },
+      { id: 'ww2-ev-19', date: '1943-07-05', title: '库尔斯克钢铁坦克会战', detail: '苏德双方在库尔斯克突出部投入数千辆坦克决战，红军反攻势不可挡直指第聂伯河。', city: null, side: null },
+      { id: 'ww2-ev-20', date: '1943-07-10', title: '“哈士奇行动”强攻西西里', detail: '盟军在锡拉库扎与杰拉抢滩登陆，迫使地中海防线迅速动摇。', city: null, side: null },
+      { id: 'ww2-ev-21', date: '1944-03-08', title: '英帕尔保卫战与中国远征军反攻', detail: '英第14集团军坚守英帕尔、中国驻印新一军横扫缅北，日军印缅攻势彻底崩溃。', city: null, side: null },
+      { id: 'ww2-ev-22', date: '1944-06-06', title: '诺曼底“霸王行动”与马里亚纳决战', detail: '盟军开辟欧洲第二战场；十日后美军在塞班岛外海击溃日本机动舰队航空兵。', city: null, side: null },
+      { id: 'ww2-ev-23', date: '1944-10-20', title: '莱特湾大规模海战', detail: '美军重返菲律宾并摧毁日本联合舰队主力水上力量。', city: null, side: null },
+      { id: 'ww2-ev-24', date: '1945-02-19', title: '硫磺岛与冲绳两栖强攻', detail: '美军陆战队逐个夺取东京外围最后两道火山与岛链要塞。', city: null, side: null },
+      { id: 'ww2-ev-25', date: '1945-05-02', title: '柏林战役落幕：德国宣布投降', detail: '苏军白俄罗斯与乌克兰方面军合围柏林，欧洲战场战火平息。', city: null, side: null },
+      { id: 'ww2-ev-26', date: '1945-08-09', title: '远东八月风暴与抗战最终胜利', detail: '中国军民全线战略反攻、苏联百万红军挥师东北，9 月 2 日正式举行受降仪式。', city: null, side: null },
+    ];
+
     const land = (World?.continents || []).map((c) => c.points);
     return {
       theaterMode: 'ww2',
@@ -293,7 +381,7 @@
       regions,
       sideMeta: {
         ccp: { name: '反法西斯同盟国（美/苏/英/法/中）', short: '同盟国', flag: '★' },
-        roc: { name: '法西斯轴心国（德国/日本）', short: '轴心国', flag: '✠' },
+        roc: { name: '法西斯轴心国（德国/意大利/日本）', short: '轴心国', flag: '✠' },
       },
       cities,
       links,
@@ -303,11 +391,11 @@
       leaders,
       units,
       scenarios,
-      events: [],
+      events: ww2Events,
       anchors: [],
       sources: [],
       groups,
-      capitals: { ccp: 'moscow', roc: 'berlin' },
+      capitals: { ccp: ['moscow', 'washington', 'london', 'chongqing', 'paris'], roc: ['berlin', 'tokyo', 'rome'] },
       land,
       notes: ['二战全球统一高精战区模式（与国共内战同源引擎与同级地图精细度）'],
     };
@@ -423,18 +511,26 @@
       return [c.id, isEastBloc ? 'ccp' : 'roc'];
     }));
 
+    const sc1939 = base.scenarios.find((s) => s.id === 'ww2-1939-poland')?.overrides || base.scenarios[0]?.overrides || allCcp;
+    const prewar1936Overrides = {
+      ...sc1939,
+      beiping: 'ccp', shanghai: 'ccp', nanjing: 'ccp', wuhan: 'ccp', guangzhou: 'ccp', taiyuan: 'ccp', xuzhou: 'ccp', jinan: 'ccp',
+    };
+
     const grandScenarios = [
       {
         id: 'grand-1936',
-        title: '🌍 1936 全球大沙盒（从 0 玩到 100 · 自由发展）',
+        title: '🌍 1936 战前世界格局（从 0 玩到 100 · 自由发展）',
         date: '1936-01-01',
         focus: 'nanjing',
         area: 'china',
         ww2Theater: 'china',
         defaultNation: 'china',
-        summary: '1936 年战前大沙盒开局！可自由选择任意大国从零种田、扩军工、点国策、造航母坦克，想何时向谁宣战完全由你掌控。',
-        // 沿用最早剧本的战前归属作为 1936 基线（ww2 城市本身不带 owner 字段）
-        overrides: base.scenarios[0]?.overrides || allCcp,
+        defaultEnemyNation: 'japan',
+        defaultSides: { ccp: '和平与反侵略各国阵线', roc: '法西斯与扩军列强集团' },
+        defaultShort: { ccp: '和平阵线', roc: '轴心集团' },
+        summary: '1936 年战前大沙盒开局！五大洲风云欲来，中国尚保全京沪宁汉版图；可自由择一强国或大后方扩军建厂、研发海空武器，自由把握宣战时机！',
+        overrides: prewar1936Overrides,
       },
       {
         id: 'grand-1949-linbiao',

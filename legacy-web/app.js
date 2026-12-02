@@ -122,6 +122,7 @@
 
   let state;
   let timeline;
+  let userInteractedStartup = false;
   let selectedCity;
   let selectedUnit;
   let selectedUnits = new Set();
@@ -671,6 +672,7 @@
   let selfProclaimed = false;
 
   function renderHeader() {
+    if (!state) return;
     const rawSideName = sides[state.player] || '';
     const tm = Data?.theaterMode || 'civil';
     const nationDisplayNames = {
@@ -680,6 +682,8 @@
       fra: '自由法国',
       ger: '德国国防军',
       germany: '德国国防军',
+      ita: '意大利王国',
+      italy: '意大利王国',
       jpn: '大日本帝国',
       japan: '大日本帝国',
       china: '中国抗日战区',
@@ -692,13 +696,17 @@
       fra: { src: '../assets/flags/france.svg', label: '法国国旗' },
       ger: { src: '../assets/flags/germany.svg', label: '德国军旗' },
       germany: { src: '../assets/flags/germany.svg', label: '德国军旗' },
+      ita: { src: '../assets/flags/italy.svg', label: '意大利王国国旗' },
+      italy: { src: '../assets/flags/italy.svg', label: '意大利王国国旗' },
       jpn: { src: '../assets/flags/japan.svg', label: '日本国旗' },
       japan: { src: '../assets/flags/japan.svg', label: '日本国旗' },
       china: { src: '../assets/flags/roc.svg', label: '中国国旗' },
       china_pla: { src: '../assets/flags/ccp.svg', label: '人民军队军旗' },
     };
     const customShort = state?.customShort?.[state.player] || '';
-    const activeNationId = (tm === 'ww2' || tm === 'grand') ? (state?.nationId || selectedNationId || null) : null;
+    const scMeta = typeof scenarioNow === 'function' ? scenarioNow() : null;
+    const scFallbackNation = state.player === 'roc' ? (scMeta?.defaultEnemyNation || null) : (scMeta?.defaultNation || null);
+    const activeNationId = (tm === 'ww2' || tm === 'grand') ? (state?.nationId || selectedNationId || scFallbackNation || null) : null;
     const shortSide = customShort
       ? customShort
       : (tm === 'ww2' || tm === 'grand') && activeNationId && nationDisplayNames[activeNationId]
@@ -717,9 +725,9 @@
       if ((tm === 'ww2' || tm === 'grand') && activeNationId && nationFlagMap[activeNationId]) {
         flagInfo = nationFlagMap[activeNationId];
       } else if (tm === 'ww2' || tm === 'grand') {
-        flagInfo = state.player === 'ccp'
-          ? (state?.scenarioId === 'grand-1949-linbiao' ? nationFlagMap.china_pla : nationFlagMap.usa)
-          : (state?.scenarioId === 'grand-1949-linbiao' ? nationFlagMap.japan : nationFlagMap.germany);
+        flagInfo = state?.scenarioId === 'grand-1949-linbiao'
+          ? (state.player === 'ccp' ? nationFlagMap.china_pla : nationFlagMap.japan)
+          : null;
       } else if (tm === 'korea') {
         flagInfo = state.player === 'ccp'
           ? { src: '../assets/flags/ccp.svg', label: '中朝联合部队旗帜' }
@@ -733,7 +741,9 @@
       if (flagInfo) {
         flagEl.innerHTML = '<img src="' + flagInfo.src + '" alt="' + escape(flagInfo.label) + '" class="hoi-flag-img">';
       } else {
-        flagEl.textContent = state.player === 'ccp' ? '★' : '☀';
+        flagEl.textContent = (tm === 'ww2' || tm === 'grand')
+          ? (state.player === 'ccp' ? '✦' : '⚔')
+          : (state.player === 'ccp' ? '★' : '☀');
       }
     }
     const tutOpenBtn = $('tutorial-open');
@@ -1126,6 +1136,23 @@
       + rows(army, 0) + '</tbody></table>';
   }
 
+  let unitPreviewForceSoldier = false;
+
+  function unitPreviewKind(unit, forceMode = 'auto') {
+    if (!unit) return 'human';
+    if (forceMode === 'soldier') return unit.nationModel || 'human';
+    if (unit.category === 'air' || unit.branch === 'air') {
+      return unit.aircraftModel || (unit.modelKind === 'carrier' ? 'carrier' : (unit.modelKind || 'aircraft'));
+    }
+    if (unit.category === 'navy' || unit.branch === 'navy') {
+      if (unit.tankModel === 'essex_cv') return 'essex_cv';
+      return /航母/.test(unit.name || '') ? 'carrier' : (unit.tankModel || 'ship');
+    }
+    if (unit.profile === 'artillery' || unit.branch === 'artillery') return 'artillery';
+    if (unit.profile === 'mobile' || unit.branch === 'armor') return unit.tankModel || 'tank';
+    return unit.nationModel || 'human';
+  }
+
   function unitInspector(unit) {
     const leader = leadersById.get(unit.leader);
     const group = groupsById.get(unit.group);
@@ -1189,15 +1216,17 @@
       + (typeof Engine.commandAbility === 'function'
         ? '<button type="button" class="link-button" data-defense-command="1">指挥技能</button>' : '')
       + '</div>' : '';
+    const previewKind = unitPreviewKind(unit, unitPreviewForceSoldier ? 'soldier' : 'auto');
     return '<button class="link-button" type="button" data-back-roster>‹ 返回部队名册</button>'
       + '<div class="card"><div class="city-title"><h3 style="font-size:17px">' + escape(unit.name) + '</h3>'
       + sideTag(unit.side) + '</div><p>' + escape(cityName(unit.city)) + ' · ' + escape(orderLabel)
       + (state.nightMode && (!unit.order || ['hold', 'rest'].includes(unit.order.type)) ? ' · 夜间宿营中' : '') + '</p>'
-      + '<div class="unit-headline">' + portrait + '<canvas id="unit-3d-preview" width="110" height="110" data-side="'
-      + escape(unit.side) + '" data-group="' + escape(unit.group || '') + '" data-kind="'
-      + (unit.profile === 'artillery' || unit.branch === 'artillery' ? 'artillery'
-        : unit.profile === 'mobile' || unit.branch === 'armor' ? 'tank' : 'human')
+      + '<div class="unit-headline">' + portrait + '<div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;">'
+      + '<canvas id="unit-3d-preview" width="110" height="110" data-side="'
+      + escape(unit.side) + '" data-group="' + escape(unit.group || '') + '" data-kind="' + escape(previewKind)
       + '" style="width:72px;height:72px;border-radius:6px;border:1px solid #4e5e52;background:#1a241f;flex-shrink:0;" title="立体实时兵模预览"></canvas>'
+      + '<button type="button" class="link-button" id="toggle-unit-3d-mode" style="font-size:10px;padding:1px 6px;">'
+      + (unitPreviewForceSoldier ? '切看重装' : '切看单兵') + '</button></div>'
       + '<div class="unit-readout">' + metersHtml
       + '<div class="unit-meta-pills">'
       + '<span>满编 ' + format(unit.maxStrength) + ' 人（' + format(figureIcons) + ' 兵标' + (tankIcons ? ' / ' + format(tankIcons) + ' 坦标' : '') + '）</span>'
@@ -1264,11 +1293,16 @@
       const u = inspectUnit();
       const act = globalThis.CivilWarHuman3D?.orderAction(u, Boolean(u && state.battles?.[u.city]), Boolean(state.nightMode)) || 'idle';
       pctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
-      pctx.drawImage(preview3DRenderer.frame(side, true, performance.now(), kind, act === 'bombard' ? 'idle' : act, group), 0, 0, previewCanvas.width, previewCanvas.height);
+      pctx.drawImage(preview3DRenderer.frame(side, true, performance.now(), kind, act === 'bombard' ? 'idle' : act, group, 0), 0, 0, previewCanvas.width, previewCanvas.height);
+    }
+    const modeBtn = $('toggle-unit-3d-mode');
+    if (modeBtn) {
+      modeBtn.onclick = () => { unitPreviewForceSoldier = !unitPreviewForceSoldier; renderInspector(); };
     }
   }
 
   function render() {
+    if (!state) return;
     supplyView = typeof Engine.supplyReading === 'function' ? Engine.supplyReading(Data, state) : null;
     renderHeader();
     renderLedger();
@@ -1375,6 +1409,7 @@
   }
 
   function setRun(next) {
+    if (!state) { running = false; clearInterval(timer); return; }
     running = Boolean(next) && !state.winner && !state.ceasefire;
     clearInterval(timer);
     if (running) timer = setInterval(() => tick(speed), speed === 5 ? 160 : speed === 3 ? 330 : 620);
@@ -1657,6 +1692,7 @@
   }
 
   function launchUnifiedTheater(mode, scenarioId, playerSide = 'ccp', opts = {}) {
+    userInteractedStartup = true;
     if (opts.fromLobby) selectedNationId = null;
     const UT = globalThis.UnifiedTheaters;
     let nextData = BaseCivilData;
@@ -1714,11 +1750,11 @@
       window.ZhantuIntro?.closeLobby?.();
       const nationGroupMap = {
         ussr: 'ww2-ussr', uk: 'ww2-uk', fra: 'ww2-france', france: 'ww2-france', usa: 'ww2-usa',
-        ger: 'ww2-germany', germany: 'ww2-germany', jpn: 'ww2-japan', japan: 'ww2-japan', china: 'ww2-china', china_pla: 'pla',
+        ger: 'ww2-germany', germany: 'ww2-germany', ita: 'ww2-italy', italy: 'ww2-italy', jpn: 'ww2-japan', japan: 'ww2-japan', china: 'ww2-china', china_pla: 'pla',
       };
       const nationPrefixMap = {
         ussr: 'ussr-', uk: 'uk-', fra: 'fra-', france: 'fra-', usa: 'usa-',
-        ger: 'ger-', germany: 'ger-', jpn: 'jpn-', japan: 'jpn-', china: 'chi-', china_pla: 'pla-',
+        ger: 'ger-', germany: 'ger-', ita: 'ita-', italy: 'ita-', jpn: 'jpn-', japan: 'jpn-', china: 'chi-', china_pla: 'pla-',
       };
       const targetGroup = (mode === 'ww2' || mode === 'grand') && selectedNationId ? nationGroupMap[selectedNationId] : null;
       const targetPrefix = (mode === 'ww2' || mode === 'grand') && selectedNationId ? nationPrefixMap[selectedNationId] : null;
@@ -1738,24 +1774,44 @@
         if (/伦德施泰特/.test(leaderName)) return 'ger-west';
         if (/曼施坦因/.test(leaderName)) return 'ger-ags';
         if (/博克/.test(leaderName)) return 'ger-agc';
+        if (/凯塞林/.test(leaderName)) return 'ger-it';
         if (/隆美尔/.test(leaderName)) return scenarioKey === 'ww2-1944-dday' ? 'ger-west' : 'ger-dak';
+        if (/梅塞/.test(leaderName)) return 'ita-10a';
         if (/巴顿/.test(leaderName)) return 'usa-3a';
         if (/艾森豪威尔/.test(leaderName)) return 'usa-1a';
-        if (/尼米兹/.test(leaderName)) return 'usa-pac';
+        if (/尼米兹|哈尔西|斯普鲁恩斯/.test(leaderName)) return 'usa-pac';
         if (/麦克阿瑟/.test(leaderName)) return 'usa-swp';
         if (/罗斯福|马歇尔/.test(leaderName)) return (sc?.ww2Theater === 'pacific' ? 'usa-pac' : 'usa-1a');
-        if (/山本五十六|东条英机/.test(leaderName)) return (scenarioKey === 'ww2-1941-pacific' && created.owners.tokyo === created.player ? 'jpn-isl' : 'jpn-kwan');
+        if (/南云忠一/.test(leaderName)) return 'jpn-kido';
+        if (/山本五十六|东条英机/.test(leaderName)) return ((scenarioKey === 'ww2-1941-pacific' || scenarioKey === 'ww2-1944-saipan') && created.owners.tokyo === created.player ? 'jpn-isl' : 'jpn-kwan');
         if (/山下奉文/.test(leaderName)) return 'jpn-south';
         if (/栗林忠道/.test(leaderName)) return 'jpn-isl';
         if (/丘吉尔/.test(leaderName)) return 'uk-21ag';
-        if (/蒙哥马利/.test(leaderName)) return scenarioKey === 'ww2-1942-africa' ? 'uk-8a' : 'uk-21ag';
+        if (/亚历山大/.test(leaderName)) return 'uk-8a';
+        if (/蒙哥马利/.test(leaderName)) return /africa|gazala|tunisia|sicily/.test(scenarioKey || '') ? 'uk-8a' : 'uk-21ag';
         if (/斯利姆/.test(leaderName)) return 'uk-14a';
         if (/奥金莱克/.test(leaderName)) return 'uk-8a';
         if (/戴高乐|勒克莱尔/.test(leaderName)) return 'fra-4dc';
         if (/朱安/.test(leaderName)) return 'fra-af';
         return null;
       };
-      const exactId = (mode === 'ww2' || mode === 'grand') ? ww2PreferredUnitId(opts.leaderName, sc?.id) : null;
+      const koreaPreferredUnitId = (leaderName) => {
+        if (/彭德怀|韩先楚/.test(leaderName)) return 'pva-38';
+        if (/邓华/.test(leaderName)) return 'pva-40';
+        if (/洪学智/.test(leaderName)) return 'pva-art';
+        if (/秦基伟/.test(leaderName)) return 'pva-15';
+        if (/金日成/.test(leaderName)) return 'kpa-1';
+        if (/麦克阿瑟/.test(leaderName)) return 'us-10c-1mar';
+        if (/李奇微/.test(leaderName)) return 'us-8a-1cav';
+        if (/范佛里特/.test(leaderName)) return 'us-8a-2id';
+        if (/白善烨/.test(leaderName)) return 'rok-1';
+        return null;
+      };
+      const exactId = (mode === 'ww2' || mode === 'grand')
+        ? ww2PreferredUnitId(opts.leaderName, sc?.id)
+        : mode === 'korea'
+          ? koreaPreferredUnitId(opts.leaderName)
+          : null;
       const matchByLeader = (pool) => {
         if (exactId) {
           const hit = pool.find((u) => u.id === exactId);
@@ -1803,6 +1859,7 @@
   }
 
   function openUnifiedCampaignLobby(defaultEra = 'ww2', opts = {}) {
+    if (!opts.isStartup) userInteractedStartup = true;
     const UT = globalThis.UnifiedTheaters;
     const kwData = UT?.buildKoreanWarCivilData(globalThis.KoreanWarData, globalThis.CivilWarWorld);
     const ww2Data = UT?.buildWW2CivilData(globalThis.WW2Data, globalThis.CivilWarWorld);
@@ -2241,6 +2298,7 @@
   }
 
   function setActive(data, history, persist = true) {
+    window.WarFX?.clearOverlays?.();
     state = data;
     timeline = history;
     selectedNationId = (currentTheaterMode === 'ww2' || currentTheaterMode === 'grand')
@@ -2805,19 +2863,11 @@
       const gearCanvas = $('gear-3d-preview');
       if (gearCanvas && preview3DRenderer) {
         const gctx = gearCanvas.getContext('2d');
-        const kind = (unit.category === 'air' || unit.branch === 'air')
-          ? 'aircraft'
-          : (unit.category === 'navy' || unit.branch === 'navy')
-            ? 'ship'
-            : resolvedKey === 'artillery'
-              ? 'artillery'
-              : resolvedKey === 'mobile'
-                ? 'tank'
-                : 'human';
+        const kind = unitPreviewKind(unit, 'auto');
         const drawSpin = (t) => {
           if (!document.body.contains(gearCanvas) || !dialog.open) { gearSpinRaf = 0; return; }
           gctx.clearRect(0, 0, gearCanvas.width, gearCanvas.height);
-          gctx.drawImage(preview3DRenderer.frame(unit.side, true, t, kind, 'march', unit.group || ''), 0, 0, gearCanvas.width, gearCanvas.height);
+          gctx.drawImage(preview3DRenderer.frame(unit.side, true, t, kind, 'march', unit.group || '', (t / 1400) % (Math.PI * 2)), 0, 0, gearCanvas.width, gearCanvas.height);
           gearSpinRaf = requestAnimationFrame(drawSpin);
         };
         gearSpinRaf = requestAnimationFrame(drawSpin);
@@ -2874,7 +2924,17 @@
       + '右上角的「▾」可以把这个面板收成只剩视图一行，给地图让出更多视野。</p></div></div>');
   }
 
+  function ensureCivilTutorialReady() {
+    if (currentTheaterMode !== 'civil') {
+      currentTheaterMode = 'civil';
+      selectedNationId = null;
+      rebuildAppIndexes(BaseCivilData);
+      map.setData(BaseCivilData, { lon: 121.1, lat: 41.1, zoom: 16 });
+    }
+  }
+
   function startTutorial(required = false) {
+    userInteractedStartup = true;
     $('dialog-close').disabled = required;
     showDialog('锦州第一局 · 新手必修', '<p>用两分钟走一遍「选部队 → 点进攻 → 看战报」，就能上手。不想学也行，关掉这个窗口，直接选剧本开局。进度会自动存在本机，刷新后从上次处继续。</p>'
       + '<button type="button" id="tutorial-start" class="gold">开始锦州引导</button>');
@@ -2889,11 +2949,13 @@
       notify('已跳过新手教程。可从左侧「战役剧本」选择想玩的剧本，需要时点顶部「⚑ 锦州引导」随时重开。');
     };
     $('tutorial-start').onclick = () => {
-      if (state.date > timeline.origin.date || timeline.commands.length) saveSlot();
+      if (state && timeline && (state.date > timeline.origin.date || timeline.commands.length)) saveSlot();
       $('dialog-close').disabled = false;
       skipButton.hidden = true;
-      const fresh = Engine.createGame(Data, { scenarioId: 'jinzhou', side: 'ccp',
+      ensureCivilTutorialReady();
+      const fresh = Engine.createGame(BaseCivilData, { scenarioId: 'jinzhou', side: 'ccp',
         scope: 'theater', historyMode: 'dynamic', goal: 'mainland' });
+      window.WarFX?.clearOverlays?.();
       setActive(fresh, Timeline.create(fresh, Engine));
       tutorial = { step: 0, required };
       render();
@@ -2905,27 +2967,55 @@
     card.hidden = !tutorial;
     if (!tutorial) { card.replaceChildren(); return; }
     const [title, guidance, button] = tutorialSteps[tutorial.step];
+    const btnText = (tutorial.step === 1 && pendingOrder === 'advance' && inspectUnit()?.id === 'nw3')
+      ? '直接进攻锦州'
+      : button;
     card.innerHTML = '<header><span class="tutorial-step">锦州第一局 · ' + (tutorial.step + 1) + ' / '
       + tutorialSteps.length + '</span>' + (tutorial.required ? '' : '<button type="button" class="link-button" data-tutorial-skip>跳过</button>') + '</header>'
       + '<h3>' + title + '</h3><p>' + guidance + '</p><button type="button" class="gold" data-tutorial-next>'
-      + button + '</button>';
+      + btnText + '</button>';
   }
 
   function tutorialNext() {
+    if (!tutorial) return;
     if (tutorial.step === 0) { selectUnit('nw3'); return; }
     if (tutorial.step === 1) {
       if (inspectUnit()?.id !== 'nw3') selectUnit('nw3');
-      if (pendingOrder !== 'advance') chooseCommand('advance');
+      if (pendingOrder !== 'advance') {
+        chooseCommand('advance');
+        renderTutorial();
+        return;
+      }
+      if (action('order', ['nw3', 'advance', 'jinzhou'])) {
+        WarAudio.bugle();
+        pendingOrder = undefined;
+        tutorial.step = 2;
+        tutorial.start = state.date;
+        saveAuto(true);
+        render();
+        notify('已下令第三纵队沿铁路进攻锦州，点击「推进到战报」观察战斗进展！');
+      }
       return;
     }
     if (tutorial.step === 2) {
       setRun(false);
+      const nw3 = state.units.find((u) => u.id === 'nw3');
+      if (nw3 && nw3.city !== 'jinzhou' && (!nw3.order || nw3.order.target !== 'jinzhou')) {
+        action('order', ['nw3', 'advance', 'jinzhou']);
+      }
       tick(18);
+      for (let extra = 0; extra < 16 && tutorial?.step === 2 && !state.winner; extra++) {
+        tick(1);
+      }
       if (tutorial?.step === 2) {
         const fallback = state.log.slice().reverse().find((entry) => entry.city === 'jinzhou'
-          && entry.date >= tutorial.start && entry.type !== 'reference');
-        if (fallback) { tutorial.entry = fallback; tutorial.step = 3; renderTutorial(); }
-        else notify('锦州行动仍在进行，请查看部队状态后继续推进。');
+          && (!tutorial.start || entry.date >= tutorial.start) && entry.type !== 'reference')
+          || state.log.slice().reverse().find((entry) => entry.city === 'jinzhou')
+          || { date: state.date, city: 'jinzhou', side: state.owners.jinzhou, type: 'battle-end', text: '锦州前线已接战，部队正按命令在锦州周边机动对峙。' };
+        tutorial.entry = fallback;
+        tutorial.step = 3;
+        renderTutorial();
+        notify('锦州战况已经推进，请查看战报！');
       }
       return;
     }
@@ -3422,12 +3512,19 @@
     if (kind === 'reorganize' || kind === 'airlift') {
       const garrisoned = new Set(Engine.activeUnits(state)
         .filter((unit) => unit.side === state.player && unit.strength > 0).map((unit) => unit.city));
-      const cities = Data.cities.filter((city) => state.owners[city.id] === state.player)
+      const frontline = (city) => (cityConnected.get(city.id) || []).some((nid) => state.owners[nid] !== state.player) ? 1 : 0;
+      const rankWeight = (city) => (city.capital ? 20 : 0) + (city.port ? 5 : 0) + (city.level || 1) * 3;
+      const ownedCities = Data.cities.filter((city) => state.owners[city.id] === state.player)
         .sort((a, b) => (Number(garrisoned.has(b.id)) - Number(garrisoned.has(a.id)))
+          || (frontline(b) - frontline(a))
+          || (rankWeight(b) - rankWeight(a))
           || a.name.localeCompare(b.name, 'zh-CN'));
-      return '<label class="field">目标城镇<select name="city">'
-        + cities.map((city) => option(city.id, city.name + ' · ' + (regions[city.region] || city.region)
-          + (garrisoned.has(city.id) ? '（有驻军）' : ''), '')).join('')
+      const sliced = ownedCities.slice(0, 24);
+      return '<label class="field">目标城镇'
+        + (ownedCities.length > 24 ? '（已优先筛选前 24 座驻防与前线重镇）' : '')
+        + '<select name="city">'
+        + sliced.map((city) => option(city.id, city.name + ' · ' + (regions[city.region] || city.region)
+          + (garrisoned.has(city.id) ? '（有驻军）' : frontline(city) ? '（前线）' : ''), '')).join('')
         + '</select></label>';
     }
     return '';
@@ -3716,6 +3813,21 @@
       + '<div style="padding:4px;border-radius:4px;background:#262c22;border:1px solid #7d704a;"><b>第2排·主力战列</b><br>⚓ 战列舰: <b>' + f.bb + '</b><br>🛥 巡洋舰: <b>' + f.ca + '</b>' + (lost ? ' <span style="color:#ff8470;">(-' + lost.ca + ')</span>' : '') + '</div>'
       + '<div style="padding:4px;border-radius:4px;background:#2e2420;border:1px solid #96644c;"><b>第3排·航空支援</b><br>🛩 航母: <b>' + f.cv + '</b></div>'
       + '</div></div>';
+    const hasPort = Data.cities.some((c) => (c.port || c.terrain === 'port') && state.owners[c.id] === side);
+    const hasSeaMission = Object.values(state.seaZones || {}).some((z) => (z?.[side]?.strength || 0) > 0);
+    const cmdPts = Number(state.command?.[side]?.points ?? 0);
+    const navalCd = Number(state.command?.[side]?.cooldowns?.navalBattle ?? 0);
+    const navalDisabledReason = !hasPort
+      ? '本方暂未控制海港，无法出动远洋编队'
+      : totalWarships <= 0
+        ? '在编作战舰艇不足，无法出海决战'
+        : !hasSeaMission
+          ? '请先在下方至少分配 1 项海域任务并执行部署'
+          : navalCd > 0
+            ? '舰队整补中，还需冷却 ' + navalCd + ' 天'
+            : cmdPts < 20
+              ? '指挥点不足 20（当前 ' + Math.round(cmdPts) + ' 点）'
+              : '';
     return '<p class="subtext">渡海进攻需要运输船（每 1500 人占 1 艘），支持三排海战阵型协同决战。</p>'
       + '<div class="stat-line">' + statChips({
         '运输船': Math.floor(navy.transports ?? 0), '在编作战舰艇': totalWarships,
@@ -3723,7 +3835,11 @@
         '单次投送上限': format(Math.floor((navy.transports ?? 0) * 1500)) + ' 人',
       }) + '</div>'
       + threeRow('本方特混舰队：' + tfName, tf, null)
-      + '<div style="margin:6px 0;"><button type="button" class="gold" data-civil-naval-battle>🚢✈️ 发动三排海战决战（20 指挥点）</button></div>'
+      + '<div style="margin:6px 0;"><button type="button" class="gold" data-civil-naval-battle'
+      + (navalDisabledReason ? ' disabled title="' + escape(navalDisabledReason) + '"' : '')
+      + '>🚢✈️ 发动三排海战决战（20 指挥点）</button>'
+      + (navalDisabledReason ? '<span class="subtext" style="margin-left:8px;color:#e7b88f;">' + escape(navalDisabledReason) + '</span>' : '')
+      + '</div>'
       + (lb ? '<div class="hoi-cipher-box"><strong style="color:#ffe494;">⚔️ 最近三排海战战报（' + escape(lb.date) + ' · 沿岸炮击 -' + lb.shoreBombard + '% · 胜方：' + escape(short[lb.winner]) + '）</strong>'
         + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' + threeRow('攻方：' + resolveTaskForceName(lb.atk.side, lb.atk.name), lb.atk, lb.atk.lost) + threeRow('守方：' + resolveTaskForceName(lb.def.side, lb.def.name), lb.def, lb.def.lost) + '</div></div>' : '')
       + '<div class="card"><h3>选择海域任务</h3><p class="subtext">巡逻 8、护航 6、破交 6、登陆准备 12 舰队点；运输船按半点计算。先选任务再点执行，撤销选择未部署。</p><div class="sea-zone-grid">' + navalMissionRows(side) + '</div><button type="button" data-naval-save>执行海军部署</button></div>';
@@ -4103,10 +4219,21 @@
     const pol = Math.round(state.political?.[side]?.points ?? 0);
     const h = Engine.ensureCivilHoi?.(state)?.[side] || { fuel: 85, mio: { infantry: 1, artillery: 1, armor: 1, naval_air: 1 }, equipMod: { rifle: 0, artillery: 0, tank: 0 }, relocated: false };
     const lack15 = pol < 15 ? ' disabled title="政治点不足 15（当前 ' + pol + ' 点）"' : '';
-    const lack20 = h.relocated ? ' disabled title="已完成大后方工业内迁"' : (pol < 20 ? ' disabled title="政治点不足 20（当前 ' + pol + ' 点）"' : '');
+    const tmEcon = Data?.theaterMode || currentTheaterMode || 'civil';
+    const relocateLabel = tmEcon === 'ww2' || tmEcon === 'grand'
+      ? (h.relocated ? '🏭 战时工业疏散已完成' : '🏭 战时工业疏散与防护 (耗20政)')
+      : tmEcon === 'korea'
+        ? (h.relocated ? '🏭 后方坑道转移已完成' : '🏭 后方坑道与军工防护 (耗20政)')
+        : (h.relocated ? '🏭 工业内迁已完成' : '🏭 大后方工业内迁 (耗20政)');
+    const suppressLabel = tmEcon === 'ww2' || tmEcon === 'grand'
+      ? '🛡️ 占领区绥靖整顿 (耗10政)'
+      : tmEcon === 'korea'
+        ? '🛡️ 战区防谍与交通警备 (耗10政)'
+        : '👮 宪兵治安镇压 (耗10政)';
+    const lack20 = h.relocated ? ' disabled title="' + escape(relocateLabel) + '"' : (pol < 20 ? ' disabled title="政治点不足 20（当前 ' + pol + ' 点）"' : '');
     const lack10 = pol < 10 ? ' disabled title="政治点不足 10（当前 ' + pol + ' 点）"' : '';
     const hoiExtraHtml = '<div class="hoi-cipher-box" style="margin-top:8px;">'
-      + '<header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong style="color:#f5e1b0;">🏭 石油燃油 · 四大军工设计局 · 装备改型 · 雷达与内迁</strong>'
+      + '<header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong style="color:#f5e1b0;">🏭 石油燃油 · 四大军工设计局 · 装备改型 · 雷达与战时疏散</strong>'
       + '<span style="display:inline-flex;gap:6px;flex-wrap:wrap;">'
       + '<span class="plan-status is-active">🏛️ 当前政治点 ' + pol + '</span>'
       + '<span class="plan-status is-active">🛢️ 燃油 ' + Math.round(h.fuel) + '%</span></span></header>'
@@ -4120,8 +4247,8 @@
       + '<button type="button" class="gold" data-civil-eq="artillery"' + lack15 + '>🔧 重炮 ' + (h.equipMod.artillery + 1) + '型 (耗15政)</button>'
       + '<button type="button" class="gold" data-civil-eq="tank"' + lack15 + '>🔧 装甲 ' + (h.equipMod.tank + 1) + '型 (耗15政)</button>'
       + '<button type="button" data-civil-radar' + lack15 + '>📡 建防空雷达 · ' + escape(cityName(selectedCity)) + ' (耗15政)</button>'
-      + '<button type="button" data-civil-relocate' + lack20 + '>' + (h.relocated ? '🏭 工业内迁已完成' : '🏭 大后方工业内迁 (耗20政)') + '</button>'
-      + '<button type="button" data-civil-suppress' + lack10 + '>👮 宪兵治安镇压 (耗10政)</button>'
+      + '<button type="button" data-civil-relocate' + lack20 + '>' + relocateLabel + '</button>'
+      + '<button type="button" data-civil-suppress' + lack10 + '>' + suppressLabel + '</button>'
       + '</div></div>';
     const body = showDialog('经济与后勤 · 军工设计局与燃油补给', '<div class="detail-grid">'
       + ['ccp', 'roc'].map((s) => '<div>' + sideTag(s) + '<dl class="resources">'
@@ -5068,6 +5195,8 @@
   if ($('global-view')) {
     $('global-view').onclick = () => {
       map.worldView();
+      const globalBtn = document.querySelector('[data-overlay="globalLayer"]');
+      if (globalBtn) globalBtn.setAttribute('aria-pressed', 'true');
       const s = map.globalSummary?.() || {};
       notify('已切至全球战略视角：展示全球 ' + (s.cities || '500+') + ' 座重大城市与 ' + (s.ports || '100+') + ' 座重要港口，以及 ' + (s.deployments || 20) + ' 支全球战略集群布兵态势（点「全国」可一键返回主战场）。');
     };
@@ -6866,6 +6995,31 @@
       dialog.close();
       return;
     }
+    if (event.key === 'Escape' && !dialog.open) {
+      if (pendingMapTool) {
+        event.preventDefault();
+        setMapTool(null);
+        notify('已取消地图战术瞄准。');
+        return;
+      }
+      if (civilDrawFront) {
+        event.preventDefault();
+        civilDrawFront = false;
+        map.setDrawFront(false);
+        renderBattlePlansBar();
+        notify('已退出手绘战线模式。');
+        return;
+      }
+      if (pendingOrder) {
+        event.preventDefault();
+        pendingOrder = undefined;
+        setMapHelp();
+        renderCommandDeck();
+        render();
+        notify('已取消当前部队命令。');
+        return;
+      }
+    }
     if (!dialog.open && !event.target?.closest?.('input,select,textarea')) {
       const fMap = { F1: ['layer', 'situation'], F2: ['layer', 'terrain'], F3: ['overlay', 'supply'], F4: ['layer', 'faction'], F6: ['layer', 'clean'] };
       if (fMap[event.key]) {
@@ -6928,6 +7082,7 @@
   async function restoreSavedGame() {
     const saved = storeBackend ? await storeBackend.load(storageKey) : loadStore();
     Object.assign(store, saved);
+    if (userInteractedStartup) return true;
     if (store.auto) {
       try {
         loadSave(store.auto, store.autoMeta?.era, store.autoMeta?.nationId);
@@ -6937,6 +7092,7 @@
         return true;
       } catch { autoBroken = true; notify('上次的自动存档无法读取，已载入默认剧本；旧档仍保留在存档库。'); }
     }
+    if (userInteractedStartup) return true;
     const initial = Engine.createGame(Data, {
       scenarioId: 'war1946', scope: 'national', side: 'ccp', historyMode: 'dynamic', goal: 'mainland',
     });
@@ -6963,7 +7119,7 @@
       window.ZhantuIntro?.closeLobby?.();
       dialog.close();
       const picked = scenarioId || (WW2?.scenarios?.[0]?.id || 'ww2-1941-barbarossa');
-      const side = (nationId === 'ger' || nationId === 'germany' || nationId === 'jpn' || nationId === 'japan' || nationId === 'ita') ? 'roc' : 'ccp';
+      const side = (nationId === 'ger' || nationId === 'germany' || nationId === 'jpn' || nationId === 'japan' || nationId === 'ita' || nationId === 'italy') ? 'roc' : 'ccp';
       launchUnifiedTheater('ww2', picked, side, { prepDays: 0, sandboxEndless: true, leaderName });
     },
     startTutorial() {
@@ -6979,7 +7135,7 @@
   };
 
   restoreSavedGame().catch(() => false).then((restored) => {
-    if (!restored) openUnifiedCampaignLobby('civil', { isStartup: true });
+    if (!restored && !userInteractedStartup && !dialog.open) openUnifiedCampaignLobby('civil', { isStartup: true });
   });
 })();
 

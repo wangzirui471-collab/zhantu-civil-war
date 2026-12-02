@@ -121,3 +121,29 @@ test('三维人物、精细军舰、各系地方军阀战服与全动作网格�
     }
   }
 });
+
+test('新增 12 款非洲与太平洋战区单兵及海陆空三维兵模网格合法且精良', () => {
+  const newSoldiers = ['soldier_ger_dak', 'soldier_uk_desert', 'soldier_ita_africa', 'soldier_usa_usmc', 'soldier_jpn_pacific'];
+  for (const kind of newSoldiers) {
+    for (const act of ['idle', 'march', 'fire']) {
+      const built = Human3D.buildKindScene(kind, kind.includes('uk') || kind.includes('usa') ? 'ccp' : 'roc', act, 1.1, '');
+      assert.ok(built.tris >= 400, `${kind}/${act} 三角面应 >= 400`);
+      let minY = Infinity;
+      for (let i = 0; i < built.data.length; i += 11) {
+        assert.ok(Number.isFinite(built.data[i]) && Number.isFinite(built.data[i + 1]) && Number.isFinite(built.data[i + 2]));
+        if (built.data[i + 1] < minY) minY = built.data[i + 1];
+      }
+      assert.ok(minY >= -0.025, `${kind}/${act} 不得穿入地面`);
+    }
+  }
+  const newVehicles = ['tiger_desert', 'crusader', 'm13_40', 'lvt_amtrac', 'sherman_pacific', 'hellcat', 'essex_cv'];
+  for (const kind of newVehicles) {
+    for (const act of ['idle', 'attack']) {
+      const built = Human3D.buildKindScene(kind, kind === 'tiger_desert' || kind === 'm13_40' ? 'roc' : 'ccp', act, 0.8, '');
+      assert.ok(built.tris >= 120, `${kind}/${act} 三角面应 >= 120，当前 ${built.tris}`);
+      for (let i = 0; i < built.data.length; i += 11) {
+        assert.ok(Number.isFinite(built.data[i]) && Number.isFinite(built.data[i + 1]) && Number.isFinite(built.data[i + 2]));
+      }
+    }
+  }
+});

@@ -114,3 +114,44 @@ test('BUG-04: ownedCityCount / evaluateDefectTier / validateSave 下沉引擎可
   broken.state.player = 'unknown';
   assert.throws(() => Engine.validateSave(Data, JSON.stringify(broken), Timeline), /存档缺少地图或部队数据/);
 });
+
+test('BUG-05: 意大利阵营、24场二战剧本、朝战多首都及三排海战前置/冷却约束', () => {
+  const World = require('../engine-service/src/data/world.js');
+  const WW2 = require('../engine-service/src/data/ww2.js');
+  require('../engine-service/src/data/world-cities-ext.js');
+  const Korea = require('../engine-service/src/data/korea.js');
+  const UT = require('../engine-service/src/data/adapters.js');
+
+  const ww2Data = UT.buildWW2CivilData(WW2, World);
+  assert.ok(ww2Data.scenarios.length >= 24, '二战剧本应至少包含 24 场战役');
+  assert.ok(ww2Data.events.length >= 25, '二战历史大事记应至少包含 25 条');
+  assert.ok(ww2Data.groups.some((g) => g.id === 'ww2-italy'), '应包含意大利王国阵营群组');
+
+  // 非洲与太平洋新剧本开局首都校验
+  const italyTunisia = Engine.createGame(ww2Data, { scenarioId: 'ww2-1943-tunisia', side: 'roc', nationId: 'italy' });
+  assert.equal(italyTunisia.capitals.roc, 'rome', '意大利出征首都应为罗马');
+  const guadalcanal = Engine.createGame(ww2Data, { scenarioId: 'ww2-1942-guadalcanal', side: 'ccp', nationId: 'usa' });
+  assert.equal(guadalcanal.capitals.ccp, 'washington', '美国瓜岛出征首都应为华盛顿');
+
+  // 抗美援朝长津湖志愿军首都应落在平壤/新义州等战略枢要，不再落在松骨峰
+  const koreaData = UT.buildKoreanWarCivilData(Korea, World);
+  assert.ok(koreaData.events.length >= 8, '朝战历史大事记应非空');
+  const changjin = Engine.createGame(koreaData, { scenarioId: 'kw-1950-11', side: 'ccp' });
+  assert.ok(['pyongyang', 'sinyiju', 'dandong', 'kaesong'].includes(changjin.capitals.ccp), '抗美援朝中朝联军首都不得落在小高地');
+
+  // 海战三排决战前置与 7 天冷却约束
+  const civilState = Engine.createGame(Data, { scenarioId: 'war1946', side: 'ccp', scope: 'national' });
+  // 清空己方所有海区任务应被拦截
+  civilState.seaZones = {};
+  const noMission = Engine.civilNavalThreeLineBattle(Data, civilState);
+  assert.equal(noMission.ok, false);
+  // 赋足海上任务且无港时也应拦截；若占有港口并配任务且指挥点>=20应成功且进入7日冷却
+  civilState.owners.shanghai = 'ccp';
+  civilState.command.ccp.points = 50;
+  civilState.seaZones = { 东海: { ccp: { mission: 'patrol', strength: 8 } } };
+  const battleOk = Engine.civilNavalThreeLineBattle(Data, civilState);
+  assert.equal(battleOk.ok, true);
+  assert.equal(civilState.command.ccp.cooldowns.navalBattle, 7);
+  const onCooldown = Engine.civilNavalThreeLineBattle(Data, civilState);
+  assert.equal(onCooldown.ok, false);
+});

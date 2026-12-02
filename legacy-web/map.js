@@ -485,14 +485,15 @@
     // ── 🛰️ 多源全球高清地图瓦片引擎（卫星 / 国家地理地形 / 3D立体晕渲 / OpenTopoMap等高线，三战区通用、360°无限循环、零偏差重投影、离线无缝降级）──
     const TILE_PROVIDERS = {
       satellite: {
-        maxZ: 17,
+        maxZ: 12,
         dark: true,
         url: (z, x, y) => 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x,
       },
+      // 地形模式改用纯立体山脉晕渲底图，彻底消除英文国家地理文字地名
       terrain: {
-        maxZ: 12,
+        maxZ: 13,
         dark: false,
-        url: (z, x, y) => 'https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/' + z + '/' + y + '/' + x,
+        url: (z, x, y) => 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/' + z + '/' + y + '/' + x,
       },
       // 地形底图（晕渲）：势力范围下垫底用，不再是独立图层
       relief: {
@@ -558,6 +559,7 @@
       let drawnAny = false;
       ctx.save();
       ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       for (let ty = tyMin; ty <= tyMax; ty++) {
         const latN = tileLat(ty, n);
         const latS = tileLat(ty + 1, n);
@@ -571,7 +573,7 @@
           if (x1 < 0 || x0 > width || y1 < 0 || y0 > height || dw <= 0 || dh <= 0) continue;
           const tile = getOnlineTile(styleId, targetZ, tx, ty);
           if (tile?.ready) {
-            ctx.drawImage(tile.img, x0 - 0.5, y0 - 0.5, dw + 1, dh + 1);
+            ctx.drawImage(tile.img, x0 - 0.8, y0 - 0.8, dw + 1.6, dh + 1.6);
             drawnAny = true;
           } else {
             for (let pz = targetZ - 1; pz >= 2; pz--) {
@@ -996,7 +998,7 @@
 
     function drawGlobalStaticBackdrop(ctx) {
       globalCityHitItems = [];
-      if (data.theaterMode === 'ww2' || options.globalLayer === false) return;
+      if (!options.globalLayer) return;
       if (!globalBackdropCities.length && !globalBackdropRoutes.length) return;
 
       // 1. 全球完整铁路网与战略海运航线（绘制在底图缓存上，动画帧 0 开销）
@@ -1597,15 +1599,17 @@
         const reserve = globalThis.CivilWarHuman3D.fleetIcons(navy).reserve;
         if (reserve <= 0) continue;
         const port = ports[0];
-        const [x, y] = project(port.lon + (side === 'ccp' ? -.18 : .18), port.lat + .12);
+        const portShiftLon = side === 'ccp' ? -.42 : .42;
+        const portShiftLat = .30;
+        const [x, y] = project(port.lon + portShiftLon, port.lat + portShiftLat);
         if (!inMap(x, y)) continue;
-        drawFleet(x, y, side, 'reserve', reserve);
-        if (camera.zoom > 28) {
+        drawFleet(x, y, side, 'reserve', Math.min(3, reserve));
+        if (camera.zoom > 32) {
           brush.font = '600 8px "Microsoft YaHei UI", sans-serif';
           brush.textAlign = 'center'; brush.textBaseline = 'middle';
           brush.fillStyle = '#f2ead4'; brush.strokeStyle = '#1b2b32e8'; brush.lineWidth = 2;
           const label = (side === 'ccp' ? '共' : '国') + '海军 · 待命 ' + reserve + '舰';
-          brush.strokeText(label, x, y + 16); brush.fillText(label, x, y + 16);
+          brush.strokeText(label, x, y + 18); brush.fillText(label, x, y + 18);
           brush.textAlign = 'start';
         }
       }
@@ -2478,7 +2482,13 @@
                   ? Math.min(rawCount, Math.min(macroCap, 4))
                   : Math.min(rawCount, 8);
             const columns = Math.min(count, 4);
-            const soldierKind = unit.nationModel || 'human';
+            const isAirUnit = unit.category === 'air' || unit.branch === 'air';
+            const isNavyUnit = unit.category === 'navy' || unit.branch === 'navy';
+            const soldierKind = isAirUnit
+              ? (unit.aircraftModel || unit.modelKind || 'aircraft')
+              : isNavyUnit
+                ? (unit.tankModel || (/航母/.test(unit.name || '') ? 'carrier' : 'ship'))
+                : (unit.nationModel || 'human');
             const sprite = humanRenderer.frame(unit.side, !['idle', 'hold', 'sleep'].includes(action), now, soldierKind, action, unit.group || '');
             for (let n = 0; n < count; n++) {
               const px = ux + (n % columns - (columns - 1) / 2) * size * .58;
@@ -2494,8 +2504,8 @@
               hitCards.push({ unit, stack: [unit.id], figureHit: true, spriteHit: true, left: px - size * .23, top: py + size * .12, width: size * .46, height: size * .77 });
             }
             // 编制缺少实际车辆数时 unitTanks / unitArtillery 是估算，不能作为逐辆实有数。
-            const tanks = globalThis.CivilWarHuman3D.tankIcons(globalThis.CivilWarHuman3D.unitTanks(unit));
-            const guns = globalThis.CivilWarHuman3D.artilleryIcons(globalThis.CivilWarHuman3D.unitArtillery(unit));
+            const tanks = (isAirUnit || isNavyUnit) ? 0 : globalThis.CivilWarHuman3D.tankIcons(globalThis.CivilWarHuman3D.unitTanks(unit));
+            const guns = (isAirUnit || isNavyUnit) ? 0 : globalThis.CivilWarHuman3D.artilleryIcons(globalThis.CivilWarHuman3D.unitArtillery(unit));
             const tankKind = unit.tankModel || 'tank';
             const soldierBase = national ? 22 : zoomLevel() === 'detail' ? 44 : 34;
             // 重装备图标数量按缩放收敛：宏观只留 1 辆做兵种标识，放大后逐辆展开，避免挤出兵牌
@@ -2546,17 +2556,29 @@
           const cardHeight = national ? 18 : 28;
 
           const choices = idx === 0
-            ? [[ux - cardWidth / 2, uy + 8], [ux + 9, uy + 5], [ux - cardWidth - 9, uy + 5], [ux - cardWidth / 2, uy + 38], [ux - cardWidth / 2, uy - 38], [ux + 12, uy - 30], [ux - cardWidth - 12, uy - 30], [ux - cardWidth / 2, uy + 66]]
-            : [[ux - cardWidth / 2, uy + 8], [ux - cardWidth / 2, uy + 38], [ux - cardWidth / 2, uy - 34], [ux + 8, uy + 6], [ux - cardWidth - 8, uy + 6], [ux + 12, uy + 36], [ux - cardWidth - 12, uy + 36]];
+            ? [
+              [ux - cardWidth / 2, uy + 8], [ux + 12, uy + 6], [ux - cardWidth - 12, uy + 6],
+              [ux - cardWidth / 2, uy + 38], [ux - cardWidth / 2, uy - 36],
+              [ux + 14, uy - 30], [ux - cardWidth - 14, uy - 30],
+              [ux + 14, uy + 38], [ux - cardWidth - 14, uy + 38],
+              [ux - cardWidth / 2, uy + 68], [ux - cardWidth / 2, uy - 66],
+            ]
+            : [
+              [ux - cardWidth / 2, uy + 8], [ux - cardWidth / 2, uy + 38], [ux - cardWidth / 2, uy - 36],
+              [ux + 12, uy + 6], [ux - cardWidth - 12, uy + 6],
+              [ux + 14, uy + 38], [ux - cardWidth - 14, uy + 38],
+              [ux + 14, uy - 30], [ux - cardWidth - 14, uy - 30],
+              [ux - cardWidth / 2, uy + 68], [ux - cardWidth / 2, uy - 66],
+            ];
 
           const collides = ([left, top]) => hitCards.find((rect) => !rect.figureHit
-            && left < rect.left + rect.width + 2 && left + cardWidth > rect.left - 2
-            && top < rect.top + rect.height + 2 && top + cardHeight > rect.top - 2);
+            && left < rect.left + rect.width + 4 && left + cardWidth > rect.left - 4
+            && top < rect.top + rect.height + 4 && top + cardHeight > rect.top - 4);
           const fit = choices.find((pt) => pt[0] > 2 && pt[1] > 4 && pt[0] + cardWidth < width - 2 && pt[1] + cardHeight < height - 4 && !collides(pt));
-          // 屏幕空间兜底聚合：实在摆不下就并进同方最近那张牌，避免字压字糊成一片。
-          if (!fit && !focused && (tier !== 'all' || camera.zoom < 56)) {
+          // 无论缩放层级，凡找不到空位（非聚焦牌）一律自动并进最近同阵营主机牌，彻底根除字压字重叠
+          if (!fit && !focused) {
             const host = collides(choices[0]) || hitCards.find((rect) => !rect.figureHit && rect.unit?.side === unit.side
-              && Math.hypot((rect.left + rect.width / 2) - ux, (rect.top + rect.height / 2) - uy) < 92);
+              && Math.hypot((rect.left + rect.width / 2) - ux, (rect.top + rect.height / 2) - uy) < 128);
             if (host && host.unit?.side === unit.side) {
               if (!host.stack.includes(unit.id)) host.stack.push(unit.id);
               const n = host.stack.length;
@@ -3280,7 +3302,7 @@
 
     function drawGlobalBackdrop() {
       globalDeployHitItems = [];
-      if (data.theaterMode === 'ww2' || options.globalLayer === false) return;
+      if (!options.globalLayer) return;
       if (!globalDeployments.length) return;
 
       // 实时动态渲染全球战略布兵图（大航母在前 + 后方人字形护航战舰群 + 上空舰载机编队 / 陆空重装甲单兵）
@@ -3721,6 +3743,8 @@
     }
 
     function worldView() {
+      options.globalLayer = true;
+      backgroundKey = undefined;
       camera = {
         lon: 95,
         lat: 28,

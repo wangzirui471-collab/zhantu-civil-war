@@ -16,8 +16,9 @@
       corps: [
         { id: 'usa-1a', name: '美第1集团军（欧陆先锋）', commander: '布莱德雷', strength: 210000, tanks: 950, artillery: 720, city: 'london', theater: 'europe', role: '诺曼底登陆主力' },
         { id: 'usa-3a', name: '美第3集团军（装甲矛头）', commander: '巴顿', strength: 185000, tanks: 1450, artillery: 640, city: 'casablanca', theater: 'africa', role: '火炬登陆与西欧穿插' },
-        { id: 'usa-pac', name: '美太平洋陆战军（第1/2/3陆战师）', commander: '范德格里夫特', strength: 165000, tanks: 480, artillery: 520, city: 'pearl_harbor', theater: 'pacific', role: '两栖跳岛攻坚' },
-        { id: 'usa-swp', name: '西南太平洋战区部队', commander: '麦克阿瑟', strength: 175000, tanks: 420, artillery: 540, city: 'sydney', theater: 'pacific', role: '瓜岛、菲律宾与新几内亚战线' },
+        { id: 'usa-pac', name: '美太平洋陆战军（第1/2/3陆战师）', commander: '范德格里夫特 / 哈尔西', strength: 165000, tanks: 480, artillery: 520, city: 'pearl_harbor', theater: 'pacific', role: '瓜岛、塞班与冲绳两栖强攻', nationModel: 'soldier_usa_usmc', tankModel: 'lvt_amtrac', aircraftModel: 'hellcat' },
+        { id: 'usa-tf58', name: '美国太平洋第38/58快速航母特混舰队', commander: '斯普鲁恩斯 / 哈尔西', strength: 140000, tanks: 260, artillery: 480, city: 'pearl_harbor', theater: 'pacific', role: '埃塞克斯航母群与地狱猫舰载机决战', category: 'navy', nationModel: 'soldier_usa_usmc', tankModel: 'essex_cv', aircraftModel: 'hellcat' },
+        { id: 'usa-swp', name: '西南太平洋战区部队', commander: '麦克阿瑟', strength: 175000, tanks: 420, artillery: 540, city: 'sydney', theater: 'pacific', role: '瓜岛、菲律宾与新几内亚战线', nationModel: 'soldier_usa_usmc', tankModel: 'sherman_pacific' },
         { id: 'usa-home', name: '北美本土机械化预备军', commander: '马歇尔', strength: 260000, tanks: 1100, artillery: 800, city: 'new_york', theater: 'america', role: '战略总预备队' },
       ],
       arsenal: {
@@ -111,9 +112,9 @@
       summary: '在欧陆沦陷后独撑大局赢得不列颠空战，依托皇家海军封锁大西洋、在阿拉曼击溃隆美尔，并协同美军从西线与缅甸双线反攻。',
       corps: [
         { id: 'uk-21ag', name: '英第21集团军群（第2集团军）', commander: '蒙哥马利', strength: 240000, tanks: 1200, artillery: 820, city: 'london', theater: 'europe', role: '本土防卫与诺曼底剑/金滩主力' },
-        { id: 'uk-8a', name: '英第8集团军（沙漠之鼠）', commander: '奥金莱克 / 蒙哥马利', strength: 215000, tanks: 1120, artillery: 780, city: 'el_alamein', theater: 'africa', role: '北非阿拉曼决战与登陆意大利' },
-        { id: 'uk-14a', name: '英印第14集团军（被遗忘的军队）', commander: '斯利姆', strength: 260000, tanks: 450, artillery: 620, city: 'delhi', theater: 'pacific', role: '英帕尔与缅甸丛林反攻日军' },
-        { id: 'uk-mal', name: '远东英联邦守备军（马来/澳新军团）', commander: '珀西瓦尔', strength: 130000, tanks: 140, artillery: 320, city: 'singapore', theater: 'pacific', role: '新加坡要塞与太平洋南线' },
+        { id: 'uk-8a', name: '英第8集团军（沙漠之鼠）', commander: '亚历山大 / 奥金莱克 / 蒙哥马利', strength: 215000, tanks: 1120, artillery: 780, city: 'el_alamein', theater: 'africa', role: '北非阿拉曼决战与西西里登陆', nationModel: 'soldier_uk_desert', tankModel: 'crusader' },
+        { id: 'uk-14a', name: '英印第14集团军（被遗忘的军队）', commander: '斯利姆', strength: 260000, tanks: 450, artillery: 620, city: 'delhi', theater: 'pacific', role: '英帕尔与缅甸丛林反攻日军', nationModel: 'soldier_uk_desert', tankModel: 'crusader' },
+        { id: 'uk-mal', name: '远东英联邦守备军（马来/澳新军团）', commander: '珀西瓦尔', strength: 130000, tanks: 140, artillery: 320, city: 'singapore', theater: 'pacific', role: '新加坡要塞与太平洋南线', nationModel: 'soldier_uk_desert', tankModel: 'crusader' },
       ],
       arsenal: {
         infantryWeapons: [
@@ -199,10 +200,11 @@
       peakPersonnel: 9100000, active1941: 2400000,
       summary: '拥有 1941 年太平洋最精锐的六航母机动部队与零式战机，开局横扫珍珠港、新加坡与菲律宾；但受限于钢铁石油与护航短板，必须速战速决抢占南洋资源区。',
       corps: [
-        { id: 'jpn-south', name: '南方军（第25/14集团军 · 马来/菲）', commander: '山下奉文', strength: 240000, tanks: 420, artillery: 680, city: 'manila', theater: 'pacific', role: '闪击新加坡、荷属东印度与菲律宾' },
+        { id: 'jpn-south', name: '南方军（第25/14集团军 · 马来/菲/缅）', commander: '山下奉文', strength: 240000, tanks: 420, artillery: 680, city: 'manila', theater: 'pacific', role: '闪击新加坡、荷属东印度与缅甸', nationModel: 'soldier_jpn_pacific', tankModel: 'chiha' },
+        { id: 'jpn-kido', name: '联合舰队第一航空舰队（机动部队）', commander: '南云忠一 / 山本五十六', strength: 145000, tanks: 120, artillery: 380, city: 'hiroshima', theater: 'pacific', role: '奇袭珍珠港、印度洋与所罗门海空决战', category: 'navy', nationModel: 'soldier_jpn_pacific', tankModel: 'carrier', aircraftModel: 'zero' },
         { id: 'jpn-kwan', name: '关东军（满洲重兵集团）', commander: '梅津美治郎', strength: 360000, tanks: 620, artillery: 900, city: 'shenyang', theater: 'china', role: '驻防东北与警戒苏联远东' },
         { id: 'jpn-china', name: '中国派遣军主力（华北/华中方面军）', commander: '岗村宁次', strength: 520000, tanks: 360, artillery: 1120, city: 'nanjing', theater: 'china', role: '武汉、长沙与华北扫荡主力' },
-        { id: 'jpn-isl', name: '太平洋岛链守备军（冲绳/硫磺/瓜岛）', commander: '栗林忠道', strength: 195000, tanks: 180, artillery: 540, city: 'okinawa', theater: 'pacific', role: '依托坑道工事迟滞美军跳岛' },
+        { id: 'jpn-isl', name: '太平洋岛链守备军（冲绳/硫磺/塞班/瓜岛）', commander: '栗林忠道', strength: 195000, tanks: 180, artillery: 540, city: 'okinawa', theater: 'pacific', role: '依托坑道工事迟滞美军跳岛', nationModel: 'soldier_jpn_pacific', tankModel: 'chiha' },
       ],
       arsenal: {
         infantryWeapons: [
@@ -247,7 +249,8 @@
         { id: 'ger-agc', name: '中央集团军群（第2/3装甲集群）', commander: '古德里安 / 博克', strength: 480000, tanks: 2100, artillery: 1700, city: 'warsaw', theater: 'east', role: '闪击明斯克、斯摩棱斯克与莫斯科' },
         { id: 'ger-ags', name: '南方集团军群（第6集团军/第1装甲军）', commander: '曼施坦因', strength: 410000, tanks: 1650, artillery: 1500, city: 'berlin', theater: 'east', role: '乌克兰、高加索与斯大林格勒主攻' },
         { id: 'ger-west', name: '西线B集团军群（大西洋壁垒）', commander: '隆美尔 / 伦德施泰特', strength: 340000, tanks: 1200, artillery: 1240, city: 'ruhr', theater: 'europe', role: '闪击阿登与防御诺曼底' },
-        { id: 'ger-dak', name: '非洲装甲军团 (DAK · 沙漠之狐)', commander: '隆美尔', strength: 185000, tanks: 680, artillery: 540, city: 'tripoli', theater: 'africa', role: '托布鲁克与阿拉曼沙漠闪电战' },
+        { id: 'ger-dak', name: '非洲装甲军团 (DAK · 沙漠之狐)', commander: '隆美尔', strength: 185000, tanks: 680, artillery: 540, city: 'tripoli', theater: 'africa', role: '加查拉迂回与阿拉曼沙漠闪电战', nationModel: 'soldier_ger_dak', tankModel: 'tiger_desert' },
+        { id: 'ger-it', name: '德军地中海与西西里防线群（C集团军群）', commander: '凯塞林', strength: 165000, tanks: 480, artillery: 620, city: 'naples', theater: 'europe', role: '西西里山地迟滞战与古斯塔夫防线坚守', nationModel: 'soldier_ger_dak', tankModel: 'tiger_desert' },
       ],
       arsenal: {
         infantryWeapons: [
@@ -314,6 +317,47 @@
         ],
       },
     },
+
+    italy: {
+      id: 'italy', bloc: 'axis', name: '意大利王国 (ITA)', short: '意大利', flag: '☩',
+      color: '#467d59', border: '#9fd4ad', leader: '乔瓦尼·梅塞 · 意大利皇家统帅部',
+      commanders: ['梅塞', '格拉齐亚尼', '加里波第·巴多格里奥', '卡瓦莱罗'],
+      doctrine: '地中海制海封锁 · 北非沿海机动与山地防御',
+      spirits: ['地中海中央航道舰队与潜艇', '北非后勤漫长补给隐忧', '山区要塞与海防炮台韧性'],
+      industry: { civ: 42, mil: 34, dock: 24, oil: 12, steel: 38, manpowerK: 4200 },
+      peakPersonnel: 4200000, active1941: 1850000,
+      summary: '掌握地中海中心亚平宁半岛与利比亚北非基地群，海军“罗马”级战列舰与“蛙人”特战队对马耳他和苏伊士构成威胁；主力步兵与 M13/40 坦克集群在北非及突尼斯马雷斯防线配合德军作战。',
+      corps: [
+        { id: 'ita-10a', name: '意大利北非第10/第1集团军（公羊装甲师）', commander: '梅塞', strength: 195000, tanks: 380, artillery: 520, city: 'tripoli', theater: 'africa', role: '昔兰尼加防线与马雷斯防线坚守', nationModel: 'soldier_ita_africa', tankModel: 'm13_40' },
+        { id: 'ita-tri', name: '意大利突尼斯第20摩托化军团', commander: '梅塞', strength: 135000, tanks: 180, artillery: 390, city: 'tunis', theater: 'africa', role: '突尼斯走廊抗美英两面夹击', nationModel: 'soldier_ita_africa', tankModel: 'm13_40' },
+        { id: 'ita-sic', name: '意大利第6集团军（西西里海防集群）', commander: '梅塞', strength: 155000, tanks: 160, artillery: 410, city: 'palermo', theater: 'europe', role: '巴勒莫与锡拉库扎滩头抗登陆防御', nationModel: 'soldier_ita_africa', tankModel: 'm13_40' },
+        { id: 'ita-home', name: '意大利本土罗马防卫集团军', commander: '巴多格里奥', strength: 180000, tanks: 240, artillery: 460, city: 'rome', theater: 'europe', role: '本土国防、塔兰托与北部工业护卫', nationModel: 'soldier_ita_africa', tankModel: 'm13_40' },
+      ],
+      arsenal: {
+        infantryWeapons: [
+          { name: '卡尔卡诺 M1891/M38 步枪', qty: 3200000, soft: 11, hard: 1, role: '意军制式栓动步枪' },
+          { name: '贝雷塔 M38A 冲锋枪 & 布雷达 M30/M37 机枪', qty: 340000, soft: 18, hard: 2, role: '精锐北非步兵与山地部队好评冲锋枪' },
+          { name: '布雷达 20mm 与 47mm/32 反坦克炮', qty: 2800, soft: 12, hard: 18, role: '反轻坦与防空平射支援火炮' },
+        ],
+        artillery: [
+          { name: '100/17 榴弹炮与 75/27 野战炮', qty: 4100, caliber: '75–100mm', soft: 26, hard: 8, role: '北非沙漠师属火力支柱' },
+          { name: '90/53 远程防空/反坦克高炮 & 塞莫文特 75/18 突击炮', qty: 920, caliber: '75–90mm', soft: 24, hard: 34, role: '北非对抗英军装甲最有效的意式自行反坦火力' },
+        ],
+        tanks: [
+          { name: '菲亚特 M13/40 · M14/41 中型坦克', qty: 2100, armor: '42mm', gun: '47mm L/32', soft: 18, hard: 18, modelKind: 'm13_40', role: '意大利北非公羊装甲师主力中型战车' },
+          { name: '塞莫文特 75/18 & 75/34 自行突击炮', qty: 760, armor: '50mm', gun: '75mm榴/加农炮', soft: 24, hard: 30, modelKind: 'm13_40', role: '北非最受盟军忌惮的低矮反装甲火炮战车' },
+          { name: 'P26/40 重型坦克 & AB 41 沙漠装甲侦察车', qty: 1800, armor: '50mm', gun: '75mm / 20mm机炮', soft: 16, hard: 18, modelKind: 'm13_40', role: '沙漠侦察与本土装甲防御' },
+        ],
+        aircraft: [
+          { name: '马基 C.202 “闪电” / C.205 战斗机', qty: 2400, speed: '642 km/h', airAtk: 34, groundAtk: 10, modelKind: 'spitfire', role: '装用戴姆勒发动机的地中海王牌护航战斗机' },
+          { name: '萨伏亚 SM.79 三发鱼雷轰炸机', qty: 1250, speed: '475 km/h', airAtk: 10, groundAtk: 30, modelKind: 'plane', role: '地中海对马耳他补给船队重创主力' },
+        ],
+        navy: [
+          { name: '维托里奥·维内托级 / 罗马号战列舰', qty: 4, class: '高速战列舰 (BB)', navalAtk: 60, modelKind: 'battleship', role: '配备 381mm 主炮的现代快速战列舰' },
+          { name: '扎拉级重巡洋舰与奥里亚尼级驱逐舰队', qty: 145, class: '重巡/驱逐/人操鱼雷特战队', navalAtk: 30, modelKind: 'ship', role: '地中海护航与亚历山大港袭船特种作战' },
+        ],
+      },
+    },
   };
 
   // 国家领导人开局可选档案（每位领导人带专属特质、执政风格、立绘配色与推荐战役）
@@ -358,15 +402,49 @@
       id: 'hitler_rommel', nation: 'germany', name: '曼施坦因 · 隆美尔（德军最高统帅部）', title: '德意志装甲闪电战总参谋部',
       monogram: 'GER', accent: '#5a6268', trait: '闪电战装甲突破与行军速度 +25%',
       quote: '“闪电战的关键在于装甲集群不间断的纵深穿插。”',
-      recommended: ['ww2-1939-poland', 'ww2-1940', 'ww2-1940-britain', 'ww2-1941-tobruk', 'ww2-1941-barbarossa', 'ww2-1942-stalingrad'],
+      recommended: ['ww2-1939-poland', 'ww2-1940', 'ww2-1940-britain', 'ww2-1941-tobruk', 'ww2-1942-gazala', 'ww2-1941-barbarossa', 'ww2-1942-stalingrad'],
+    },
+    {
+      id: 'messe', nation: 'italy', name: '乔瓦尼·梅塞（意大利王国元帅）', title: '意大利第1集团军司令 · 地中海与北非统帅',
+      monogram: 'ITA', accent: '#467d59', trait: '山地海岸固守 +20% · 地中海协防组织度 +15%',
+      quote: '“依托马雷斯要塞与海岸群山坚守北非最后防线！”',
+      recommended: ['ww2-1940-compass', 'ww2-1942-gazala', 'ww2-1943-tunisia', 'ww2-1943-sicily'],
+    },
+    {
+      id: 'halsey_spruance', nation: 'usa', name: '哈尔西 · 斯普鲁恩斯', title: '美第3/第5航母特混舰队司令',
+      monogram: 'USN', accent: '#255a9c', trait: '快速航母空袭 +30% · 两栖夺岛组织度 +20%',
+      quote: '“猛打、快打、以航母铁拳砸穿太平洋防线！”',
+      recommended: ['ww2-1942-guadalcanal', 'ww2-1944-saipan', 'ww2-1944-leyte', 'ww2-1945-okinawa'],
+    },
+    {
+      id: 'nagumo', nation: 'japan', name: '南云忠一', title: '第一航空舰队司令长官',
+      monogram: 'IJN', accent: '#b84b32', trait: '航母群先发突袭 +25%',
+      quote: '“机动部队全舰出击，夺取海空决战先机！”',
+      recommended: ['ww2-1941-pacific', 'ww2-1942-guadalcanal', 'ww2-1941-malaya'],
+    },
+    {
+      id: 'alexander_slim', nation: 'uk', name: '亚历山大 · 斯利姆', title: '地中海盟军总司令 · 英第14集团军司令',
+      monogram: 'CW', accent: '#8e4254', trait: '多军协同反攻 +20% · 沙漠与丛林补给韧性 +20%',
+      quote: '“从北非沙漠一直反攻到意大利半岛与仰光！”',
+      recommended: ['ww2-1940-compass', 'ww2-1943-tunisia', 'ww2-1943-sicily', 'ww2-1944-burma'],
+    },
+    {
+      id: 'kesselring', nation: 'germany', name: '凯塞林', title: '德南方战区总司令 · 元帅',
+      monogram: 'OB-S', accent: '#5a6268', trait: '地中海山地迟滞与要点守备 +25%',
+      quote: '“利用每一道山脊与海岸港湾延缓盟军北进！”',
+      recommended: ['ww2-1943-tunisia', 'ww2-1943-sicily', 'ww2-1942-africa'],
     },
   ];
 
-  // 四大战场 16 大 HOI4 经典历史战役剧本（1937–1945，含精确历史交战外交表）
+  // 四大战场与洲际扩展 24 大 HOI4 经典历史战役剧本（1937–1945，含精确历史交战外交表）
   const base1938Owners = {
-    london: 'uk', cairo: 'uk', alexandria: 'uk', el_alamein: 'uk', tobruk: 'uk', benghazi: 'germany', gibraltar: 'uk', suez: 'uk', delhi: 'uk', rangoon: 'uk', singapore: 'uk', sydney: 'uk', ottawa: 'uk',
+    london: 'uk', cairo: 'uk', alexandria: 'uk', el_alamein: 'uk', tobruk: 'uk', gibraltar: 'uk', suez: 'uk', delhi: 'uk', rangoon: 'uk', singapore: 'uk', sydney: 'uk', ottawa: 'uk',
+    af_mersa_matruh: 'uk', af_sidi_barranni: 'uk',
     paris: 'france', sedan: 'france', dunkirk: 'france', cherbourg: 'france', marseille: 'france', maginot: 'france', casablanca: 'france', tunis: 'france',
-    berlin: 'germany', ruhr: 'germany', hamburg: 'germany', munich: 'germany', warsaw: 'germany', rome: 'germany', naples: 'germany', tripoli: 'germany',
+    berlin: 'germany', ruhr: 'germany', hamburg: 'germany', munich: 'germany', warsaw: 'germany',
+    rome: 'italy', milan: 'italy', venice: 'italy', naples: 'italy', palermo: 'italy', taranto: 'italy',
+    tripoli: 'italy', benghazi: 'italy', af_bardia: 'italy', af_gazala: 'italy', af_agedabia: 'italy', af_sirte: 'italy', af_misurata: 'italy', af_mareth: 'italy',
+    eu_syracuse: 'italy', eu_gela: 'italy', eu_messina: 'italy',
     moscow: 'ussr', leningrad: 'ussr', stalingrad: 'ussr', kiev: 'ussr', minsk: 'ussr', kursk: 'ussr', baku: 'ussr', sverdlovsk: 'ussr', vladivostok: 'ussr',
     washington: 'usa', new_york: 'usa', detroit: 'usa', san_francisco: 'usa', pearl_harbor: 'usa', midway: 'usa', manila: 'usa', guadalcanal: 'usa',
     tokyo: 'japan', osaka: 'japan', hiroshima: 'japan', okinawa: 'japan', iwo_jima: 'japan', seoul: 'japan', shenyang: 'japan', beiping: 'japan', shanghai: 'japan', nanjing: 'japan',
@@ -500,28 +578,131 @@
         manila: 'usa', guadalcanal: 'usa', rangoon: 'uk', wuhan: 'japan', guangzhou: 'japan', iwo_jima: 'japan', okinawa: 'japan',
       },
     },
-    // ═══ 非洲与地中海战场（2场）═══
+    // ═══ 太平洋与印缅扩充（4场）═══
     {
-      id: 'ww2-1941-tobruk', title: '🏜️ 1941 · 沙漠之狐与托布鲁克围城战', date: '1941-03-24', focus: 'africa', theaterTag: 'africa',
-      wars: [['germany', 'uk'], ['germany', 'france'], ['japan', 'china']],
-      summary: '【非洲战场】隆美尔非洲装甲军团登陆的黎波里发动沙漠闪电战！英澳守军在托布鲁克要塞孤城死守，力阻德军直插苏伊士运河。',
+      id: 'ww2-1941-malaya', title: '⚓ 1941 · 马来亚闪击与新加坡要塞', date: '1941-12-08', focus: 'pacific', theaterTag: 'pacific',
+      wars: [['japan', 'uk'], ['japan', 'usa'], ['japan', 'china'], ['germany', 'uk'], ['germany', 'ussr']],
+      summary: '【太平洋战场】山下奉文第25军强行登陆哥打巴鲁沿马来半岛南下直扑柔佛长堤！英澳马来守备军依托关丹与吉隆坡全力阻截，誓死保卫远东直布罗陀新加坡。',
       owners: {
         ...base1938Owners,
-        paris: 'germany', sedan: 'germany', dunkirk: 'germany', marseille: 'germany', maginot: 'germany',
-        tunis: 'germany', tripoli: 'germany', benghazi: 'germany', tobruk: 'uk', el_alamein: 'uk',
+        paris: 'germany', sedan: 'germany', dunkirk: 'germany', cherbourg: 'germany', marseille: 'germany', maginot: 'germany',
+        kiev: 'germany', minsk: 'germany', wuhan: 'japan', guangzhou: 'japan',
+        my_kota_bharu: 'japan', my_kuantan: 'uk', my_kuala_lumpur: 'uk', my_johor: 'uk', singapore: 'uk',
+      },
+    },
+    {
+      id: 'ww2-1942-guadalcanal', title: '⚓ 1942 · 瓜达尔卡纳尔与所罗门决战', date: '1942-08-07', focus: 'pacific', theaterTag: 'pacific',
+      wars: [['japan', 'usa'], ['japan', 'uk'], ['japan', 'china'], ['germany', 'uk'], ['germany', 'ussr'], ['germany', 'usa']],
+      summary: '【太平洋战场】美海军陆战第1师突袭瓜达尔卡纳尔亨德森机场与图拉吉！哈尔西航母编队与南云机动部队围绕铁底湾和圣克鲁斯海域展开六次血腥夜战与海空拉锯！',
+      owners: {
+        ...base1938Owners,
+        paris: 'germany', sedan: 'germany', dunkirk: 'germany', cherbourg: 'germany', marseille: 'germany', maginot: 'germany',
+        kiev: 'germany', minsk: 'germany', kursk: 'germany', wuhan: 'japan', guangzhou: 'japan',
+        manila: 'japan', singapore: 'japan', my_kota_bharu: 'japan', my_kuantan: 'japan', my_kuala_lumpur: 'japan', my_johor: 'japan',
+        jakarta: 'japan', rangoon: 'japan', rabaul: 'japan', pac_tulagi: 'usa', guadalcanal: 'usa',
+        pg_milne_bay: 'uk', port_moresby: 'uk', pac_santa_cruz: 'usa',
+      },
+    },
+    {
+      id: 'ww2-1944-saipan', title: '⚓ 1944 · 塞班岛与马里亚纳海空决战', date: '1944-06-15', focus: 'pacific', theaterTag: 'pacific',
+      wars: [['japan', 'usa'], ['japan', 'uk'], ['japan', 'china'], ['germany', 'usa'], ['germany', 'uk'], ['germany', 'ussr']],
+      summary: '【太平洋战场】斯普鲁恩斯率美第5舰队逾百艘战舰掩护陆战队抢滩塞班、提尼安与关岛！日本联合舰队倾巢出动爆发“马里亚纳射火鸡大战”，夺下飞抵东京上空的 B-29 基地！',
+      owners: {
+        ...base1938Owners,
+        paris: 'france', cherbourg: 'usa', marseille: 'france', rome: 'usa', naples: 'uk',
+        guadalcanal: 'usa', pac_tulagi: 'usa', pac_enewetak: 'usa', pac_kwajalein: 'usa', pac_tarawa: 'usa',
+        pac_saipan: 'japan', pac_tinian: 'japan', pac_guam: 'japan', pac_truk: 'japan', iwo_jima: 'japan', okinawa: 'japan',
+        manila: 'japan', singapore: 'japan', jakarta: 'japan', rangoon: 'japan', wuhan: 'japan', guangzhou: 'japan',
+      },
+    },
+    {
+      id: 'ww2-1944-burma', title: '⚓ 1944 · 英帕尔保卫战与印缅反攻', date: '1944-03-08', focus: 'pacific', theaterTag: 'pacific',
+      wars: [['japan', 'uk'], ['japan', 'china'], ['japan', 'usa'], ['germany', 'usa'], ['germany', 'uk'], ['germany', 'ussr']],
+      summary: '【印缅战场】日军冒险越过钦敦江强攻英帕尔与科希马切断阿萨姆铁路！斯利姆英第14军依托空中补给顽强坚守，随后联合史迪威及孙立人中国驻印远征军反攻密支那、梅克蒂拉解放全缅！',
+      owners: {
+        ...base1938Owners,
+        paris: 'germany', sedan: 'germany', dunkirk: 'germany', cherbourg: 'germany', marseille: 'germany', maginot: 'germany',
+        rome: 'usa', naples: 'uk', tripoli: 'uk', benghazi: 'uk', tobruk: 'uk', tunis: 'france',
+        delhi: 'uk', calcutta: 'uk', in_ledo: 'uk', in_imphal: 'uk', in_kohima: 'uk', kunming: 'china',
+        mm_myitkyina: 'japan', mm_lashio: 'japan', mm_meiktila: 'japan', mm_yenangyaung: 'japan', mm_toungoo: 'japan',
+        mandalay: 'japan', rangoon: 'japan', singapore: 'japan', bangkok: 'japan', wuhan: 'japan', guangzhou: 'japan',
+      },
+    },
+    // ═══ 非洲与地中海战场（6场）═══
+    {
+      id: 'ww2-1940-compass', title: '🏜️ 1940 · 罗盘行动与昔兰尼加反击战', date: '1940-12-09', focus: 'africa', theaterTag: 'africa',
+      wars: [['italy', 'uk'], ['germany', 'uk'], ['germany', 'france'], ['japan', 'china']],
+      summary: '【非洲战场】意大利第10集团军越界进占西迪巴拉尼直逼马特鲁！奥康纳与奥金莱克调遣西部沙漠军以玛蒂尔达和十字军坦克从尼贝瓦缺口全线反攻，连克巴迪亚、托布鲁克与班加西！',
+      owners: {
+        ...base1938Owners,
+        paris: 'germany', sedan: 'germany', dunkirk: 'germany', cherbourg: 'germany', marseille: 'germany', maginot: 'germany',
+        tunis: 'italy', tripoli: 'italy', af_misurata: 'italy', af_sirte: 'italy', af_agedabia: 'italy',
+        benghazi: 'italy', af_gazala: 'italy', tobruk: 'italy', af_bardia: 'italy', af_sidi_barranni: 'italy',
+        af_mersa_matruh: 'uk', el_alamein: 'uk', alexandria: 'uk', cairo: 'uk', suez: 'uk',
         wuhan: 'japan', guangzhou: 'japan',
       },
     },
     {
+      id: 'ww2-1941-tobruk', title: '🏜️ 1941 · 沙漠之狐与托布鲁克围城战', date: '1941-03-24', focus: 'africa', theaterTag: 'africa',
+      wars: [['germany', 'uk'], ['italy', 'uk'], ['germany', 'france'], ['japan', 'china']],
+      summary: '【非洲战场】隆美尔非洲装甲军团登陆的黎波里发动沙漠闪电战！英澳守军在托布鲁克要塞孤城死守，力阻德意联军直插苏伊士运河。',
+      owners: {
+        ...base1938Owners,
+        paris: 'germany', sedan: 'germany', dunkirk: 'germany', marseille: 'germany', maginot: 'germany',
+        tunis: 'italy', tripoli: 'germany', af_misurata: 'italy', af_sirte: 'italy', af_agedabia: 'germany',
+        benghazi: 'germany', af_gazala: 'germany', tobruk: 'uk', af_bardia: 'uk', af_sidi_barranni: 'uk', el_alamein: 'uk',
+        wuhan: 'japan', guangzhou: 'japan',
+      },
+    },
+    {
+      id: 'ww2-1942-gazala', title: '🏜️ 1942 · 加查拉迂回与托布鲁克陷落', date: '1942-05-26', focus: 'africa', theaterTag: 'africa',
+      wars: [['germany', 'uk'], ['italy', 'uk'], ['germany', 'usa'], ['germany', 'ussr'], ['japan', 'usa'], ['japan', 'china']],
+      summary: '【非洲战场】隆美尔亲率非洲军团南下迂回比尔哈基姆自由法国孤军阵地，在“大锅阵”血战后强袭夺占托布鲁克要塞并晋升陆军元帅，兵锋直指阿拉曼！',
+      owners: {
+        ...base1938Owners,
+        paris: 'germany', sedan: 'germany', dunkirk: 'germany', cherbourg: 'germany', marseille: 'germany', maginot: 'germany',
+        tunis: 'italy', tripoli: 'italy', benghazi: 'germany', af_gazala: 'uk', tobruk: 'uk', af_bardia: 'uk',
+        af_sidi_barranni: 'uk', af_mersa_matruh: 'uk', el_alamein: 'uk',
+        kiev: 'germany', minsk: 'germany', wuhan: 'japan', guangzhou: 'japan', singapore: 'japan', manila: 'japan',
+      },
+    },
+    {
       id: 'ww2-1942-africa', title: '🏜️ 1942 · 阿拉曼决战与北非火炬行动', date: '1942-10-23', focus: 'africa', theaterTag: 'africa',
-      wars: [['germany', 'uk'], ['germany', 'usa'], ['germany', 'france'], ['germany', 'ussr'], ['japan', 'usa'], ['japan', 'china']],
+      wars: [['germany', 'uk'], ['italy', 'uk'], ['germany', 'usa'], ['germany', 'france'], ['germany', 'ussr'], ['japan', 'usa'], ['japan', 'china']],
       summary: '【非洲战场】蒙哥马利第8集团军在阿拉曼以千门火炮反击隆美尔非洲军团，美英法“火炬行动”自卡萨布兰卡东西夹击突尼斯！',
       owners: {
         ...base1938Owners,
         paris: 'germany', sedan: 'germany', dunkirk: 'germany', cherbourg: 'germany', marseille: 'germany', maginot: 'germany',
-        casablanca: 'usa', tunis: 'germany', tripoli: 'germany', benghazi: 'germany', tobruk: 'germany', el_alamein: 'uk',
+        casablanca: 'usa', algiers: 'usa', oran: 'usa', tunis: 'germany', af_bizerte: 'germany', af_kasserine: 'germany',
+        tripoli: 'italy', af_mareth: 'italy', benghazi: 'germany', af_gazala: 'germany', tobruk: 'germany',
+        af_sidi_barranni: 'germany', af_mersa_matruh: 'germany', el_alamein: 'uk',
         kiev: 'germany', minsk: 'germany', kursk: 'germany', wuhan: 'japan', guangzhou: 'japan',
         singapore: 'japan', jakarta: 'japan', rangoon: 'japan', manila: 'japan',
+      },
+    },
+    {
+      id: 'ww2-1943-tunisia', title: '🏜️ 1943 · 凯塞林山口与突尼斯决战', date: '1943-02-14', focus: 'africa', theaterTag: 'africa',
+      wars: [['germany', 'uk'], ['italy', 'uk'], ['germany', 'usa'], ['italy', 'usa'], ['germany', 'france'], ['germany', 'ussr']],
+      summary: '【非洲战场】轴心国虎式重坦军团在凯塞林山口重挫初上战场的美军！随后蒙哥马利突破梅塞守卫的马雷斯防线，亚历山大与巴顿、勒克莱尔合围突尼斯与比塞大！',
+      owners: {
+        ...base1938Owners,
+        paris: 'germany', sedan: 'germany', dunkirk: 'germany', cherbourg: 'germany', marseille: 'germany', maginot: 'germany',
+        casablanca: 'usa', oran: 'usa', algiers: 'france', af_kasserine: 'germany',
+        tunis: 'germany', af_bizerte: 'germany', af_sfax: 'italy', af_mareth: 'italy',
+        tripoli: 'uk', af_misurata: 'uk', af_sirte: 'uk', af_agedabia: 'uk', benghazi: 'uk', tobruk: 'uk', el_alamein: 'uk',
+        kiev: 'germany', minsk: 'germany', kursk: 'germany', wuhan: 'japan', guangzhou: 'japan', singapore: 'japan',
+      },
+    },
+    {
+      id: 'ww2-1943-sicily', title: '🇪🇺 1943 · 哈士奇行动：西西里与意大利登陆', date: '1943-07-10', focus: 'europe', theaterTag: 'europe',
+      wars: [['germany', 'uk'], ['italy', 'uk'], ['germany', 'usa'], ['italy', 'usa'], ['germany', 'ussr'], ['japan', 'usa']],
+      summary: '【地中海战区】北非肃清后，亚历山大麾下英第8军与巴顿美第7军携手跨海强攻锡拉库扎与杰拉抢滩西西里！凯塞林与意军守兵依托巴勒莫、墨西拿海峡与意大利山脉顽强阻击！',
+      owners: {
+        ...base1938Owners,
+        paris: 'germany', sedan: 'germany', dunkirk: 'germany', cherbourg: 'germany', marseille: 'germany', maginot: 'germany',
+        casablanca: 'usa', algiers: 'france', tunis: 'france', af_bizerte: 'usa', af_mareth: 'uk', tripoli: 'uk', benghazi: 'uk', tobruk: 'uk', el_alamein: 'uk',
+        mt_valletta: 'uk', eu_syracuse: 'uk', eu_gela: 'usa', palermo: 'italy', eu_messina: 'germany', naples: 'germany', rome: 'italy', taranto: 'italy',
+        kiev: 'germany', minsk: 'germany', wuhan: 'japan', guangzhou: 'japan', singapore: 'japan', manila: 'japan',
       },
     },
   ];
@@ -698,6 +879,29 @@
     { id: 'los_angeles', name: '洛杉矶', lon: -118.24, lat: 34.05, theater: 'america', terrain: 'port', port: true, vp: 14, ic: 16, owner: 'usa' },
     { id: 'seattle', name: '西雅图', lon: -122.33, lat: 47.61, theater: 'america', terrain: 'port', port: true, vp: 10, ic: 12, owner: 'usa' },
     { id: 'halifax', name: '哈利法克斯', lon: -63.57, lat: 44.65, theater: 'america', terrain: 'port', port: true, vp: 10, ic: 6, owner: 'uk' },
+    // ── 非洲/地中海与太平洋/印缅 22 座扩充关键战略据点 ──
+    { id: 'af_sidi_barranni', name: '西迪巴拉尼', lon: 25.92, lat: 31.61, theater: 'africa', terrain: 'desert', port: true, vp: 8, ic: 2, owner: 'uk' },
+    { id: 'af_bardia', name: '巴迪亚要塞', lon: 25.09, lat: 31.76, theater: 'africa', terrain: 'fort', port: true, vp: 9, ic: 2, fort: 2, owner: 'italy' },
+    { id: 'af_gazala', name: '加查拉防线', lon: 23.38, lat: 32.16, theater: 'africa', terrain: 'desert', port: false, vp: 11, ic: 2, fort: 2, owner: 'italy' },
+    { id: 'af_agedabia', name: '阿杰达比亚', lon: 20.23, lat: 30.75, theater: 'africa', terrain: 'desert', port: false, vp: 8, ic: 2, owner: 'italy' },
+    { id: 'af_sirte', name: '锡尔特湾', lon: 16.59, lat: 31.21, theater: 'africa', terrain: 'desert', port: true, vp: 8, ic: 2, owner: 'italy' },
+    { id: 'af_misurata', name: '米苏拉塔港', lon: 15.09, lat: 32.38, theater: 'africa', terrain: 'port', port: true, vp: 8, ic: 3, owner: 'italy' },
+    { id: 'af_mareth', name: '马雷斯防线', lon: 10.29, lat: 33.63, theater: 'africa', terrain: 'fort', port: false, vp: 12, ic: 2, fort: 3, owner: 'italy' },
+    { id: 'af_kasserine', name: '凯塞林山口', lon: 8.83, lat: 35.17, theater: 'africa', terrain: 'mountain', port: false, vp: 11, ic: 2, fort: 1, owner: 'france' },
+    { id: 'eu_syracuse', name: '锡拉库扎港', lon: 15.29, lat: 37.08, theater: 'europe', terrain: 'port', port: true, vp: 10, ic: 3, owner: 'italy' },
+    { id: 'eu_gela', name: '杰拉滩头', lon: 14.25, lat: 37.07, theater: 'europe', terrain: 'port', port: true, vp: 10, ic: 2, owner: 'italy' },
+    { id: 'my_kota_bharu', name: '哥打巴鲁', lon: 102.24, lat: 6.13, theater: 'pacific', terrain: 'jungle', port: true, vp: 9, ic: 3, owner: 'uk' },
+    { id: 'my_kuantan', name: '关丹港', lon: 103.33, lat: 3.81, theater: 'pacific', terrain: 'port', port: true, vp: 9, ic: 3, owner: 'uk' },
+    { id: 'my_johor', name: '柔佛新山', lon: 103.75, lat: 1.49, theater: 'pacific', terrain: 'jungle', port: false, vp: 10, ic: 3, owner: 'uk' },
+    { id: 'pac_tinian', name: '提尼安岛机场', lon: 145.62, lat: 15.00, theater: 'pacific', terrain: 'fort', port: true, vp: 12, ic: 3, fort: 2, owner: 'japan' },
+    { id: 'pg_milne_bay', name: '米尔恩湾', lon: 150.45, lat: -10.31, theater: 'pacific', terrain: 'jungle', port: true, vp: 9, ic: 2, owner: 'uk' },
+    { id: 'pac_tulagi', name: '图拉吉基地', lon: 160.15, lat: -9.10, theater: 'pacific', terrain: 'port', port: true, vp: 10, ic: 2, owner: 'japan' },
+    { id: 'pac_santa_cruz', name: '圣克鲁斯群岛', lon: 165.85, lat: -10.72, theater: 'pacific', terrain: 'port', port: true, vp: 9, ic: 1, owner: 'usa' },
+    { id: 'pac_enewetak', name: '埃尼威托克环礁', lon: 162.33, lat: 11.46, theater: 'pacific', terrain: 'port', port: true, vp: 10, ic: 2, owner: 'japan' },
+    { id: 'mm_yenangyaung', name: '仁安羌油田', lon: 94.88, lat: 20.46, theater: 'pacific', terrain: 'plain', port: false, vp: 11, ic: 5, owner: 'uk' },
+    { id: 'mm_toungoo', name: '东吁公路枢纽', lon: 96.43, lat: 18.94, theater: 'pacific', terrain: 'jungle', port: false, vp: 10, ic: 3, owner: 'uk' },
+    { id: 'mm_meiktila', name: '梅克蒂拉枢纽', lon: 95.86, lat: 20.88, theater: 'pacific', terrain: 'plain', port: false, vp: 12, ic: 4, owner: 'uk' },
+    { id: 'in_ledo', name: '列多起点', lon: 95.74, lat: 27.30, theater: 'pacific', terrain: 'mountain', port: false, vp: 10, ic: 4, owner: 'uk' },
   ];
 
   // 全球干线铁路(rail) + 公路通道(land) + 跨海战略航线(sea) —— 与国内战场同款三级交通补给网
@@ -764,6 +968,22 @@
     ['rangoon', 'mandalay', 'rail'], ['mandalay', 'kunming', 'land'], ['mandalay', 'calcutta', 'land'], ['calcutta', 'delhi', 'rail'], ['delhi', 'bombay', 'rail'], ['bombay', 'suez', 'sea'],
     ['jakarta', 'surabaya', 'rail'], ['surabaya', 'darwin', 'sea'], ['darwin', 'port_moresby', 'sea'], ['darwin', 'sydney', 'land'], ['port_moresby', 'rabaul', 'sea'], ['rabaul', 'guadalcanal', 'sea'],
     ['new_york', 'boston', 'rail'], ['boston', 'halifax', 'rail'], ['halifax', 'london', 'sea'], ['detroit', 'chicago', 'rail'], ['chicago', 'new_orleans', 'rail'], ['chicago', 'seattle', 'rail'], ['chicago', 'los_angeles', 'rail'], ['los_angeles', 'san_francisco', 'rail'], ['san_francisco', 'seattle', 'rail'],
+    // ── 非洲/地中海与太平洋/印缅 22 城交通航运大网 ──
+    ['el_alamein', 'af_mersa_matruh', 'rail'], ['af_mersa_matruh', 'af_sidi_barranni', 'land'], ['af_sidi_barranni', 'af_bardia', 'land'], ['af_bardia', 'tobruk', 'land'],
+    ['tobruk', 'af_gazala', 'land'], ['af_gazala', 'benghazi', 'land'], ['benghazi', 'af_agedabia', 'land'], ['af_agedabia', 'af_sirte', 'land'],
+    ['af_sirte', 'af_misurata', 'land'], ['af_misurata', 'tripoli', 'land'], ['tripoli', 'af_mareth', 'land'], ['af_mareth', 'af_sfax', 'land'],
+    ['af_sfax', 'tunis', 'rail'], ['af_mareth', 'af_kasserine', 'land'], ['af_kasserine', 'tunis', 'land'], ['af_kasserine', 'algiers', 'land'],
+    ['tunis', 'af_bizerte', 'rail'], ['af_bizerte', 'eu_gela', 'sea'], ['eu_gela', 'palermo', 'rail'], ['eu_gela', 'eu_syracuse', 'rail'],
+    ['eu_syracuse', 'eu_messina', 'rail'], ['eu_messina', 'naples', 'rail'], ['eu_syracuse', 'taranto', 'sea'], ['eu_syracuse', 'mt_valletta', 'sea'], ['mt_valletta', 'tripoli', 'sea'],
+    ['bangkok', 'my_kota_bharu', 'rail'], ['my_kota_bharu', 'my_kuantan', 'land'], ['my_kuantan', 'my_kuala_lumpur', 'land'], ['my_kuala_lumpur', 'my_johor', 'rail'],
+    ['my_johor', 'singapore', 'rail'], ['my_kuantan', 'singapore', 'sea'], ['my_kota_bharu', 'saigon', 'sea'],
+    ['calcutta', 'in_ledo', 'rail'], ['in_ledo', 'mm_myitkyina', 'land'], ['mm_myitkyina', 'mm_lashio', 'land'], ['mm_lashio', 'kunming', 'land'],
+    ['in_ledo', 'in_kohima', 'land'], ['in_kohima', 'in_imphal', 'land'], ['in_imphal', 'mm_meiktila', 'land'], ['mm_meiktila', 'mandalay', 'rail'],
+    ['mm_meiktila', 'mm_yenangyaung', 'land'], ['mm_yenangyaung', 'rangoon', 'land'], ['mm_meiktila', 'mm_toungoo', 'rail'], ['mm_toungoo', 'rangoon', 'rail'], ['mandalay', 'mm_lashio', 'rail'],
+    ['port_moresby', 'pg_milne_bay', 'sea'], ['pg_milne_bay', 'guadalcanal', 'sea'], ['rabaul', 'pac_tulagi', 'sea'], ['pac_tulagi', 'guadalcanal', 'sea'],
+    ['guadalcanal', 'pac_santa_cruz', 'sea'], ['pac_santa_cruz', 'pac_tarawa', 'sea'], ['pac_truk', 'pac_kwajalein', 'sea'], ['pac_kwajalein', 'pac_enewetak', 'sea'],
+    ['pac_enewetak', 'midway', 'sea'], ['pac_enewetak', 'pac_saipan', 'sea'], ['pac_saipan', 'pac_tinian', 'sea'], ['pac_tinian', 'pac_guam', 'sea'],
+    ['pac_guam', 'pac_peleliu', 'sea'], ['pac_saipan', 'iwo_jima', 'sea'],
   ];
 
   // 自动将所有扩充城市的默认归属补入各剧本 owners（未显式覆盖的新城沿用其历史 defaultOwner）

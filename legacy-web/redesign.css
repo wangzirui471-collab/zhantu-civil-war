@@ -98,7 +98,7 @@ html, body {
   color: #f7ebd2;
 }
 .clock-label {
-  font-size: 9.5px !important;
+  font-size: 10px !important;
 }
 .clock-controls button.control,
 .speed button {
@@ -336,18 +336,57 @@ html, body {
   text-overflow: ellipsis;
 }
 
-/* 桌面端通知提示移至西北左上铭牌下方居中，完全不互相压字 */
+/* 桌面端通知提示紧贴地图左上铭牌下方（避开左栏），不压标题也不挡战场 */
 #toast {
-  top: 132px !important;
+  top: 136px !important;
   bottom: auto !important;
-  border-radius: 999px !important;
-  padding: 7px 16px !important;
+  left: 222px !important;
+  transform: none !important;
+  max-width: min(350px, calc(100vw - 260px));
+  border-radius: 10px !important;
+  padding: 7px 14px !important;
   background: rgba(16, 24, 29, 0.94) !important;
   border: 1px solid var(--rd-border-strong) !important;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58) !important;
   backdrop-filter: blur(8px);
   z-index: 9500 !important;
   pointer-events: none;
+}
+body.view-map-only #toast,
+.app:has(.workspace.map-expanded) #toast {
+  left: 16px !important;
+}
+body.view-map-only #toast {
+  top: 56px !important;
+}
+
+/* 战争横幅平时置顶中线以下，若场上展开战况面板则自动移至左侧空区下方，彻底远离战术展开区与战况弹窗 */
+#war-fx-banner-host {
+  top: 94px !important;
+  bottom: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  max-width: min(440px, calc(100vw - 260px));
+}
+body:has(.battle-hud:not([hidden])) #war-fx-banner-host {
+  top: 186px !important;
+  left: 222px !important;
+  transform: none !important;
+  max-width: min(340px, calc(100vw - 260px));
+}
+.war-fx-banner {
+  min-width: 220px !important;
+  max-width: min(440px, calc(100vw - 32px)) !important;
+  padding: 9px 16px !important;
+}
+
+/* 新手教程卡片固定在左上角铭牌之下，绝不与右上战况面板或战区面板重合 */
+.tutorial-card {
+  top: 56px !important;
+  left: 12px !important;
+  right: auto !important;
+  width: min(296px, calc(100% - 24px)) !important;
+  z-index: 32 !important;
 }
 
 /* 右上角地图工具条 */
@@ -413,10 +452,10 @@ html, body {
   background: rgba(62, 54, 34, 0.88) !important;
 }
 .hoi-theater-card strong {
-  font-size: 11px !important;
+  font-size: 11.5px !important;
 }
 .hoi-theater-card small {
-  font-size: 9.5px !important;
+  font-size: 10.5px !important;
 }
 
 .battle-hud {
@@ -778,7 +817,22 @@ dialog#dialog:not(.hoi-ww2-full) {
   gap: 6px;
 }
 
-/* ── 8. 中等宽度与 1024px 展开抽屉避让 ── */
+/* ── 8. 中等宽度 (1280px 展开抽屉) 与 1024px 展开抽屉避让 ── */
+@media (max-width: 1340px) {
+  .workspace.inspector-open .hoi-theaters {
+    display: none !important;
+  }
+  .workspace.inspector-open .battle-hud {
+    right: 12px !important;
+    width: min(350px, calc(100% - 24px)) !important;
+  }
+  .workspace.inspector-open .map-top-right {
+    max-width: calc(100% - 210px) !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+  }
+}
+
 @media (max-width: 1100px) {
   .workspace.inspector-open .hoi-theaters {
     display: none !important;
@@ -931,9 +985,43 @@ dialog#dialog:not(.hoi-ww2-full) {
   #toast {
     top: auto !important;
     bottom: 10px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
     max-width: calc(100vw - 24px);
     padding: 6px 12px !important;
     font-size: 12px !important;
     border-radius: 10px !important;
   }
+}
+
+/* ── 10. 纯地图沉浸视图防坍塌修复 ── */
+body.view-map-only .app {
+  grid-template-rows: minmax(0, 1fr) !important;
+  height: 100dvh !important;
+}
+body.view-map-only .workspace {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+body.view-map-only .map-workspace {
+  order: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+body.view-map-only #war-fx-banner-host {
+  bottom: 24px !important;
+}
+
+.map-view-modes .view-label,
+.gen-card small,
+.battle-hud-strength span,
+.battle-hud-note,
+.capital-tag,
+.industry-card header span,
+.industry-card .subtext {
+  font-size: 10px !important;
 }

@@ -330,4 +330,10 @@ globalThis.CivilWarPortraits = {
   "隆美尔": { file: "portraits/erwin-rommel.jpg", source: "https://en.wikipedia.org/wiki/Erwin_Rommel", credit: "历史档案照" },
   "伦德施泰特": { file: "portraits/gerd-von-rundstedt.jpg", source: "https://en.wikipedia.org/wiki/Gerd_von_Rundstedt", credit: "历史档案照" },
   "博克": { file: "portraits/fedor-von-bock.jpg", source: "https://en.wikipedia.org/wiki/Fedor_von_Bock", credit: "历史档案照" },
+  "哈尔西": { file: "portraits/william-halsey.jpg", source: "https://en.wikipedia.org/wiki/William_Halsey_Jr.", credit: "美军历史档案" },
+  "斯普鲁恩斯": { file: "portraits/raymond-spruance.jpg", source: "https://en.wikipedia.org/wiki/Raymond_A._Spruance", credit: "美军历史档案" },
+  "南云忠一": { file: "portraits/chuichi-nagumo.jpg", source: "https://en.wikipedia.org/wiki/Ch%C5%ABichi_Nagumo", credit: "历史档案照" },
+  "亚历山大": { file: "portraits/harold-alexander.jpg", source: "https://en.wikipedia.org/wiki/Harold_Alexander,_1st_Earl_Alexander_of_Tunis", credit: "英国陆军历史档案" },
+  "梅塞": { file: "portraits/giovanni-messe.jpg", source: "https://en.wikipedia.org/wiki/Giovanni_Messe", credit: "意大利历史档案照" },
+  "凯塞林": { file: "portraits/albert-kesselring.jpg", source: "https://en.wikipedia.org/wiki/Albert_Kesselring", credit: "历史档案照" },
 };

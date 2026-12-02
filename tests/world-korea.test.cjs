@@ -57,10 +57,10 @@ test('共方/志愿军可调用苏联米格-15 机群、喀秋莎火箭炮齐射
   assert.equal(state.stock.ccp.armor, armorBefore + 35);
 });
 
-test('二战全球战役数据完整包含美/苏/英/法/日/德/中七大阵营、7位国家领导人、铁路网与 16 大历史剧本', () => {
-  assert.deepEqual(Object.keys(WW2.factions).sort(), ['china', 'france', 'germany', 'japan', 'uk', 'usa', 'ussr']);
-  assert.equal(WW2.leaders.length, 7);
-  assert.equal(WW2.scenarios.length, 16);
+test('二战全球战役数据完整包含美/苏/英/法/日/德/意/中八大阵营、12位统帅档案、铁路网与 24 大历史剧本', () => {
+  assert.deepEqual(Object.keys(WW2.factions).sort(), ['china', 'france', 'germany', 'italy', 'japan', 'uk', 'usa', 'ussr']);
+  assert.ok(WW2.leaders.length >= 12);
+  assert.ok(WW2.scenarios.length >= 24);
   assert.ok(WW2.cities.length >= 60);
   assert.ok(WW2.routes.some(r => r[2] === 'rail'), '应包含双轨战略铁路网');
   assert.ok(WW2.routes.length >= 85);
@@ -250,6 +250,11 @@ test('国共内战主战场同步 HOI4 深度玩法：燃油、四大军工设�
   assert.equal(Engine.buildCivilRadar(Data, st).ok, true);
   assert.equal(Engine.relocateCivilIndustry(Data, st).ok, true);
   assert.equal(Engine.suppressCivilResistance(Data, st).ok, true);
+  // 未派遣海域任务前不可空发三排海战，具备港口与制海舰队并派遣海上巡逻后可正常开打
+  assert.equal(Engine.civilNavalThreeLineBattle(Data, st).ok, false);
+  st.owners.shanghai = 'ccp';
+  st.navy.ccp.warships = Math.max(20, st.navy.ccp.warships || 0);
+  assert.equal(Engine.setNavalMission(st, '黄海', 'patrol').ok, true);
   const nav = Engine.civilNavalThreeLineBattle(Data, st);
   assert.equal(nav.ok, true);
   assert.ok(st.hoiExtra.lastNavalBattle && st.hoiExtra.lastNavalBattle.atk && st.hoiExtra.lastNavalBattle.def);
