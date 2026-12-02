@@ -703,14 +703,27 @@
     let queryText = '';
     let selected = ALL_ROSTER[0];
 
+    const resolveLeaderFlag = (l) => {
+      const txt = `${l.id || ''} ${l.name || ''} ${l.nation || ''} ${l.theater || ''}`;
+      if (/stalin|zhukov|rokossovsky|苏联|苏维埃|科涅夫|华西列夫斯基|戈沃罗夫|阔日杜布/.test(txt)) {
+        return { src: '../assets/flags/ussr.svg', label: '苏维埃社会主义共和国联盟' };
+      }
+      return null;
+    };
+
     const statLabels = ['战略统筹', '火力投送', '机动穿插', '工业动员', '全军士气'];
     const renderDetail = () => {
       const stats = selected.stats || [88, 86, 85, 84, 88];
+      const flag = resolveLeaderFlag(selected);
+      const flagHtml = flag ? `<img class="zi-detail-flag" src="${flag.src}" alt="${flag.label}" title="${flag.label}">` : '';
       detail.innerHTML = `
         <div class="zi-detail-portrait">
           <img src="${selected.portrait}" alt="${selected.name}">
           <div class="zi-detail-title">
-            <h3>${selected.name}</h3>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <h3>${selected.name}</h3>
+              ${flagHtml}
+            </div>
             <span class="zi-detail-nation">${selected.nation}</span>
             <div style="margin-top:6px;font-size:11.5px;color:#9eb5a6;">${selected.theater}</div>
           </div>
@@ -786,15 +799,18 @@
       countEl.textContent = q
         ? `搜索命中 ${list.length} 位将领`
         : `本类共 ${list.length} 位真实历史人物`;
-      grid.innerHTML = list.map((l) => `
+      grid.innerHTML = list.map((l) => {
+        const flag = resolveLeaderFlag(l);
+        const flagTag = flag ? `<img class="zi-card-flag" src="${flag.src}" alt="${flag.label}" title="${flag.label}">` : '';
+        return `
         <button type="button" class="zi-leader-card ${l.id === selected.id ? 'is-selected' : ''}" data-leader="${l.id}">
-          <div class="zi-photo-box"><img src="${l.portrait}" alt="${l.name}" loading="lazy"></div>
+          <div class="zi-photo-box">${flagTag}<img src="${l.portrait}" alt="${l.name}" loading="lazy"></div>
           <div class="zi-leader-card-meta">
             <strong>${l.name}</strong>
             <small>${l.nation}</small>
           </div>
-        </button>
-      `).join('');
+        </button>`;
+      }).join('');
       grid.querySelectorAll('.zi-leader-card').forEach((card) => {
         card.onclick = () => {
           selected = ALL_ROSTER.find((x) => x.id === card.dataset.leader) || ALL_ROSTER[0];

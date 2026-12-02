@@ -2012,7 +2012,16 @@
       const marked = new Set(layers.flatMap((layer) => layer.points || []));
       const awarded = [];
       let labeled = 0;
+      const selUnitObj = selection.unit ? state.units.find((u) => u.id === selection.unit) : null;
+      const attackTargets = new Set();
+      if (selUnitObj && selUnitObj.side === state.player && selUnitObj.strength > 0) {
+        for (const [a, b] of (data.links || [])) {
+          if (a === selUnitObj.city && state.owners[b] && state.owners[b] !== state.player) attackTargets.add(b);
+          if (b === selUnitObj.city && state.owners[a] && state.owners[a] !== state.player) attackTargets.add(a);
+        }
+      }
       const rank = (city) => (city.id === selection.city ? 80 : 0) + (city.id === highlightedCity ? 60 : 0)
+        + (attackTargets.has(city.id) ? 35 : 0)
         + (cityPreview(city.id)?.result.ok ? 30 : 0)
         + (marked.has(city.id) ? 24 : 0) + (important.has(city.id) ? 12 : 0) + city.value;
       for (const city of data.cities.slice().sort((a, b) => rank(b) - rank(a))) {
@@ -2025,6 +2034,17 @@
         const highlight = marked.has(city.id);
         const focused = highlightedCity === city.id;
         const valid = cityPreview(city.id)?.result.ok;
+        if (attackTargets.has(city.id)) {
+          brush.save();
+          const pulse = 10.5 + Math.sin(Date.now() / 260) * 1.6;
+          brush.beginPath();
+          brush.arc(x, y, pulse, 0, Math.PI * 2);
+          brush.setLineDash([4, 3]);
+          brush.strokeStyle = '#ff6b4a';
+          brush.lineWidth = 1.8;
+          brush.stroke();
+          brush.restore();
+        }
         if (selected || highlight) {
           brush.beginPath();
           brush.arc(x, y, selected ? 9 : 6.2, 0, Math.PI * 2);
@@ -2682,19 +2702,19 @@
           if (share <= 0) return;
           const [x, y] = project(base.lon, base.lat);
           if (!inMap(x, y)) return;
-          const drawIcons = share;
-          const sz = equipmentPx(zoomLevel() === 'national' ? 22 : 34, 'aircraft');
+          const drawIcons = Math.min(3, share);
+          const sz = equipmentPx(zoomLevel() === 'national' ? 20 : 28, 'aircraft');
           for (let i = 0; i < drawIcons; i++) {
-            const cols = Math.min(drawIcons, 8);
-            const px = x + (i % cols - (cols - 1) / 2) * (sz * .5), py = y - 42 - Math.floor(i / cols) * (sz * .48);
+            const cols = Math.min(drawIcons, 3);
+            const px = x + (i % cols - (cols - 1) / 2) * (sz * .55), py = y - 34 - Math.floor(i / cols) * (sz * .45);
             if (humanRenderer && options.models3d) brush.drawImage(humanRenderer.frame(side, false, 0, 'aircraft', 'idle'), px - sz / 2, py - sz / 2, sz, sz);
-            else { brush.font = '14px sans-serif'; brush.fillStyle = side === 'cccp' ? '#a54f40' : '#406e82'; brush.fillText('✈', px - 7, py); }
+            else { brush.font = '13px sans-serif'; brush.fillStyle = side === 'ccp' ? '#a54f40' : '#406e82'; brush.fillText('✈', px - 7, py); }
           }
           if (zoomLevel() !== 'national') {
-            brush.save(); brush.font = '600 9px "Microsoft YaHei UI", sans-serif';
-            brush.textAlign = 'center'; brush.lineWidth = 3; brush.strokeStyle = '#1b2b32e8';
-            const label = '空军示意 ' + basePlanes + '架（' + share + '标）';
-            brush.strokeText(label, x, y - 56); brush.fillStyle = '#fff0cc'; brush.fillText(label, x, y - 56); brush.restore();
+            brush.save(); brush.font = '700 9.5px "Microsoft YaHei UI", sans-serif';
+            brush.textAlign = 'center'; brush.lineWidth = 2.8; brush.strokeStyle = '#141e26e8';
+            const label = '✈ ' + basePlanes;
+            brush.strokeText(label, x, y - 48); brush.fillStyle = '#fff0cc'; brush.fillText(label, x, y - 48); brush.restore();
           }
         });
       }

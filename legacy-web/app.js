@@ -7,6 +7,23 @@
   const Timeline = globalThis.CivilWarTimeline;
   const SaveStore = globalThis.CivilWarSaveStore;
   const Portraits = globalThis.CivilWarPortraits || {};
+  let selectedNationId = null;
+  const PORTRAIT_ALIAS = {
+    mao: '毛泽东', zhu: '朱德', chiang: '蒋介石', lin: '林彪', linbiao: '林彪', 林总: '林彪',
+    duyuming: '杜聿明', su: '粟裕', chenyi: '陈毅', peng: '彭德怀', 西北野战军系统: '彭德怀',
+    比约特: '夏尔·戴高乐', 薛岳: '陈诚', 华野: '粟裕', 中野: '刘伯承',
+  };
+  function resolvePortraitUrl(leaderOrName) {
+    if (!leaderOrName) return '';
+    const isObj = typeof leaderOrName === 'object';
+    const rawName = isObj ? (leaderOrName.name || '') : String(leaderOrName);
+    const rawId = isObj ? (leaderOrName.id || '') : String(leaderOrName);
+    const key = PORTRAIT_ALIAS[rawName] || PORTRAIT_ALIAS[rawId] || rawName;
+    const hit = Portraits[key] || Portraits[rawName] || Portraits[rawId];
+    const file = (isObj && leaderOrName.portrait) || (typeof hit === 'string' ? hit : hit?.file) || '';
+    if (!file) return '';
+    return file.startsWith('..') || file.startsWith('http') || file.startsWith('data:') ? file : '../' + file;
+  }
   const $ = (id) => document.getElementById(id);
   if (!Data || !Engine || !Timeline) {
     $('latest-event').textContent = '游戏数据未加载。请将 index.html 和同目录文件一起保留后重新打开。';
@@ -504,20 +521,27 @@
   function renderHeader() {
     const rawSideName = sides[state.player] || '';
     const tm = Data?.theaterMode || 'civil';
-    const shortSide = tm === 'ww2'
-      ? (state.player === 'ccp' ? '反法西斯同盟国' : '轴心国联盟')
-      : tm === 'korea'
-        ? (state.player === 'ccp' ? '中朝联合部队' : '联合国军')
-        : rawSideName;
+    const isUssr = tm === 'ww2' && selectedNationId === 'ussr' && state.player === 'ccp';
+    const shortSide = isUssr
+      ? '苏维埃联盟'
+      : tm === 'ww2'
+        ? (state.player === 'ccp' ? '反法西斯同盟国' : '轴心国联盟')
+        : tm === 'korea'
+          ? (state.player === 'ccp' ? '中朝联合部队' : '联合国军')
+          : rawSideName;
     $('player-name').textContent = shortSide;
     $('player-name').title = rawSideName;
     $('player-dot').className = 'dot ' + state.player;
     const flagEl = $('hoi-flag-badge');
     if (flagEl) {
-      flagEl.className = 'hoi-flag-badge ' + state.player;
-      flagEl.textContent = tm === 'ww2'
-        ? (state.player === 'ccp' ? '✪' : '✠')
-        : (state.player === 'ccp' ? '★' : '☀');
+      flagEl.className = 'hoi-flag-badge ' + state.player + (isUssr ? ' is-ussr' : '');
+      if (isUssr) {
+        flagEl.innerHTML = '<img src="../assets/flags/ussr.svg" alt="苏联国旗" class="hoi-flag-img">';
+      } else {
+        flagEl.textContent = tm === 'ww2'
+          ? (state.player === 'ccp' ? '✪' : '✠')
+          : (state.player === 'ccp' ? '★' : '☀');
+      }
     }
     const selfBanner = $('self-banner');
     if (selfBanner) selfBanner.hidden = !selfProclaimed;
@@ -586,7 +610,6 @@
       byGroup.get(key).push(u);
     }
     const groups = [...byGroup.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 6);
-    const dockAlias = { '林总': '林彪', '西北野战军系统': '彭德怀', '比约特': '夏尔·戴高乐', '薛岳': '陈诚', '华野': '粟裕', '中野': '刘伯承' };
     dock.innerHTML = groups.map(([key, list]) => {
       const leadUnit = list.find(u => u.leader && leadersById.get(u.leader)) || list[0];
       const leader = leadUnit?.leader ? leadersById.get(leadUnit.leader) : null;
@@ -594,10 +617,7 @@
       const title = leader?.name || grp?.name || (regions[key] || '主力集团');
       const total = list.reduce((s, u) => s + u.strength, 0);
       const active = list.every(u => selectedUnits.has(u.id)) && list.length > 0;
-      const lookupName = dockAlias[title] || leader?.name || title;
-      const hit = globalThis.CivilWarPortraits?.[lookupName];
-      const rawFile = leader?.portrait || (typeof hit === 'string' ? hit : hit?.file);
-      const img = rawFile ? (rawFile.startsWith('..') ? rawFile : '../' + rawFile) : null;
+      const img = resolvePortraitUrl(leader || title);
       const avatar = img ? '<img src="' + img + '" alt="' + escape(title) + '">'
         : '<span class="gen-monogram">' + escape(title.slice(0, 1)) + '</span>';
       return '<button type="button" class="gen-card" data-gen-group="' + escape(key) + '" aria-pressed="' + active
@@ -840,8 +860,9 @@
 
   function leaderCard(leader) {
     const portrait = Portraits[leader.name];
+    const pUrl = resolvePortraitUrl(leader);
     const currentSide = state.leaderTransfers?.[leader.id] || leader.side;
-    const image = portrait?.file ? '<img src="' + escape(portrait.file) + '" alt="' + escape(leader.name) + '历史照片">'
+    const image = pUrl ? '<img src="' + escape(pUrl) + '" alt="' + escape(leader.name) + '历史照片">'
       : '<span class="portrait-placeholder" aria-hidden="true">' + escape(leader.name[0]) + '</span>';
     return '<div class="card leader-card">' + image + '<div><h3>' + escape(leader.name) + '</h3><p>'
       + escape(leader.role || '') + '</p><p>' + sideTag(currentSide)
@@ -889,12 +910,12 @@
     const strength = own ? format(unit.strength) : estimate();
     const orderLabel = unit.order ? (commands[unit.order.type] || '行动') + ' · ' + cityName(unit.order.target)
       + (unit.orderDays > 0 ? ' · 约 ' + unit.orderDays + ' 天' : '') : '待命';
-    const photo = leader && Portraits[leader.name];
+    const photoUrl = resolvePortraitUrl(leader);
     const design = unitDesignOf(state, unit);
     const stats = design ? designStatsOf(state, unit.side, design) : null;
     const traits = leader ? leaderTraitsOf(state, leader.id) : [];
     const portrait = leader ? '<button class="commander-chip" type="button" data-leader="' + escape(leader.id) + '">'
-      + (photo ? '<img src="' + escape(photo.file) + '" alt="' + escape(leader.name) + '">' : '')
+      + (photoUrl ? '<img src="' + escape(photoUrl) + '" alt="' + escape(leader.name) + '">' : '')
       + '<span>司令官<strong>' + escape(leader.name) + '</strong>'
       + (traits.length ? '<small>' + escape(traits.map((trait) => trait.name).join('/')) + ' · 等级 '
         + format(leaderLevelOf(state, leader.id)) + '</small>' : '') + '</span></button>' : '';
@@ -1075,15 +1096,17 @@
       }
       const local = entries.filter(importantBrief);
       if (local.length) recentBrief = local.at(-1);
-      // 战况音频与华丽战场特效联动
+      // 战况音频与华丽战场特效联动（加冷却节流防二战连弹遮挡地图）
       if (typeof window !== 'undefined' && (window.WarAudio || window.WarFX)) {
+        const nowTs = Date.now();
         const capEntry = entries.find((e) => e.type === 'capture' || /攻克|光复|占领|解放/.test(e.text || ''));
         const battleEntry = entries.find((e) => e.type === 'battle' || e.type === 'battle-end' || /激战|交战|击退|合围/.test(e.text || ''));
-        if (capEntry) {
+        if (capEntry && nowTs - (window.__zhantuLastBannerAt || 0) >= 3200) {
+          window.__zhantuLastBannerAt = nowTs;
           const isMine = capEntry.side ? capEntry.side === state.player : true;
           window.WarAudio?.play(isMine ? 'victory' : 'alert');
           window.WarFX?.showBanner(isMine ? '前线捷报 · 攻克重镇' : '战局急报 · 防线变动', capEntry.text || '战线发生重要推进', isMine ? 'victory' : 'warning');
-          window.WarFX?.shakeScreen(1.3);
+          window.WarFX?.shakeScreen(1.2);
         } else if (battleEntry) {
           window.WarAudio?.play('battleCannon');
           const mapEl = document.querySelector('#map-canvas, canvas');
@@ -1416,7 +1439,7 @@
         + '</div>'
         + '<div style="display:flex;gap:5px;margin-top:7px;flex-wrap:wrap;align-items:center;">'
         + '<span style="font-size:11.5px;color:#dfd4b4;">⏳ 提前多久进入该战役：</span>'
-        + [[0, '当日直接开战'], [30, '提前 30 天'], [90, '提前 90 天 (3个月)'], [180, '提前 180 天 (半年)'], [365, '提前 365 天 (1年从零备战)']].map(([d, lbl]) =>
+        + [[0, '当日直接开战'], [30, '提前 30 天'], [90, '提前 90 天 (3个月)'], [180, '提前 180 天 (半年)'], [365, '提前 1 年备战']].map(([d, lbl]) =>
           '<button type="button" data-uni-prep="' + d + '" aria-pressed="' + (pickedPrep === d) + '" style="font-size:11px;padding:3px 7px;">' + lbl + '</button>').join('')
         + '</div></div>'
         + '<div class="hoi-doctrine-grid">'
@@ -1427,7 +1450,7 @@
     };
 
     const titleText = opts.isStartup
-      ? '⚔ 战图 · 开局战区选择（二战 / 国共内战 / 朝鲜战争 / 全球沙盒）'
+      ? '⚔ 战图 · 开局战区选择（二战 / 内战 / 朝战 / 全球）'
       : '⚔ 战图 · 统一世界大沙盘开局大厅（HOI4 高自由度模式）';
     const body = showDialog(titleText, '<div id="uni-lobby-wrap">' + renderEraHtml() + '</div>');
     const bind = () => {
@@ -1844,7 +1867,7 @@
     const factionProfiles = {
       ccp: {
         leader: '毛泽东 · 朱德',
-        portrait: globalThis.CivilWarPortraits?.mao || globalThis.CivilWarPortraits?.linbiao || '',
+        portrait: resolvePortraitUrl('毛泽东') || resolvePortraitUrl('林彪'),
         flag: 'linear-gradient(135deg,#9f1c1c 0%,#c73030 65%,#e4b84b 100%)',
         emblem: '★',
         doctrine: '灵活机动运动战 · 人民战争',
@@ -1857,7 +1880,7 @@
       },
       roc: {
         leader: '蒋介石 · 陈诚',
-        portrait: globalThis.CivilWarPortraits?.chiang || globalThis.CivilWarPortraits?.duyuming || '',
+        portrait: resolvePortraitUrl('蒋介石') || resolvePortraitUrl('杜聿明'),
         flag: 'linear-gradient(135deg,#183a7a 0%,#2656a8 55%,#b82929 55%,#c73535 100%)',
         emblem: '☀',
         doctrine: '重点进攻 · 铁路据点固守',
@@ -2109,7 +2132,7 @@
       const l = u?.leader ? leadersById.get(u.leader) : null;
       return {
         name: l?.name || (u ? u.name : '前线指挥官'),
-        img: l && globalThis.CivilWarPortraits?.[l.id],
+        img: resolvePortraitUrl(l || (u && u.name)),
         traits: (l?.traits || []).slice(0, 2).join(' · ') || '野战指挥',
       };
     };
@@ -6105,14 +6128,17 @@
   // 对桌面开场大厅暴露轻量入口桥接，完全复用引擎建局与教程逻辑
   window.ZhantuEntry = {
     startCivil(side = 'ccp', scenarioId = 'war1946', leaderName = null) {
+      selectedNationId = null;
       dialog.close();
       launchUnifiedTheater('civil', scenarioId, side, { prepDays: 0, sandboxEndless: false, leaderName });
     },
     startKorea(side = 'ccp', scenarioId = 'kw-1950-11', leaderName = null) {
+      selectedNationId = null;
       dialog.close();
       launchUnifiedTheater('korea', scenarioId, side, { prepDays: 0, sandboxEndless: true, leaderName });
     },
     startWW2(nationId = 'usa', scenarioId = null, leaderName = null) {
+      selectedNationId = nationId;
       dialog.close();
       const picked = scenarioId || (WW2?.scenarios?.[0]?.id || 'ww2-1941-barbarossa');
       const side = (nationId === 'ger' || nationId === 'jpn' || nationId === 'ita') ? 'roc' : 'ccp';

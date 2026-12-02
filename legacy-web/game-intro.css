@@ -576,6 +576,33 @@
   filter: contrast(1.06) sepia(0.14);
 }
 
+.zi-photo-box img.zi-card-flag {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 34px;
+  height: 20px;
+  object-fit: cover;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 224, 150, 0.85);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.78);
+  filter: none;
+  z-index: 3;
+}
+
+.zi-detail-flag {
+  width: 38px !important;
+  height: 22px !important;
+  min-width: 38px;
+  min-height: 22px;
+  object-fit: cover;
+  border-radius: 2px;
+  border: 1px solid #e4bc69 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  filter: none !important;
+  flex-shrink: 0;
+}
+
 .zi-leader-card-meta {
   padding: 9px 10px 10px;
   background: linear-gradient(180deg, #1b232c, #11161c);

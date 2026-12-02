@@ -320,14 +320,12 @@
     `;
     el.querySelector('.war-fx-banner-title').textContent = title;
     if (subtitle) el.querySelector('.war-fx-banner-sub').textContent = subtitle;
+    bannerHost.innerHTML = '';
     bannerHost.appendChild(el);
-    while (bannerHost.children.length > 3) {
-      bannerHost.firstChild.remove();
-    }
     setTimeout(() => {
       el.classList.add('is-leaving');
-      setTimeout(() => el.remove(), 380);
-    }, 3400);
+      setTimeout(() => el.remove(), 350);
+    }, 2600);
   }
 
   function tick() {

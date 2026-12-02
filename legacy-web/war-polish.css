@@ -337,10 +337,27 @@ button:active:not(:disabled),
 }
 
 #toast {
-  top: 112px !important;
+  top: 148px !important;
   bottom: auto !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
+}
+
+.hoi-flag-badge.is-ussr {
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  overflow: visible !important;
+}
+
+.hoi-flag-img {
+  width: 28px;
+  height: 17px;
+  object-fit: cover;
+  border-radius: 2px;
+  border: 1px solid #f0c969;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.72);
+  display: block;
 }
 
 /* ── 军令印章盖印动画 ── */

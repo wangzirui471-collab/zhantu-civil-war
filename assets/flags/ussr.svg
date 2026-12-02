@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100">
+  <defs>
+    <linearGradient id="ussrRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d61515"/>
+      <stop offset="52%" stop-color="#b80d0d"/>
+      <stop offset="100%" stop-color="#910808"/>
+    </linearGradient>
+    <linearGradient id="ussrGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe787"/>
+      <stop offset="60%" stop-color="#f5c531"/>
+      <stop offset="100%" stop-color="#c99312"/>
+    </linearGradient>
+  </defs>
+  <!-- 经典苏联正红旗面 -->
+  <rect width="180" height="100" fill="url(#ussrRed)"/>
+  <!-- 金色五角星（空心描边经典制式） -->
+  <polygon points="34,11 36.2,17.2 42.8,17.2 37.4,21 39.4,27.2 34,23.4 28.6,27.2 30.6,21 25.2,17.2 31.8,17.2"
+    fill="none" stroke="url(#ussrGold)" stroke-width="2.1" stroke-linejoin="round"/>
+  <!-- 经典金色镰刀与铁锤 -->
+  <g fill="url(#ussrGold)" transform="translate(34, 48)">
+    <!-- 铁锤柄与锤头 -->
+    <rect x="-14" y="-3" width="24" height="3.6" rx="1" transform="rotate(42)"/>
+    <path d="M-12,-14 L-3,-14 L-1,-8 L-10,-8 Z" transform="rotate(42)"/>
+    <!-- 镰刀弯刃与木柄 -->
+    <path d="M-7,9 C5,14 16,4 12,-9 C10,-15 4,-19 -2,-20 C4,-15 8,-10 7,-3 C6,4 -1,9 -8,6 Z"/>
+    <rect x="-15" y="6" width="9" height="4.2" rx="2" transform="rotate(-42 -10 8)"/>
+  </g>
+</svg>
