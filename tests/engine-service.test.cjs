@@ -241,7 +241,7 @@ test('静态目录端点返回完整数据且支持过滤分页', async () => {
     assert.ok(leaders.body.data.total >= 71, '将领数=' + leaders.body.data.total);
 
     const groups = await call(p, 'GET', '/catalog/groups?size=100');
-    assert.equal(groups.body.data.total, 18);
+    assert.equal(groups.body.data.total, 19);
 
     const events = await call(p, 'GET', '/catalog/events?from=1948-09-01&to=1948-12-31&size=200');
     assert.ok(events.body.data.items.every((e) => e.date >= '1948-09-01' && e.date <= '1948-12-31'));

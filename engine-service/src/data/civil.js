@@ -1049,6 +1049,7 @@
     {id:'zhongye',name:'中原野战军系统',side:'ccp',region:'central',summary:'刘邓大军各主力纵队，参加挺进大别山、淮海、渡江及解放大西南，1949年整编为第二野战军。',source:src('secondArmy')},
     {id:'xibeiye',name:'西北野战军系统',side:'ccp',region:'northwest',summary:'彭德怀统领西野各纵队，1949年整编为第一野战军，发起扶郿、兰州战役席卷大西北。',source:src('lanzhou')},
     {id:'huabei',name:'华北军区野战兵团',side:'ccp',region:'north',summary:'聂荣臻、徐向前、杨得志等统领华北第1、2、3兵团各纵队，参加石门、新保安、太原战役。',source:src('y1949')},
+    {id:'us',name:'国军美械中央主力（五大主力系）',side:'roc',region:'east',summary:'装备全套美式卡宾枪、冲锋枪、钢盔与榴弹炮的国民党中央军美械精锐主力（第9兵团、新7军、第5军、第18军等）。',source:src('huaihai')},
   ];
 
   const leaders = [

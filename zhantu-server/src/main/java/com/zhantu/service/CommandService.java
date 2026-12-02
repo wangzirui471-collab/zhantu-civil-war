@@ -8,7 +8,9 @@ import com.zhantu.bridge.EngineBridge;
 import com.zhantu.common.BusinessException;
 import com.zhantu.common.ErrorCode;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.UriUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +25,7 @@ import java.util.regex.Pattern;
 public class CommandService {
 
     private static final Pattern SAFE_COMMAND_NAME = Pattern.compile("^[A-Za-z0-9_]{1,64}$");
+    private static final Pattern SAFE_SESSION_ID = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
 
     private final EngineBridge bridge;
 
@@ -30,11 +33,25 @@ public class CommandService {
         this.bridge = bridge;
     }
 
+    private String validGameId(String gameId) {
+        if (gameId == null || !SAFE_SESSION_ID.matcher(gameId).matches() || "import".equals(gameId) || "load".equals(gameId)) {
+            throw new BusinessException(ErrorCode.PARAM_INVALID, "非法的战局会话 ID：" + gameId);
+        }
+        return gameId;
+    }
+
+    private String encodeUnitId(String unitId) {
+        if (unitId == null || unitId.isBlank() || unitId.contains("/") || unitId.contains("\\") || unitId.contains("..")) {
+            throw new BusinessException(ErrorCode.PARAM_INVALID, "非法的部队 ID：" + unitId);
+        }
+        return UriUtils.encodePathSegment(unitId, StandardCharsets.UTF_8);
+    }
+
     public CommandResponse execute(String gameId, String name, List<Object> args) {
         if (name == null || !SAFE_COMMAND_NAME.matcher(name).matches()) {
             throw new BusinessException(ErrorCode.PARAM_INVALID, "非法的指令名：" + name);
         }
-        JsonNode data = bridge.post("/sessions/" + gameId + "/commands/" + name,
+        JsonNode data = bridge.post("/sessions/" + validGameId(gameId) + "/commands/" + name,
                 Map.of("args", args == null ? List.of() : args));
         return new CommandResponse(
                 name,
@@ -51,11 +68,11 @@ public class CommandService {
         if (request.target() != null) {
             payload.put("target", request.target());
         }
-        return JsonNodeMapper.toMap(bridge.post("/sessions/" + gameId + "/orders", payload));
+        return JsonNodeMapper.toMap(bridge.post("/sessions/" + validGameId(gameId) + "/orders", payload));
     }
 
     public Map<String, Object> previewUnitOrders(String gameId, String unitId) {
-        return JsonNodeMapper.toMap(bridge.get("/sessions/" + gameId + "/orders/preview/" + unitId));
+        return JsonNodeMapper.toMap(bridge.get("/sessions/" + validGameId(gameId) + "/orders/preview/" + encodeUnitId(unitId)));
     }
 
     public Map<String, Object> previewOrder(String gameId, OrderRequest request) {
@@ -65,6 +82,6 @@ public class CommandService {
         if (request.target() != null) {
             payload.put("target", request.target());
         }
-        return JsonNodeMapper.toMap(bridge.post("/sessions/" + gameId + "/orders/preview", payload));
+        return JsonNodeMapper.toMap(bridge.post("/sessions/" + validGameId(gameId) + "/orders/preview", payload));
     }
 }

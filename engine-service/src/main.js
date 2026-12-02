@@ -59,16 +59,60 @@ function readBody(req) {
     let size = 0;
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > MAX_BODY) { reject(new Error('请求体过大。')); req.destroy(); return; }
+      if (size > MAX_BODY) { reject(new SessionError('PARAM_INVALID', '请求体过大。')); req.destroy(); return; }
       chunks.push(chunk);
     });
     req.on('end', () => {
       const raw = Buffer.concat(chunks).toString('utf8');
       if (!raw) return resolve({});
-      try { resolve(JSON.parse(raw)); } catch { reject(new Error('请求体不是合法 JSON。')); }
+      try { resolve(JSON.parse(raw)); } catch { reject(new SessionError('PARAM_INVALID', '请求体不是合法 JSON。')); }
     });
     req.on('error', reject);
   });
+}
+
+function resolveEra(rawEra) {
+  const era = rawEra || 'civil';
+  if (!core.ERAS.includes(era)) {
+    throw new SessionError('PARAM_INVALID', '未知时代：' + rawEra);
+  }
+  return era;
+}
+
+function isValidIsoDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const ts = Date.parse(value + 'T00:00:00Z');
+  return Number.isFinite(ts) && new Date(ts).toISOString().slice(0, 10) === value;
+}
+
+function validateCreateOptions(body, data) {
+  if (body.scenarioId !== undefined && body.scenarioId !== null && body.scenarioId !== '') {
+    const exists = (data.scenarios || []).some((s) => s.id === body.scenarioId);
+    if (!exists) throw new SessionError('PARAM_INVALID', '未知剧本：' + body.scenarioId);
+  }
+  if (body.side !== undefined && body.side !== null && !['ccp', 'roc'].includes(body.side)) {
+    throw new SessionError('PARAM_INVALID', '阵营只能是 ccp 或 roc。');
+  }
+  if (body.difficulty !== undefined && body.difficulty !== null && !['normal', 'hard', 'devil'].includes(body.difficulty)) {
+    throw new SessionError('PARAM_INVALID', '难度只能是 normal、hard 或 devil。');
+  }
+  if (body.historyMode !== undefined && body.historyMode !== null && !['historical', 'dynamic'].includes(body.historyMode)) {
+    throw new SessionError('PARAM_INVALID', '历史模式只能是 historical 或 dynamic。');
+  }
+  if (body.goal !== undefined && body.goal !== null && !['mainland', 'all'].includes(body.goal)) {
+    throw new SessionError('PARAM_INVALID', '目标只能是 mainland 或 all。');
+  }
+  if (body.scope !== undefined && body.scope !== null && !['national', 'theater'].includes(body.scope)) {
+    throw new SessionError('PARAM_INVALID', '指挥范围只能是 national 或 theater。');
+  }
+  if (body.prepDays !== undefined && body.prepDays !== null) {
+    if (typeof body.prepDays !== 'number' || !Number.isInteger(body.prepDays) || body.prepDays < 0 || body.prepDays > 730) {
+      throw new SessionError('PARAM_INVALID', '筹备天数必须为 0 到 730 之间的整数。');
+    }
+  }
+  if (body.date !== undefined && body.date !== null && !isValidIsoDate(body.date)) {
+    throw new SessionError('PARAM_INVALID', '开局日期格式不合法：' + body.date);
+  }
 }
 
 function query(url) {
@@ -103,8 +147,8 @@ function createService(options = {}) {
       // 目录
       if (parts[0] === 'catalog') {
         const q = query(url);
-        const era = q.era || 'civil';
         if (parts[1] === 'eras' && method === 'GET') return ok(res, core.ERAS);
+        const era = resolveEra(q.era);
         if (parts[1] === 'metadata' && method === 'GET') {
           return ok(res, projection.metadata(core.Engine, core.dataForEra(era)));
         }
@@ -160,7 +204,9 @@ function createService(options = {}) {
       // POST /sessions
       if (parts.length === 1 && method === 'POST') {
         const body = await readBody(req);
-        const session = host.create(body);
+        const era = resolveEra(body.era);
+        validateCreateOptions(body, core.dataForEra(era));
+        const session = host.create({ ...body, era });
         return ok(res, { id: session.id, era: session.era, summary: projection.summary(session.state, session.data) });
       }
 
@@ -170,8 +216,9 @@ function createService(options = {}) {
       // POST /sessions/import
       if (parts.length === 2 && parts[1] === 'import' && method === 'POST') {
         const body = await readBody(req);
+        const era = resolveEra(body.era);
         if (typeof body.raw !== 'string') return fail(res, 400, 'PARAM_INVALID', '缺少 raw 存档字符串。');
-        const id = host.import(body.era, body.raw, body.sessionId || null);
+        const id = host.import(era, body.raw, body.sessionId || null);
         const session = host.get(id);
         return ok(res, { id, era: session.era, summary: projection.summary(session.state, session.data) });
       }
@@ -179,10 +226,11 @@ function createService(options = {}) {
       // POST /sessions/load
       if (parts.length === 2 && parts[1] === 'load' && method === 'POST') {
         const body = await readBody(req);
+        const era = resolveEra(body.era);
         if (typeof body.file !== 'string' || !body.file.trim()) {
           return fail(res, 400, 'PARAM_INVALID', '缺少 file 快照路径。');
         }
-        const session = await host.loadSnapshot(body.era, body.file, body.sessionId || null);
+        const session = await host.loadSnapshot(era, body.file, body.sessionId || null);
         return ok(res, { id: session.id, era: session.era, summary: projection.summary(session.state, session.data) });
       }
 
@@ -206,7 +254,11 @@ function createService(options = {}) {
 
       if (tail[0] === 'step' && method === 'POST') {
         const body = await readBody(req);
-        return ok(res, host.step(id, body.days ?? 1));
+        const days = body.days === undefined ? 1 : body.days;
+        if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > 3650) {
+          return fail(res, 400, 'PARAM_INVALID', '推进天数必须为 1 到 3650 之间的整数。');
+        }
+        return ok(res, host.step(id, days));
       }
 
       if (tail[0] === 'units' && method === 'GET') {
@@ -231,9 +283,10 @@ function createService(options = {}) {
 
       if (tail[0] === 'export' && method === 'GET') {
         const raw = host.export(id);
+        const safeId = String(id).replace(/[^A-Za-z0-9_-]/g, '_');
         res.writeHead(200, {
           'Content-Type': 'application/json; charset=utf-8',
-          'Content-Disposition': 'attachment; filename="zhantu-' + id + '.json"',
+          'Content-Disposition': 'attachment; filename="zhantu-' + safeId + '.json"',
         });
         return res.end(raw);
       }
@@ -258,7 +311,12 @@ function createService(options = {}) {
           const result = host.createPlan(id, body);
           return ok(res, projection.planView(result.plan));
         }
-        const planId = decodeURIComponent(tail[1] || '');
+        let planId;
+        try {
+          planId = decodeURIComponent(tail[1] || '');
+        } catch {
+          return fail(res, 400, 'PARAM_INVALID', '作战计划编号编码无效。');
+        }
         if (tail.length === 2 && method === 'GET') {
           const session = host.get(id);
           const found = projection.planById(session.state, planId);
@@ -312,7 +370,9 @@ function createService(options = {}) {
       return fail(res, 404, 'NOT_FOUND', '未知端点：' + url.pathname);
     } catch (error) {
       if (error instanceof SessionError) {
-        const status = (error.code === 'SESSION_NOT_FOUND' || error.code === 'NOT_FOUND') ? 404 : 400;
+        const status = error.code === 'INTERNAL'
+          ? 500
+          : (error.code === 'SESSION_NOT_FOUND' || error.code === 'NOT_FOUND') ? 404 : 400;
         return fail(res, status, error.code, error.message);
       }
       return fail(res, 500, 'INTERNAL', error?.message || String(error));

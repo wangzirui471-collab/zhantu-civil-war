@@ -31,9 +31,12 @@ public class StatusCommand extends CliCommandBase {
             System.out.println();
 
             List<String> headers = List.of("阵营", "城镇", "直属部队", "总兵力", "粮食", "军械", "人力", "财政", "战争支持");
+            JsonNode sideLabels = s.path("sideLabels");
+            String ccpLabel = sideLabels.path("ccp").asText("共产党");
+            String rocLabel = sideLabels.path("roc").asText("国民政府");
             List<List<String>> rows = List.of(
-                    sideRow(s, "ccp", "共产党"),
-                    sideRow(s, "roc", "国民政府")
+                    sideRow(s, "ccp", ccpLabel),
+                    sideRow(s, "roc", rocLabel)
             );
             boolean[] right = {false, true, true, true, true, true, true, true, true};
             System.out.print(TableRenderer.render(headers, rows, right));

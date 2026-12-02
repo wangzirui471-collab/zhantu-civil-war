@@ -33,17 +33,79 @@ const types = {
   '.map': 'application/json; charset=utf-8',
 };
 
+function isAllowedRelative(rel) {
+  if (rel === 'index.html' || rel === 'favicon.ico') return true;
+  if (rel.startsWith('legacy-web/') || rel.startsWith('assets/') || rel.startsWith('portraits/')) return true;
+  if (rel.startsWith('engine-service/src/') && rel.endsWith('.js')) return true;
+  return false;
+}
+
 function resolve(urlPath) {
   let decoded;
   try {
-    decoded = decodeURIComponent(urlPath.split('?')[0]);
+    decoded = decodeURIComponent(String(urlPath || '/').split('?')[0]);
   } catch {
-    return null;
+    return { error: 400, message: '路径无效' };
   }
+  if (decoded.includes('\0')) return { error: 400, message: '路径无效' };
+  decoded = decoded.replace(/\\/g, '/');
   if (decoded === '/' || decoded === '') decoded = '/index.html';
-  const target = path.join(root, path.normalize(decoded));
-  if (!target.startsWith(root + path.sep) && target !== root) return null;
-  return target;
+  else if (decoded.endsWith('/')) decoded = decoded + 'index.html';
+
+  const target = path.resolve(root, '.' + (decoded.startsWith('/') ? decoded : '/' + decoded));
+  if (!target.startsWith(root + path.sep) && target !== root) {
+    return { error: 400, message: '路径无效' };
+  }
+  const rel = path.relative(root, target).split(path.sep).join('/');
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+    return { error: 400, message: '路径无效' };
+  }
+  const segs = rel.split('/').filter(Boolean);
+  if (segs.some((seg) => seg.startsWith('.'))) {
+    return { error: 403, message: '禁止访问该路径' };
+  }
+  if (!isAllowedRelative(rel)) {
+    return { error: 403, message: '禁止访问该路径' };
+  }
+  return { file: target, rel };
+}
+
+function sendFile(response, request, file) {
+  try {
+    fs.stat(file, (error, stat) => {
+      if (!error && stat.isDirectory()) {
+        const subIndex = path.join(file, 'index.html');
+        const subRel = path.relative(root, subIndex).split(path.sep).join('/');
+        if (isAllowedRelative(subRel)) {
+          sendFile(response, request, subIndex);
+          return;
+        }
+      }
+      if (error || !stat.isFile()) {
+        response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        response.end('未找到该文件：' + request.url);
+        return;
+      }
+      const type = types[path.extname(file).toLowerCase()] || 'application/octet-stream';
+      const headers = {
+        'Content-Type': type,
+        'Content-Length': stat.size,
+        'Cache-Control': type.startsWith('text/html') ? 'no-cache' : 'public, max-age=3600',
+        'X-Content-Type-Options': 'nosniff',
+      };
+      response.writeHead(200, headers);
+      if (request.method === 'HEAD') {
+        response.end();
+        return;
+      }
+      fs.createReadStream(file).on('error', () => response.destroy()).pipe(response);
+    });
+  } catch {
+    if (!response.headersSent) {
+      response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      response.end('路径无效');
+    }
+  }
 }
 
 const server = http.createServer((request, response) => {
@@ -52,32 +114,13 @@ const server = http.createServer((request, response) => {
     response.end('Method Not Allowed');
     return;
   }
-  const file = resolve(request.url || '/');
-  if (!file) {
-    response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
-    response.end('路径无效');
+  const resolved = resolve(request.url || '/');
+  if (resolved.error) {
+    response.writeHead(resolved.error, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end(resolved.message);
     return;
   }
-  fs.stat(file, (error, stat) => {
-    if (error || !stat.isFile()) {
-      response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      response.end('未找到该文件：' + request.url);
-      return;
-    }
-    const type = types[path.extname(file).toLowerCase()] || 'application/octet-stream';
-    const headers = {
-      'Content-Type': type,
-      'Content-Length': stat.size,
-      'Cache-Control': type.startsWith('text/html') ? 'no-cache' : 'public, max-age=3600',
-      'X-Content-Type-Options': 'nosniff',
-    };
-    response.writeHead(200, headers);
-    if (request.method === 'HEAD') {
-      response.end();
-      return;
-    }
-    fs.createReadStream(file).on('error', () => response.destroy()).pipe(response);
-  });
+  sendFile(response, request, resolved.file);
 });
 
 server.listen(port, host, () => {

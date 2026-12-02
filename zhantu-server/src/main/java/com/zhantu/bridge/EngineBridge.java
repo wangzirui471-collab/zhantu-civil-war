@@ -34,6 +34,7 @@ public class EngineBridge {
     private final EngineProperties properties;
     private final ObjectMapper objectMapper;
     private volatile RestClient client;
+    private volatile int clientPort = -1;
 
     public EngineBridge(EngineProcess process, EngineProperties properties, ObjectMapper objectMapper) {
         this.process = process;
@@ -105,13 +106,24 @@ public class EngineBridge {
                 .exchange(this::readResponse));
     }
 
-    /** 原样取回响应体（用于导出存档）。 */
+    /** 原样取回响应体（用于导出存档；遇到非 2xx 错误响应时按业务异常拦截）。 */
     public String getRaw(String path) {
         RestClient rest = buildClient();
         try {
             Response captured = rest.get().uri(path)
                     .accept(MediaType.APPLICATION_JSON)
                     .exchange(this::readResponse);
+            if (!captured.status().is2xxSuccessful()) {
+                JsonNode root;
+                try {
+                    root = objectMapper.readTree(captured.raw());
+                } catch (Exception ex) {
+                    throw new EngineUnavailableException("导出失败，引擎返回异常状态 " + captured.status().value() + "：" + truncate(captured.raw()), ex);
+                }
+                String engineCode = root.path("code").asText("");
+                String message = root.path("error").asText(root.path("message").asText("导出存档失败。"));
+                throw translate(engineCode, message, captured.status());
+            }
             return captured.raw();
         } catch (ResourceAccessException ex) {
             throw new EngineTimeoutException("引擎调用超时：" + path, ex);
@@ -169,20 +181,22 @@ public class EngineBridge {
     }
 
     private RestClient buildClient() {
+        int port = process.ensureStarted();
         RestClient current = client;
-        if (current != null) {
+        if (current != null && clientPort == port) {
             return current;
         }
         synchronized (this) {
-            if (client == null) {
-                int port = process.ensureStarted();
+            int latestPort = process.ensureStarted();
+            if (client == null || clientPort != latestPort) {
                 SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
                 factory.setConnectTimeout(Duration.ofMillis(properties.getCallTimeoutMs()));
                 factory.setReadTimeout(Duration.ofMillis(properties.getCallTimeoutMs()));
                 client = RestClient.builder()
-                        .baseUrl("http://127.0.0.1:" + port)
+                        .baseUrl("http://127.0.0.1:" + latestPort)
                         .requestFactory(factory)
                         .build();
+                clientPort = latestPort;
             }
             return client;
         }

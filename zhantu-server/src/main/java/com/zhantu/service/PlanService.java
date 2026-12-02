@@ -8,12 +8,17 @@ import com.zhantu.api.vo.PlanPreviewRowVo;
 import com.zhantu.api.vo.PlanPreviewVo;
 import com.zhantu.api.vo.PlanVo;
 import com.zhantu.bridge.EngineBridge;
+import com.zhantu.common.BusinessException;
+import com.zhantu.common.ErrorCode;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.UriUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * 作战计划编排。所有计划规则计算均委托引擎，本层仅做参数整形与强类型投影。
@@ -21,14 +26,30 @@ import java.util.Map;
 @Service
 public class PlanService {
 
+    private static final Pattern SAFE_SESSION_ID = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
+
     private final EngineBridge bridge;
 
     public PlanService(EngineBridge bridge) {
         this.bridge = bridge;
     }
 
+    private String validGameId(String gameId) {
+        if (gameId == null || !SAFE_SESSION_ID.matcher(gameId).matches() || "import".equals(gameId) || "load".equals(gameId)) {
+            throw new BusinessException(ErrorCode.PARAM_INVALID, "非法的战局会话 ID：" + gameId);
+        }
+        return gameId;
+    }
+
+    private String encodePlanId(String planId) {
+        if (planId == null || planId.isBlank() || planId.contains("/") || planId.contains("\\") || planId.contains("..")) {
+            throw new BusinessException(ErrorCode.PARAM_INVALID, "非法的作战计划 ID：" + planId);
+        }
+        return UriUtils.encodePathSegment(planId, StandardCharsets.UTF_8);
+    }
+
     public List<PlanVo> list(String gameId) {
-        JsonNode data = bridge.get("/sessions/" + gameId + "/plans");
+        JsonNode data = bridge.get("/sessions/" + validGameId(gameId) + "/plans");
         List<PlanVo> result = new ArrayList<>();
         if (data != null && data.isArray()) {
             for (JsonNode item : data) {
@@ -39,7 +60,7 @@ public class PlanService {
     }
 
     public PlanVo get(String gameId, String planId) {
-        return toPlanVo(bridge.get("/sessions/" + gameId + "/plans/" + planId));
+        return toPlanVo(bridge.get("/sessions/" + validGameId(gameId) + "/plans/" + encodePlanId(planId)));
     }
 
     public PlanVo create(String gameId, CreatePlanRequest request) {
@@ -52,7 +73,7 @@ public class PlanService {
         putIfPresent(payload, "line", request.line());
         putIfPresent(payload, "autoLine", request.autoLine());
         putIfPresent(payload, "front", request.front());
-        return toPlanVo(bridge.post("/sessions/" + gameId + "/plans", payload));
+        return toPlanVo(bridge.post("/sessions/" + validGameId(gameId) + "/plans", payload));
     }
 
     public PlanVo update(String gameId, String planId, UpdatePlanRequest request) {
@@ -65,11 +86,11 @@ public class PlanService {
         putIfPresent(payload, "line", request.line());
         putIfPresent(payload, "autoLine", request.autoLine());
         putIfPresent(payload, "front", request.front());
-        return toPlanVo(bridge.put("/sessions/" + gameId + "/plans/" + planId, payload));
+        return toPlanVo(bridge.put("/sessions/" + validGameId(gameId) + "/plans/" + encodePlanId(planId), payload));
     }
 
     public PlanPreviewVo preview(String gameId, String planId) {
-        JsonNode data = bridge.get("/sessions/" + gameId + "/plans/" + planId + "/preview");
+        JsonNode data = bridge.get("/sessions/" + validGameId(gameId) + "/plans/" + encodePlanId(planId) + "/preview");
         List<PlanPreviewRowVo> rows = new ArrayList<>();
         JsonNode rowsNode = data.path("rows");
         if (rowsNode.isArray()) {
@@ -86,21 +107,21 @@ public class PlanService {
     }
 
     public Map<String, Object> execute(String gameId, String planId) {
-        return JsonNodeMapper.toMap(bridge.post("/sessions/" + gameId + "/plans/" + planId + "/execute", null));
+        return JsonNodeMapper.toMap(bridge.post("/sessions/" + validGameId(gameId) + "/plans/" + encodePlanId(planId) + "/execute", null));
     }
 
     public Map<String, Object> pause(String gameId, String planId) {
-        return JsonNodeMapper.toMap(bridge.post("/sessions/" + gameId + "/plans/" + planId + "/pause", null));
+        return JsonNodeMapper.toMap(bridge.post("/sessions/" + validGameId(gameId) + "/plans/" + encodePlanId(planId) + "/pause", null));
     }
 
     public Map<String, Object> delegate(String gameId, String planId, boolean delegated) {
         return JsonNodeMapper.toMap(bridge.post(
-                "/sessions/" + gameId + "/plans/" + planId + "/delegate",
+                "/sessions/" + validGameId(gameId) + "/plans/" + encodePlanId(planId) + "/delegate",
                 Map.of("delegated", delegated)));
     }
 
     public Map<String, Object> remove(String gameId, String planId) {
-        return JsonNodeMapper.toMap(bridge.delete("/sessions/" + gameId + "/plans/" + planId));
+        return JsonNodeMapper.toMap(bridge.delete("/sessions/" + validGameId(gameId) + "/plans/" + encodePlanId(planId)));
     }
 
     private PlanVo toPlanVo(JsonNode node) {

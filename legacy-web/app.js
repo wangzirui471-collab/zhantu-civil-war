@@ -1816,7 +1816,7 @@
       const ds = era === 'korea' ? kwData : era === 'ww2' ? ww2Data : era === 'grand' ? grandData : BaseCivilData;
       const sideA = ds?.sideMeta?.ccp?.name || '中国共产党';
       const sideB = ds?.sideMeta?.roc?.name || '中国国民党';
-      const list = (ds?.scenarios || []).slice(0, 16);
+      const list = ds?.scenarios || [];
       const autoMeta = store.autoMeta;
       const resolveSaveSideName = (meta) => {
         if (!meta) return '';
@@ -6861,6 +6861,11 @@
     }
   });
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && dialog.open && !$('dialog-close')?.disabled) {
+      event.preventDefault();
+      dialog.close();
+      return;
+    }
     if (!dialog.open && !event.target?.closest?.('input,select,textarea')) {
       const fMap = { F1: ['layer', 'situation'], F2: ['layer', 'terrain'], F3: ['overlay', 'supply'], F4: ['layer', 'faction'], F6: ['layer', 'clean'] };
       if (fMap[event.key]) {
@@ -6868,6 +6873,16 @@
         const [kind, val] = fMap[event.key];
         document.querySelector('[data-' + kind + '="' + val + '"]')?.click();
         return;
+      }
+      if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+        const speedKeyMap = { '1': '1', '2': '2', '3': '3', '4': '5', '5': '5' };
+        const mappedSpeed = speedKeyMap[event.key];
+        if (mappedSpeed) {
+          event.preventDefault();
+          document.querySelector('[data-speed="' + mappedSpeed + '"]')?.click();
+          notify('⏱ 已切换推演速度：' + mappedSpeed + '×');
+          return;
+        }
       }
     }
     if (!event.ctrlKey && !event.metaKey && !event.altKey && !dialog.open

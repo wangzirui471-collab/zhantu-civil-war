@@ -15,12 +15,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * 命名存档槽持久化编排。
@@ -32,6 +35,7 @@ import java.util.Optional;
 public class SaveService {
 
     private static final Logger log = LoggerFactory.getLogger(SaveService.class);
+    private static final Pattern SAFE_SESSION_ID = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
 
     private final EngineBridge bridge;
     private final SaveSlotRepository saveSlotRepository;
@@ -48,20 +52,29 @@ public class SaveService {
         this.gameService = gameService;
     }
 
+    private String validSessionId(String sessionId) {
+        if (sessionId == null || !SAFE_SESSION_ID.matcher(sessionId).matches()
+                || "import".equals(sessionId) || "load".equals(sessionId)) {
+            throw new BusinessException(ErrorCode.PARAM_INVALID, "非法的战局会话 ID：" + sessionId);
+        }
+        return sessionId;
+    }
+
     public List<SaveSlotVo> listSlots(String sessionId) {
-        return saveSlotRepository.findBySessionIdOrderBySavedAtDesc(sessionId).stream()
+        return saveSlotRepository.findBySessionIdOrderBySavedAtDesc(validSessionId(sessionId)).stream()
                 .map(this::toVo)
                 .toList();
     }
 
     @Transactional
     public SaveSlotVo saveSlot(String sessionId, String rawSlotName) {
+        String safeSessionId = validSessionId(sessionId);
         String slotName = rawSlotName == null ? "" : rawSlotName.trim();
         if (slotName.isEmpty()) {
             throw new BusinessException(ErrorCode.PARAM_INVALID, "存档槽名称不能为空。");
         }
 
-        JsonNode written = bridge.post("/sessions/" + sessionId + "/save-slot", Map.of("slotName", slotName));
+        JsonNode written = bridge.post("/sessions/" + safeSessionId + "/save-slot", Map.of("slotName", slotName));
         String filePath = written.path("file").asText();
         long bytes = written.path("bytes").asLong(0);
         String era = written.path("era").asText("civil");
@@ -71,11 +84,29 @@ public class SaveService {
         int unitCount = written.path("unitCount").asInt(0);
 
         LocalDateTime now = LocalDateTime.now();
-        Optional<SaveSlotEntity> existing = saveSlotRepository.findBySessionIdAndSlotName(sessionId, slotName);
+        Optional<SaveSlotEntity> existing = saveSlotRepository.findBySessionIdAndSlotName(safeSessionId, slotName);
         String previousFile = existing.map(SaveSlotEntity::getFilePath).orElse(null);
 
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    if (previousFile != null && !previousFile.equals(filePath)) {
+                        deleteSnapshotQuietly(previousFile);
+                    }
+                }
+
+                @Override
+                public void afterCompletion(int status) {
+                    if (status != STATUS_COMMITTED && filePath != null && !filePath.isEmpty()) {
+                        deleteSnapshotQuietly(filePath);
+                    }
+                }
+            });
+        }
+
         SaveSlotEntity entity = existing.orElseGet(SaveSlotEntity::new);
-        entity.setSessionId(sessionId);
+        entity.setSessionId(safeSessionId);
         entity.setSlotName(slotName);
         entity.setEra(era);
         entity.setFilePath(filePath);
@@ -86,9 +117,10 @@ public class SaveService {
         entity.setSavedAt(now);
         SaveSlotEntity saved = saveSlotRepository.save(entity);
 
-        syncSessionProgress(sessionId, era, player, gameDate, ownedCities, unitCount, now);
+        syncSessionProgress(safeSessionId, era, player, gameDate, ownedCities, unitCount, now);
 
-        if (previousFile != null && !previousFile.equals(filePath)) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()
+                && previousFile != null && !previousFile.equals(filePath)) {
             deleteSnapshotQuietly(previousFile);
         }
         return toVo(saved);
@@ -96,14 +128,15 @@ public class SaveService {
 
     @Transactional
     public LoadSaveResponse loadSlot(String sessionId, String slotName) {
-        SaveSlotEntity entity = saveSlotRepository.findBySessionIdAndSlotName(sessionId, slotName)
+        String safeSessionId = validSessionId(sessionId);
+        SaveSlotEntity entity = saveSlotRepository.findBySessionIdAndSlotName(safeSessionId, slotName)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "找不到存档槽：" + slotName));
 
         JsonNode loaded = bridge.post("/sessions/load", Map.of(
                 "era", entity.getEra(),
                 "file", entity.getFilePath(),
-                "sessionId", sessionId));
-        String restoredId = loaded.path("id").asText(sessionId);
+                "sessionId", safeSessionId));
+        String restoredId = loaded.path("id").asText(safeSessionId);
         String era = loaded.path("era").asText(entity.getEra());
         JsonNode summaryNode = loaded.path("summary");
         gameService.upsertSessionMetadata(restoredId, era, summaryNode);
@@ -114,11 +147,21 @@ public class SaveService {
 
     @Transactional
     public Map<String, Object> deleteSlot(String sessionId, String slotName) {
-        SaveSlotEntity entity = saveSlotRepository.findBySessionIdAndSlotName(sessionId, slotName)
+        String safeSessionId = validSessionId(sessionId);
+        SaveSlotEntity entity = saveSlotRepository.findBySessionIdAndSlotName(safeSessionId, slotName)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "找不到存档槽：" + slotName));
         String filePath = entity.getFilePath();
         saveSlotRepository.delete(entity);
-        deleteSnapshotQuietly(filePath);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    deleteSnapshotQuietly(filePath);
+                }
+            });
+        } else {
+            deleteSnapshotQuietly(filePath);
+        }
         return Map.of("deleted", true, "slotName", slotName);
     }
 

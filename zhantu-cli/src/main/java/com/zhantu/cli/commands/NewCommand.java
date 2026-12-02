@@ -67,11 +67,14 @@ public class NewCommand extends CliCommandBase {
 
         printResult(api, res, () -> {
             JsonNode summary = data.path("summary");
+            JsonNode sideLabels = summary.path("sideLabels");
+            String ccpLabel = sideLabels.path("ccp").asText("共产党");
+            String rocLabel = sideLabels.path("roc").asText("国民政府");
             System.out.println("已开局：" + id);
             System.out.println("  时代/剧本：" + data.path("era").asText(era) + " / " + text(summary, "scenarioId", scenario));
             System.out.println("  开局日期：" + text(summary, "date", "-") + "    我方：" + text(summary, "playerLabel", sideName(side)));
-            System.out.println("  城镇对比：共产党 " + summary.path("cities").path("ccp").asInt()
-                    + " 座  vs  国民政府 " + summary.path("cities").path("roc").asInt() + " 座");
+            System.out.println("  城镇对比：" + ccpLabel + " " + summary.path("cities").path("ccp").asInt()
+                    + " 座  vs  " + rocLabel + " " + summary.path("cities").path("roc").asInt() + " 座");
         });
         return 0;
     }

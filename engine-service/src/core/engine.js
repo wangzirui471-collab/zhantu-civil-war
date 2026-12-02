@@ -2180,6 +2180,7 @@
   }
 
   function createPlan(data, state, config = {}) {
+    if (!config || typeof config !== 'object') return { ok: false, error: '作战计划参数无效。' };
     ensureLogistics(state);
     if (state.winner) return { ok: false, error: '此战局已结束。' };
     const tree = unitTree(state);
@@ -4057,6 +4058,7 @@
   }
 
   function createDesign(state, config = {}) {
+    if (!config || typeof config !== 'object') return { ok: false, error: '编制设计参数无效。' };
     ensureSystems(state);
     const owner = state.player;
     const list = state.designs[owner];
@@ -4078,6 +4080,7 @@
   }
 
   function updateDesign(state, designId, config = {}) {
+    if (!config || typeof config !== 'object') return { ok: false, error: '编制参数无效。' };
     ensureSystems(state);
     const owner = state.player;
     const list = state.designs[owner];
@@ -6444,6 +6447,7 @@
   }
 
   function validateSave(data, rawOrParsed, timelineApi = null) {
+    if (!data || !Array.isArray(data.cities)) throw new Error('缺少战区地图数据。');
     let result = rawOrParsed;
     if (typeof rawOrParsed === 'string') {
       const parser = timelineApi || globalThis.CivilWarTimeline;
@@ -6458,7 +6462,7 @@
         || (map.cities.has('jinzhou') && !Object.hasOwn(item.owners, 'jinzhou'))
         || (map.cities.has('beiping') && !Object.hasOwn(item.owners, 'beiping'))
         || item.units.some((unit) => !map.cities.has(unit.city) || !Object.hasOwn(sideNames, unit.side)
-          || typeof unit.name !== 'string' || !Number.isFinite(unit.strength))) {
+          || typeof unit.name !== 'string' || !Number.isFinite(unit.strength) || unit.strength < 0)) {
         throw new Error('存档缺少地图或部队数据。');
       }
       if (data.cities.some((city) => !Object.hasOwn(item.owners, city.id))) {

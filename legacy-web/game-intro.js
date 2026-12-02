@@ -3,7 +3,6 @@
 
   const params = new URLSearchParams(location.search);
   const skip = !params.has('forceIntro') && (navigator.webdriver === true || params.has('skipIntro'));
-  if (skip) return;
 
   // 全部使用真实历史正能量肖像，覆盖三巨头、十大元帅、国军名将与二战列强司令
   const ROSTER = [
@@ -751,14 +750,16 @@
     return root;
   }
 
-  function initIntro() {
+  function initIntro(opts = {}) {
+    if (document.getElementById('zhantu-intro-root')) return;
     const ALL_ROSTER = buildFullRoster();
     const root = buildDom(ALL_ROSTER.length);
+    if (opts.skipSplash) root.hidden = true;
     const closeLegacyDialog = () => {
       const dlg = document.querySelector('dialog[open]');
       if (dlg && !root.hidden) { try { dlg.close(); } catch {} }
     };
-    closeLegacyDialog();
+    if (!opts.skipSplash) closeLegacyDialog();
 
     const splash = root.querySelector('#zi-splash');
     const loading = root.querySelector('#zi-loading');
@@ -993,13 +994,14 @@
     };
 
     let stopHolo = null;
-    const stopSparks = startSparkAnimation(root.querySelector('#zi-sparks-canvas'));
-    playIntroFanfare();
+    const stopSparks = opts.skipSplash ? (() => {}) : startSparkAnimation(root.querySelector('#zi-sparks-canvas'));
+    if (!opts.skipSplash) playIntroFanfare();
 
-    let enteredLoading = false;
+    let enteredLoading = Boolean(opts.skipSplash);
     const openLobbyNow = () => {
       enteredLoading = true;
       clearInterval(guardTimer);
+      guardTimer = setInterval(closeLegacyDialog, 120);
       stopSparks?.();
       splash.style.display = 'none';
       loading.classList.remove('is-active');
@@ -1050,15 +1052,33 @@
       }, 1350);
     };
 
-    splash.addEventListener('click', goLoading);
-    window.addEventListener('keydown', (e) => {
-      if (!enteredLoading && !e.metaKey && !e.ctrlKey && !e.altKey) goLoading();
-    }, { once: true });
-    setTimeout(goLoading, 2600);
+    if (!opts.skipSplash) {
+      splash.addEventListener('click', goLoading);
+      window.addEventListener('keydown', (e) => {
+        if (!enteredLoading && !e.metaKey && !e.ctrlKey && !e.altKey) goLoading();
+      }, { once: true });
+      setTimeout(goLoading, 2600);
+    } else {
+      clearInterval(guardTimer);
+      splash.style.display = 'none';
+      loading.classList.remove('is-active');
+    }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initIntro);
+  function registerLazySkipIntro() {
+    window.ZhantuIntro = {
+      openLobby() {
+        initIntro({ skipSplash: true });
+        window.ZhantuIntro?.openLobby?.();
+      },
+      closeLobby() {},
+    };
+  }
+
+  if (skip) {
+    registerLazySkipIntro();
+  } else if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => initIntro());
   } else {
     initIntro();
   }

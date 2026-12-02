@@ -50,7 +50,8 @@ public class SaveController {
     @GetMapping("/{id}/export")
     public ResponseEntity<byte[]> export(@PathVariable String id) {
         String raw = gameService.export(id);
-        String filename = "zhantu-" + LocalDate.now() + "-" + id + ".json";
+        String safeId = id == null ? "unknown" : id.replaceAll("[^A-Za-z0-9_-]", "_");
+        String filename = "zhantu-" + LocalDate.now() + "-" + safeId + ".json";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .contentType(MediaType.APPLICATION_JSON)

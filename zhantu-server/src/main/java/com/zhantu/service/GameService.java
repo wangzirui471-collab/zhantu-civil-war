@@ -6,6 +6,8 @@ import com.zhantu.api.vo.CreateGameResponse;
 import com.zhantu.api.vo.GameSummaryVo;
 import com.zhantu.api.vo.JsonNodeMapper;
 import com.zhantu.bridge.EngineBridge;
+import com.zhantu.common.BusinessException;
+import com.zhantu.common.ErrorCode;
 import com.zhantu.domain.entity.GameSessionEntity;
 import com.zhantu.repository.GameSessionRepository;
 import org.springframework.stereotype.Service;
@@ -15,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * 战局会话编排与元数据持久化。
@@ -25,12 +28,21 @@ import java.util.Map;
 @Service
 public class GameService {
 
+    private static final Pattern SAFE_SESSION_ID = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
+
     private final EngineBridge bridge;
     private final GameSessionRepository sessionRepository;
 
     public GameService(EngineBridge bridge, GameSessionRepository sessionRepository) {
         this.bridge = bridge;
         this.sessionRepository = sessionRepository;
+    }
+
+    private String validId(String id) {
+        if (id == null || !SAFE_SESSION_ID.matcher(id).matches() || "import".equals(id) || "load".equals(id)) {
+            throw new BusinessException(ErrorCode.PARAM_INVALID, "非法的战局会话 ID：" + id);
+        }
+        return id;
     }
 
     @Transactional
@@ -57,7 +69,7 @@ public class GameService {
 
     /** 强类型摘要：字段固定，便于 CLI 直接绑定。 */
     public GameSummaryVo summaryVo(String id) {
-        return toSummaryVo(toMap(bridge.get("/sessions/" + id)));
+        return toSummaryVo(toMap(bridge.get("/sessions/" + validId(id))));
     }
 
     public GameSummaryVo toSummaryVo(JsonNode node) {
@@ -91,38 +103,40 @@ public class GameService {
         return (List<?>) JsonNodeMapper.toObject(bridge.get("/sessions"));
     }
 
+    @Transactional
     public Map<String, Object> destroy(String id) {
-        return toMap(bridge.delete("/sessions/" + id));
+        String safeId = validId(id);
+        Map<String, Object> out = toMap(bridge.delete("/sessions/" + safeId));
+        if (sessionRepository.existsById(safeId)) {
+            sessionRepository.deleteById(safeId);
+        }
+        return out;
     }
 
     @Transactional
     public Map<String, Object> step(String id, int days) {
-        Map<String, Object> result = toMap(bridge.post("/sessions/" + id + "/step", Map.of("days", days)));
-        String newDate = str(result.get("date"));
-        if (newDate != null) {
-            sessionRepository.findById(id).ifPresent(entity -> {
-                entity.setDate(newDate);
-                entity.setUpdatedAt(LocalDateTime.now());
-                sessionRepository.save(entity);
-            });
-        }
+        String safeId = validId(id);
+        Map<String, Object> result = toMap(bridge.post("/sessions/" + safeId + "/step", Map.of("days", days)));
+        JsonNode latest = bridge.get("/sessions/" + safeId);
+        String resolvedEra = sessionRepository.findById(safeId).map(GameSessionEntity::getEra).orElse("civil");
+        upsertSessionMetadata(safeId, resolvedEra, latest);
         return result;
     }
 
     public Map<String, Object> units(String id, Map<String, ?> query) {
-        return toMap(bridge.get("/sessions/" + id + "/units", query));
+        return toMap(bridge.get("/sessions/" + validId(id) + "/units", query));
     }
 
     public Map<String, Object> cities(String id, Map<String, ?> query) {
-        return toMap(bridge.get("/sessions/" + id + "/cities", query));
+        return toMap(bridge.get("/sessions/" + validId(id) + "/cities", query));
     }
 
     public Map<String, Object> logs(String id, Map<String, ?> query) {
-        return toMap(bridge.get("/sessions/" + id + "/logs", query));
+        return toMap(bridge.get("/sessions/" + validId(id) + "/logs", query));
     }
 
     public String export(String id) {
-        return bridge.getRaw("/sessions/" + id + "/export");
+        return bridge.getRaw("/sessions/" + validId(id) + "/export");
     }
 
     @Transactional
@@ -138,7 +152,7 @@ public class GameService {
     }
 
     public Map<String, Object> snapshot(String id) {
-        return toMap(bridge.post("/sessions/" + id + "/snapshot", null));
+        return toMap(bridge.post("/sessions/" + validId(id) + "/snapshot", null));
     }
 
     /** 同步会话元数据行（供建局、导入、读档复用）。 */

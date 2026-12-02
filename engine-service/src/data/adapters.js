@@ -343,6 +343,76 @@
       }
     }
 
+    // 1) 为继承自二战的 30 支主力部队放宽至 1935–1947 年，让 1936 全球大沙盒开局不再是空图
+    for (const u of base.units) {
+      u.from = '1935-01-01';
+      u.until = '1947-12-31';
+    }
+
+    // 2) 为继承自二战的既有剧本补齐新加入的朝鲜三城归属，避免归属脱管
+    for (const sc of base.scenarios) {
+      const ov = sc.overrides || (sc.overrides = {});
+      const refSide = ov.seoul || ov.tokyo || 'roc';
+      if (!ov.pyongyang) ov.pyongyang = refSide;
+      if (!ov.pusan) ov.pusan = refSide;
+      if (!ov.incheon) ov.incheon = refSide;
+    }
+
+    // 3) 补齐 1948–1956 年跨国东征与冷战东亚主角（林彪、粟裕、彭德怀、朱可夫 vs 麦克阿瑟、李奇微、尼米兹等）
+    const pickCity = (candidates, fallback) => candidates.find((cid) => existing.has(cid)) || fallback;
+    const defaultCcpCity = pickCity(['shanghai', 'shenyang', 'beiping', 'nanjing'], base.cities[0]?.id);
+    const defaultRocCity = pickCity(['tokyo', 'osaka', 'seoul', 'washington'], base.cities[0]?.id);
+
+    const extraGroups = [
+      { id: 'grand-pla-east', name: '解放军东征与战略总预备队', side: 'ccp', region: 'china', summary: '林彪、粟裕、彭德怀统领的四野、三野与志愿军渡海及远东联合集群。' },
+      { id: 'grand-ussr-fe', name: '苏联远东协同集团军', side: 'ccp', region: 'east', summary: '朱可夫统领驻远东及海参崴协同机动装甲集群。' },
+      { id: 'grand-pac-allies', name: '太平洋及驻日防卫联军', side: 'roc', region: 'pacific', summary: '麦克阿瑟、李奇微与尼米兹统领的美日及太平洋海空联合防御兵团。' },
+    ];
+    for (const g of extraGroups) {
+      if (!base.groups.some((item) => item.id === g.id)) base.groups.push(g);
+    }
+
+    const postWarSeeds = [
+      { id: 'gr49-linbiao', leaderId: 'gr49-ldr-linbiao', commander: '林彪', role: '东征联合集群总司令', name: '第四野战军渡海先遣集群', side: 'ccp', cities: ['shanghai', 'shenyang'], fallback: defaultCcpCity, strength: 135000, equipment: 86, group: 'grand-pla-east', area: 'china', nationModel: 'soldier_china_kw', tankModel: 't34', art: 3, armor: 3 },
+      { id: 'gr49-suyu', leaderId: 'gr49-ldr-suyu', commander: '粟裕', role: '华东渡海兵团司令员', name: '第三野战军两栖渡海突击群', side: 'ccp', cities: ['nanjing', 'shanghai'], fallback: defaultCcpCity, strength: 118000, equipment: 84, group: 'grand-pla-east', area: 'china', nationModel: 'soldier_china_kw', tankModel: 't34', art: 3, armor: 2 },
+      { id: 'gr49-pengdehuai', leaderId: 'gr49-ldr-peng', commander: '彭德怀', role: '东北及朝鲜方面军统帅', name: '志愿军及东北边防主力', side: 'ccp', cities: ['shenyang', 'pyongyang'], fallback: defaultCcpCity, strength: 126000, equipment: 85, group: 'grand-pla-east', area: 'china', nationModel: 'soldier_china_kw', tankModel: 't34', art: 3, armor: 2 },
+      { id: 'gr49-denghua', leaderId: 'gr49-ldr-deng', commander: '邓华', role: '半岛南线兵团司令', name: '第13兵团前线突击集群', side: 'ccp', cities: ['pyongyang', 'shenyang'], fallback: defaultCcpCity, strength: 96000, equipment: 82, group: 'grand-pla-east', area: 'china', nationModel: 'soldier_china_kw', tankModel: 't34', art: 3, armor: 2 },
+      { id: 'gr49-songshilun', leaderId: 'gr49-ldr-song', commander: '宋时轮', role: '东线穿插兵团司令', name: '第9兵团东海精锐纵队', side: 'ccp', cities: ['wuhan', 'shanghai'], fallback: defaultCcpCity, strength: 94000, equipment: 81, group: 'grand-pla-east', area: 'china', nationModel: 'soldier_china_kw', tankModel: 't34', art: 3, armor: 2 },
+      { id: 'gr49-zhukov', leaderId: 'gr49-ldr-zhukov', commander: '朱可夫', role: '远东装甲集群总司令', name: '苏军远东近卫装甲方面军', side: 'ccp', cities: ['vladivostok', 'moscow'], fallback: defaultCcpCity, strength: 142000, equipment: 92, group: 'grand-ussr-fe', area: 'east', nationModel: 'soldier_ussr', tankModel: 't34', art: 4, armor: 4 },
+      { id: 'gr49-macarthur', leaderId: 'gr49-ldr-mac', commander: '麦克阿瑟', role: '太平洋盟军总司令', name: '远东司令部核心陆空兵团', side: 'roc', cities: ['tokyo', 'osaka'], fallback: defaultRocCity, strength: 112000, equipment: 94, group: 'grand-pac-allies', area: 'pacific', nationModel: 'soldier_usa', tankModel: 'sherman', art: 4, armor: 3 },
+      { id: 'gr49-ridgway', leaderId: 'gr49-ldr-ridgway', commander: '李奇微', role: '第8集团军群司令', name: '美国第8集团军机动主力', side: 'roc', cities: ['pusan', 'seoul', 'incheon'], fallback: defaultRocCity, strength: 98000, equipment: 92, group: 'grand-pac-allies', area: 'pacific', nationModel: 'soldier_usa', tankModel: 'sherman', art: 3, armor: 3 },
+      { id: 'gr49-nimitz', leaderId: 'gr49-ldr-nimitz', commander: '尼米兹', role: '太平洋舰队陆战统帅', name: '太平洋两栖特混远征军', side: 'roc', cities: ['okinawa', 'pearl_harbor'], fallback: defaultRocCity, strength: 88000, equipment: 93, group: 'grand-pac-allies', area: 'pacific', nationModel: 'soldier_usa', tankModel: 'sherman', art: 3, armor: 3 },
+      { id: 'gr49-eisenhower', leaderId: 'gr49-ldr-ike', commander: '艾森豪威尔', role: '跨洋防卫总协调官', name: '美国本土战略预备重装军团', side: 'roc', cities: ['san_francisco', 'washington'], fallback: defaultRocCity, strength: 120000, equipment: 95, group: 'grand-pac-allies', area: 'america', nationModel: 'soldier_usa', tankModel: 'sherman', art: 4, armor: 4 },
+      { id: 'gr49-montgomery', leaderId: 'gr49-ldr-monty', commander: '蒙哥马利', role: '英联邦太平洋联军司令', name: '英联邦太平洋混成师团', side: 'roc', cities: ['hiroshima', 'osaka', 'london'], fallback: defaultRocCity, strength: 76000, equipment: 88, group: 'grand-pac-allies', area: 'pacific', nationModel: 'soldier_uk', tankModel: 'churchill', art: 3, armor: 2 },
+      { id: 'gr49-vanfleet', leaderId: 'gr49-ldr-vanfleet', commander: '范弗里特', role: '日本本土防卫群指挥官', name: '太平洋机械化重炮群', side: 'roc', cities: ['osaka', 'iwo_jima', 'tokyo'], fallback: defaultRocCity, strength: 84000, equipment: 90, group: 'grand-pac-allies', area: 'pacific', nationModel: 'soldier_usa', tankModel: 'sherman', art: 4, armor: 3 },
+    ];
+    for (const ps of postWarSeeds) {
+      base.leaders.push({
+        id: ps.leaderId,
+        name: ps.commander,
+        side: ps.side,
+        role: ps.role,
+        title: ps.role,
+        bio: `${ps.commander}，统率${ps.name}，活跃于 1948–1956 跨国决战舞台。`,
+      });
+      base.units.push({
+        id: ps.id,
+        name: ps.name,
+        side: ps.side,
+        city: pickCity(ps.cities, ps.fallback),
+        strength: ps.strength,
+        equipment: ps.equipment,
+        from: '1948-01-01',
+        until: '1956-12-31',
+        group: ps.group,
+        leader: ps.leaderId,
+        area: ps.area,
+        nationModel: ps.nationModel,
+        tankModel: ps.tankModel,
+        support: { infantry: 3, artillery: ps.art, armor: ps.armor, engineer: 1, recon: 1 },
+      });
+    }
+
     const allCcp = Object.fromEntries(base.cities.map((c) => [c.id, 'ccp']));
     const linbiaoOverrides = { ...allCcp };
     for (const id of ['tokyo', 'hiroshima', 'osaka', 'okinawa', 'iwo_jima', 'guam', 'midway', 'pearl_harbor', 'san_francisco', 'washington', 'new_york', 'pusan', 'seoul', 'incheon']) {

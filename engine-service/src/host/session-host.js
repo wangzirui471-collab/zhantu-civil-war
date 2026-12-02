@@ -132,6 +132,7 @@ class SessionHost {
   // 逐个探测而不是猜，避免把 data 当 state 传进去。
   invokeQuery(name, data, state, args) {
     const fn = this.Engine[name];
+    if (name === 'validateSave') return fn(data, args[0], this.Timeline);
     const attempts = [
       () => fn(data, state, ...args),
       () => fn(state, ...args),
@@ -150,6 +151,9 @@ class SessionHost {
 
   preview(id, unitId) {
     const { data, state } = this.get(id);
+    if (!state.units.some((u) => u.id === unitId)) {
+      throw new SessionError('NOT_FOUND', '找不到该部队：' + unitId);
+    }
     return this.Engine.previewOrders(data, state, unitId);
   }
 
@@ -220,7 +224,19 @@ class SessionHost {
     return this.serialize(id);
   }
 
-  import(era, raw, targetId = null) {
+  validateSessionId(id) {
+    if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || id === 'import' || id === 'load') {
+      throw new SessionError('PARAM_INVALID', '会话编号格式无效或使用了系统保留字：' + id);
+    }
+  }
+
+  import(era, raw, targetId = null, options = {}) {
+    if (targetId !== null && targetId !== undefined) {
+      this.validateSessionId(targetId);
+      if (!options.allowOverwrite && this.sessions.has(targetId)) {
+        throw new SessionError('PARAM_INVALID', '目标会话编号已存在，不允许直接覆盖活跃战局：' + targetId);
+      }
+    }
     const resolvedEra = era || 'civil';
     const data = this.dataForEra(resolvedEra);
     let parsed;
@@ -272,7 +288,7 @@ class SessionHost {
       }
       throw new SessionError('PARAM_INVALID', error?.message || '读取快照失败。');
     }
-    const id = this.import(era, raw, targetId);
+    const id = this.import(era, raw, targetId, { allowOverwrite: true });
     return this.get(id);
   }
 

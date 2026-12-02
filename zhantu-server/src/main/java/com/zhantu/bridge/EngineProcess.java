@@ -66,7 +66,7 @@ public class EngineProcess {
         if (!Files.isRegularFile(entry)) {
             throw new EngineUnavailableException("找不到引擎入口：" + entry);
         }
-        Path workingDir = entry.getParent().getParent().getParent().getParent();
+        Path workingDir = resolveWorkingDir(entry);
         List<String> command = List.of(properties.getCommand(), entry.toString());
 
         ProcessBuilder builder = new ProcessBuilder(command);
@@ -90,6 +90,20 @@ public class EngineProcess {
         log.info("引擎已就绪，端口 {}（入口 {}）", discovered, entry);
     }
 
+    private Path resolveWorkingDir(Path entry) {
+        Path cursor = entry.getParent();
+        for (int i = 0; i < 4 && cursor != null; i++) {
+            if (Files.isRegularFile(cursor.resolve("package.json")) || Files.isDirectory(cursor.resolve("legacy-web"))) {
+                return cursor;
+            }
+            cursor = cursor.getParent();
+        }
+        Path fallback = entry.getParent() != null && entry.getParent().getParent() != null
+                ? entry.getParent().getParent().getParent()
+                : null;
+        return fallback != null ? fallback : Paths.get(".").toAbsolutePath().normalize();
+    }
+
     /** 入口路径可能是相对仓库根的，统一解析为绝对路径。 */
     private Path resolveEntry() {
         Path raw = Paths.get(properties.getEntry());
@@ -102,8 +116,9 @@ public class EngineProcess {
 
     private int awaitHandshake(Process process) {
         long deadline = System.currentTimeMillis() + properties.getStartupTimeoutMs();
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+        try {
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
             String line;
             while (System.currentTimeMillis() < deadline) {
                 if (!process.isAlive()) {
@@ -111,7 +126,9 @@ public class EngineProcess {
                 }
                 if (reader.ready() && (line = reader.readLine()) != null) {
                     if (line.startsWith(READY_PREFIX)) {
-                        return parsePort(line.substring(READY_PREFIX.length()));
+                        int portFound = parsePort(line.substring(READY_PREFIX.length()));
+                        forwardStdout(reader);
+                        return portFound;
                     }
                     log.debug("引擎输出：{}", line);
                     continue;
@@ -126,6 +143,21 @@ public class EngineProcess {
             Thread.currentThread().interrupt();
             throw new EngineUnavailableException("等待引擎握手时被中断。", ex);
         }
+    }
+
+    private void forwardStdout(BufferedReader reader) {
+        Thread thread = new Thread(() -> {
+            try (reader) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    log.debug("[engine-out] {}", line);
+                }
+            } catch (IOException ignored) {
+                // 进程关闭时流会中断，属正常情况
+            }
+        }, "engine-stdout");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private int parsePort(String json) {

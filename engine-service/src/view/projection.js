@@ -35,11 +35,16 @@ function summary(state, data) {
       if (value !== undefined) economy[side][key] = round(value);
     }
   }
+  const sideLabels = {
+    ccp: data?.sideMeta?.ccp?.short || data?.sideMeta?.ccp?.name || SIDE_LABEL.ccp,
+    roc: data?.sideMeta?.roc?.short || data?.sideMeta?.roc?.name || SIDE_LABEL.roc,
+  };
   return {
     id: state.id || null,
     date: state.date,
     player: state.player,
-    playerLabel: SIDE_LABEL[state.player] || state.player,
+    playerLabel: data?.sideMeta?.[state.player]?.name || sideLabels[state.player] || state.player,
+    sideLabels,
     scenarioId: state.scenarioId || null,
     scope: state.scope,
     area: state.area || null,
@@ -84,8 +89,10 @@ function unitView(unit) {
 }
 
 function paginate(list, { page = 0, size = 50 } = {}) {
-  const p = Math.max(0, Number(page) || 0);
-  const s = Math.min(500, Math.max(1, Number(size) || 50));
+  const rawPage = Number(page);
+  const p = Number.isFinite(rawPage) ? Math.max(0, Math.floor(rawPage)) : 0;
+  const rawSize = Number(size);
+  const s = (Number.isFinite(rawSize) && rawSize > 0) ? Math.min(500, Math.max(1, Math.floor(rawSize))) : 50;
   const start = p * s;
   return {
     page: p, size: s, total: list.length,
@@ -127,8 +134,10 @@ function cities(state, data, { side, region, page, size } = {}) {
 
 function logs(state, { since = 0, limit = 100 } = {}) {
   const all = state.log || [];
-  const from = Math.max(0, Number(since) || 0);
-  const cap = Math.min(1000, Math.max(1, Number(limit) || 100));
+  const rawSince = Number(since);
+  const from = Number.isFinite(rawSince) ? Math.max(0, Math.floor(rawSince)) : 0;
+  const rawLimit = Number(limit);
+  const cap = (Number.isFinite(rawLimit) && rawLimit > 0) ? Math.min(1000, Math.max(1, Math.floor(rawLimit))) : 100;
   const slice = all.slice(from, from + cap);
   return {
     since: from,

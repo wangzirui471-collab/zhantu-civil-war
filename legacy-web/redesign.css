@@ -451,7 +451,13 @@ html, body {
 }
 @media (max-width: 1360px) {
   .general-dock {
-    max-width: calc(100% - 690px) !important;
+    max-width: min(460px, calc(100% - 310px)) !important;
+  }
+  .workspace.inspector-open .general-dock {
+    left: 10px !important;
+    right: auto !important;
+    transform: none !important;
+    max-width: calc(100% - 290px) !important;
   }
   .gen-card {
     min-width: 80px !important;
@@ -777,12 +783,29 @@ dialog#dialog:not(.hoi-ww2-full) {
   .workspace.inspector-open .hoi-theaters {
     display: none !important;
   }
+  .workspace.inspector-open .map-heading {
+    padding: 3px 8px !important;
+    gap: 5px !important;
+  }
+  .workspace.inspector-open .map-heading strong {
+    max-width: 96px !important;
+    font-size: 12.5px !important;
+  }
+  .workspace.inspector-open .map-top-right {
+    max-width: calc(100% - 196px) !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+  }
+  .workspace.inspector-open .map-top-controls {
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+  }
   .workspace.inspector-open .hoi-battle-plans {
     left: 10px !important;
-    right: calc(clamp(252px, 30vw, 300px) + 12px) !important;
+    right: auto !important;
     bottom: 56px !important;
     transform: none !important;
-    max-width: none !important;
+    max-width: calc(100% - 300px) !important;
     justify-content: flex-start !important;
     border-radius: 10px !important;
     padding: 3px 6px !important;
@@ -795,15 +818,15 @@ dialog#dialog:not(.hoi-ww2-full) {
   }
   .workspace.inspector-open .general-dock {
     left: 10px !important;
-    right: calc(clamp(252px, 30vw, 300px) + 12px) !important;
+    right: auto !important;
     bottom: 8px !important;
     transform: none !important;
-    max-width: none !important;
+    max-width: calc(100% - 300px) !important;
   }
 }
 
-/* ── 9. 手机竖屏 & 430x770 严苛高度契约适配：始终满屏零溢出 ── */
-@media (max-width: 760px) {
+/* ── 9. 平板竖屏 (<=960px) 单栏释放画布 + 悬浮抽屉，消除768px挤压黑边 ── */
+@media (max-width: 960px) {
   html, body {
     height: 100dvh;
     overflow: hidden !important;
@@ -814,18 +837,6 @@ dialog#dialog:not(.hoi-ww2-full) {
     height: 100dvh !important;
     max-height: 100dvh !important;
     overflow: hidden !important;
-  }
-  .topbar {
-    height: auto !important;
-    min-height: 0 !important;
-    padding: 5px 8px !important;
-    gap: 5px !important;
-  }
-  .workbar {
-    height: auto !important;
-    min-height: 0 !important;
-    padding: 4px 6px !important;
-    gap: 4px !important;
   }
   .workbar-tools {
     flex-wrap: nowrap !important;
@@ -846,23 +857,60 @@ dialog#dialog:not(.hoi-ww2-full) {
   }
   .map-workspace {
     flex: 1 1 auto !important;
-    min-height: 180px !important;
+    width: 100% !important;
+    min-height: 220px !important;
     height: auto !important;
   }
-  /* 窄屏单屏下隐藏左侧常驻栏（剧本选择通过统一大厅、态势可在战区情报抽屉查看），保障 430x770 & 390x844 整页不溢出 */
+  /* 960 宽度及以下隐藏左侧常驻栏，让平板竖屏也能获得满幅宽阔地图 */
   .rail {
     display: none !important;
   }
   .map-heading {
     display: none !important;
   }
+  .map-top-right {
+    max-width: calc(100% - 20px) !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+  }
+  .map-top-controls {
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+  }
   .workspace.inspector-open .inspector {
     position: absolute !important;
     inset: 0 0 0 auto !important;
-    width: min(310px, 88vw) !important;
+    width: min(320px, 86vw) !important;
     max-height: 100% !important;
     overflow-y: auto !important;
     z-index: 20 !important;
+    box-shadow: -12px 0 32px rgba(0, 0, 0, 0.65) !important;
+  }
+  .workspace.inspector-open .hoi-battle-plans,
+  .workspace.inspector-open .general-dock {
+    max-width: calc(100% - 340px) !important;
+  }
+}
+
+/* ── 10. 手机竖屏 & 430x770 严苛高度契约适配：始终满屏零溢出 ── */
+@media (max-width: 760px) {
+  .topbar {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 5px 8px !important;
+    gap: 5px !important;
+  }
+  .workbar {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 4px 6px !important;
+    gap: 4px !important;
+  }
+  .map-workspace {
+    min-height: 180px !important;
+  }
+  .workspace.inspector-open .inspector {
+    width: min(310px, 88vw) !important;
   }
   .command-deck {
     height: auto !important;
@@ -873,6 +921,7 @@ dialog#dialog:not(.hoi-ww2-full) {
   .command-actions {
     overflow-x: auto;
     scrollbar-width: none;
+    padding-right: 12px !important;
   }
   .bottom {
     height: 24px !important;
