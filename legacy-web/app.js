@@ -1187,6 +1187,16 @@
         selectedUnit = picked[0].id;
         saveAuto(true);
         notify('🔄 钳形包抄就绪！已从 ' + usedOrigins.size + ' 个方向调动 ' + issued + ' 支纵队合围 ' + cityName(city) + '（按空格开始推演）！');
+        if (typeof window !== 'undefined') {
+          window.WarAudio?.play('bugleCharge');
+          window.WarAudio?.playVoice(state.player === 'roc' ? 'roc_attack' : 'ccp_encircle');
+          window.WarFX?.showStamp('合围突击', 'red');
+          const mapEl = document.querySelector('#map-canvas, canvas');
+          if (mapEl && window.WarFX) {
+            const mr = mapEl.getBoundingClientRect();
+            window.WarFX.spawnChargeWave(mr.left + mr.width * 0.35, mr.top + mr.height * 0.6, mr.left + mr.width * 0.56, mr.top + mr.height * 0.44);
+          }
+        }
       }
     }
     pendingMapTool = null;
@@ -1458,6 +1468,93 @@
 
   let lastActionResult = null;
 
+  function triggerCommandAV(key, args) {
+    if (typeof window === 'undefined' || (!window.WarAudio && !window.WarFX)) return;
+    const isRoc = state?.player === 'roc';
+    const mapEl = document.querySelector('#map-canvas, canvas');
+    const mr = mapEl ? mapEl.getBoundingClientRect() : null;
+    const x1 = mr ? mr.left + mr.width * 0.38 : window.innerWidth * 0.4;
+    const y1 = mr ? mr.top + mr.height * 0.58 : window.innerHeight * 0.55;
+    const x2 = mr ? mr.left + mr.width * 0.56 : window.innerWidth * 0.58;
+    const y2 = mr ? mr.top + mr.height * 0.44 : window.innerHeight * 0.42;
+
+    if (key === 'order') {
+      const [unitId, cmdType] = args || [];
+      const u = state?.units?.find((x) => x.id === unitId);
+      const uName = u?.name || '';
+      const hasArmor = Boolean(u?.tankModel) || (u?.support?.armor || 0) >= 2 || /坦克|装甲|战车|机械化/.test(uName);
+      const isHeavy = (u?.support?.infantry || 0) >= 4 || (u?.support?.artillery || 0) >= 3 || /重装|重兵|攻坚|主力/.test(uName);
+      const isArtillery = (u?.support?.artillery || 0) >= 2 || /炮|喀秋莎|火箭/.test(uName);
+
+      if (cmdType === 'attack' || cmdType === 'advance' || cmdType === 'support') {
+        if (hasArmor) {
+          window.WarAudio?.play('tankMove');
+          window.WarAudio?.playVoice(isRoc ? 'roc_tank' : 'pla_tank');
+          window.WarFX?.spawnTankAssault(x1, y1, x2, y2);
+        } else if (isArtillery && cmdType === 'support') {
+          window.WarAudio?.play('artilleryBarrage');
+          window.WarAudio?.playVoice('pla_artillery');
+          window.WarFX?.spawnKatyushaBarrage(x1, y1, x2, y2);
+        } else if (isHeavy) {
+          window.WarAudio?.play('heavyArmor');
+          window.WarAudio?.playVoice(isRoc ? 'roc_attack' : 'pla_heavy');
+          window.WarFX?.spawnChargeWave(x1, y1, x2, y2, isRoc ? '#60a5fa' : '#ff5b42');
+        } else {
+          window.WarAudio?.play('bugleCharge');
+          window.WarAudio?.playVoice(isRoc ? 'roc_attack' : 'pla_bugle_charge');
+          window.WarFX?.spawnChargeWave(x1, y1, x2, y2, isRoc ? '#60a5fa' : '#ff5b42');
+          window.WarFX?.showStamp('发起冲锋', 'red');
+        }
+      } else if (cmdType === 'hold' || cmdType === 'defend') {
+        window.WarAudio?.play('engineerFort');
+        window.WarAudio?.playVoice(isRoc ? 'roc_defend' : 'pla_defend');
+        window.WarFX?.spawnOrderPulse(x2, y2, '#6ee7b7');
+      } else {
+        window.WarAudio?.play(hasArmor ? 'tankMove' : 'orderMove');
+        window.WarAudio?.playVoice('staff_move');
+        window.WarFX?.spawnOrderPulse(x2, y2, '#e4bc69');
+      }
+      return;
+    }
+
+    if (key === 'artilleryFire' || key === 'callSovietSupport') {
+      window.WarAudio?.play('artilleryBarrage');
+      window.WarAudio?.playVoice(key === 'callSovietSupport' ? 'pla_katyusha' : 'pla_artillery');
+      window.WarFX?.spawnKatyushaBarrage(x1, y1, x2, y2);
+      window.WarFX?.showStamp('炮火覆盖', 'red');
+    } else if (key === 'setAirMission' || key === 'setAirRegion') {
+      const mission = args?.[1] || '';
+      window.WarAudio?.play(/intercept|cap/.test(mission) ? 'airIntercept' : 'airBombing');
+      window.WarAudio?.playVoice(isRoc ? 'roc_air' : 'pla_air');
+      window.WarFX?.spawnBomberSquadron(x1 - 60, y1 + 40, x2, y2);
+    } else if (key === 'setNavalMission' || key === 'civilNavalThreeLineBattle') {
+      window.WarAudio?.play('navalFleet');
+      window.WarAudio?.playVoice('pla_naval');
+      window.WarFX?.spawnNavalSalvo(x2, y2);
+    } else if (key === 'buildFort' || key === 'portGarrisonOrder' || key === 'fallbackLineOrder') {
+      window.WarAudio?.play('engineerFort');
+      window.WarAudio?.playVoice(isRoc ? 'roc_defend' : 'pla_defend');
+      window.WarFX?.spawnOrderPulse(x2, y2, '#6ee7b7');
+    } else if (key === 'startFocus' || key === 'decide' || key === 'launchTimedDecision' || key === 'setPolicy' || key === 'setLaw') {
+      window.WarAudio?.play('policyStamp');
+      window.WarAudio?.playVoice('staff_policy');
+      window.WarFX?.showStamp('军令签发', 'gold');
+    } else if (key === 'intelOperation' || key === 'buildSpyNetwork' || key === 'activateCipherBreak') {
+      window.WarAudio?.play('intelMorse');
+      window.WarAudio?.playVoice('staff_intel');
+      window.WarFX?.showStamp('密电破译', 'gold');
+    } else if (key === 'setProduction' || key === 'researchTech' || key === 'applyDivisionPreset' || key === 'upgradeCivilMIO' || key === 'designCivilEquipment') {
+      window.WarAudio?.play('industryForge');
+      window.WarAudio?.playVoice('staff_industry');
+    } else if (key === 'recruitArmy' || key === 'deployDirectForceCivil') {
+      window.WarAudio?.play('heavyArmor');
+      window.WarAudio?.playVoice('staff_recruit');
+    } else if (key === 'relocateCivilIndustry' || key === 'fieldLogisticsAction') {
+      window.WarAudio?.play('railSupply');
+      window.WarAudio?.playVoice('staff_supply');
+    }
+  }
+
   function action(key, args) {
     const before = { state: Engine.snapshot(state), timeline: structuredClone(timeline) };
     const result = Timeline.apply(timeline, Engine, Data, state, key, args);
@@ -1466,6 +1563,7 @@
     undoStack.push(before);
     if (undoStack.length > undoLimit) undoStack.shift();
     saveAuto();
+    triggerCommandAV(key, args);
     return true;
   }
 

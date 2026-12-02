@@ -731,6 +731,23 @@
         clearInterval(guardTimer);
         stopHolo?.();
         root.hidden = true;
+        if (window.WarAudio) {
+          window.WarAudio.play('bugleCharge');
+          const id = selected.id || '';
+          const vKey = id === 'mao' || id === 'zhude' ? 'ccp_launch'
+            : id === 'chiang' || selected.group === 'roc' ? 'roc_launch'
+            : id === 'churchill' ? 'ww2_uk'
+            : id === 'roosevelt' ? 'ww2_usa'
+            : id === 'degaulle' ? 'ww2_fra'
+            : selected.group === 'pla' ? 'pla_bugle_charge'
+            : 'ccp_launch';
+          window.WarAudio.playVoice(vKey, {
+            speaker: selected.name,
+            role: selected.nation,
+            portrait: selected.portrait,
+          });
+        }
+        window.WarFX?.showStamp('统帅出征', 'red');
         selected.launch();
       };
     };

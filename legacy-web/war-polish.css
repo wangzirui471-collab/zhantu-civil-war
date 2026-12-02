@@ -176,3 +176,153 @@ button:active:not(:disabled),
 .cmd-btn:active:not(:disabled) {
   transform: scale(0.97);
 }
+
+/* ── 军令印章盖印动画 ── */
+#war-fx-stamp-host {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9200;
+  pointer-events: none;
+  display: flex;
+  gap: 12px;
+}
+
+.war-fx-stamp {
+  padding: 10px 26px;
+  border: 3px solid #d9463e;
+  border-radius: 6px;
+  color: #f6564b;
+  background: rgba(24, 10, 10, 0.72);
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  text-shadow: 0 2px 12px rgba(217, 70, 62, 0.65);
+  box-shadow: 0 0 28px rgba(217, 70, 62, 0.35), inset 0 0 12px rgba(217, 70, 62, 0.25);
+  animation: warStampSlam 0.36s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+.war-fx-stamp-gold {
+  border-color: #eab95c;
+  color: #ffe299;
+  background: rgba(28, 22, 10, 0.78);
+  text-shadow: 0 2px 12px rgba(234, 185, 92, 0.65);
+  box-shadow: 0 0 28px rgba(234, 185, 92, 0.35), inset 0 0 12px rgba(234, 185, 92, 0.22);
+}
+
+.war-fx-stamp.is-fading {
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 0.32s ease, transform 0.32s ease;
+}
+
+@keyframes warStampSlam {
+  0% { opacity: 0; transform: scale(2.2) rotate(-8deg); }
+  70% { opacity: 1; transform: scale(0.94) rotate(-3deg); }
+  100% { opacity: 0.95; transform: scale(1) rotate(-4deg); }
+}
+
+/* ── 前线加密电台通联字幕条 ── */
+#war-fx-radio-host {
+  position: fixed;
+  bottom: 54px;
+  left: 22px;
+  z-index: 9150;
+  pointer-events: none;
+}
+
+.war-fx-radio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 440px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(226, 185, 102, 0.56);
+  background: linear-gradient(135deg, rgba(14, 19, 17, 0.94), rgba(26, 22, 16, 0.94));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 225, 160, 0.18);
+  animation: warRadioIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.war-fx-radio.is-leaving {
+  opacity: 0;
+  transform: translateX(-20px);
+  transition: opacity 0.32s ease, transform 0.32s ease;
+}
+
+.war-fx-radio-img {
+  width: 46px;
+  height: 54px;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 4px;
+  border: 1px solid rgba(226, 185, 102, 0.65);
+  filter: sepia(0.18) contrast(1.06);
+}
+
+.war-fx-radio-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  background: rgba(168, 44, 38, 0.85);
+  border: 1px solid rgba(242, 196, 114, 0.6);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffe8b5;
+}
+
+.war-fx-radio-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.war-fx-radio-name {
+  font-size: 13px;
+  color: #f7deb0;
+}
+
+.war-fx-radio-role {
+  font-size: 11px;
+  color: #93b09c;
+}
+
+.war-fx-radio-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  margin-left: auto;
+}
+
+.war-fx-radio-bars i {
+  display: block;
+  width: 2.5px;
+  background: #6ee7b7;
+  border-radius: 1px;
+  animation: warWave 0.65s ease-in-out infinite alternate;
+}
+.war-fx-radio-bars i:nth-child(2) { animation-delay: 0.12s; }
+.war-fx-radio-bars i:nth-child(3) { animation-delay: 0.24s; }
+.war-fx-radio-bars i:nth-child(4) { animation-delay: 0.36s; }
+.war-fx-radio-bars i:nth-child(5) { animation-delay: 0.48s; }
+
+.war-fx-radio-text {
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #edf0e6;
+}
+
+@keyframes warWave {
+  from { height: 3px; opacity: 0.55; }
+  to { height: 12px; opacity: 1; }
+}
+
+@keyframes warRadioIn {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
