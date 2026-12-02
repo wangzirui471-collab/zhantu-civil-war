@@ -1049,6 +1049,28 @@
       }
       const local = entries.filter(importantBrief);
       if (local.length) recentBrief = local.at(-1);
+      // 战况音频与华丽战场特效联动
+      if (typeof window !== 'undefined' && (window.WarAudio || window.WarFX)) {
+        const capEntry = entries.find((e) => e.type === 'capture' || /攻克|光复|占领|解放/.test(e.text || ''));
+        const battleEntry = entries.find((e) => e.type === 'battle' || e.type === 'battle-end' || /激战|交战|击退|合围/.test(e.text || ''));
+        if (capEntry) {
+          const isMine = capEntry.side ? capEntry.side === state.player : true;
+          window.WarAudio?.play(isMine ? 'victory' : 'alert');
+          window.WarFX?.showBanner(isMine ? '前线捷报 · 攻克重镇' : '战局急报 · 防线变动', capEntry.text || '战线发生重要推进', isMine ? 'victory' : 'warning');
+          window.WarFX?.shakeScreen(1.3);
+        } else if (battleEntry) {
+          window.WarAudio?.play('battleCannon');
+          const mapEl = document.querySelector('#map-canvas, canvas');
+          if (mapEl && window.WarFX) {
+            const mr = mapEl.getBoundingClientRect();
+            const x1 = mr.left + mr.width * (0.3 + Math.random() * 0.25);
+            const y1 = mr.top + mr.height * (0.35 + Math.random() * 0.3);
+            const x2 = mr.left + mr.width * (0.5 + Math.random() * 0.25);
+            const y2 = mr.top + mr.height * (0.3 + Math.random() * 0.3);
+            window.WarFX.spawnArtillery(x1, y1, x2, y2);
+          }
+        }
+      }
       const pause = local.find((entry) => pausePreferences[briefKind(entry)]);
       if (pause) {
         setRun(false);
@@ -1061,7 +1083,11 @@
     }
     if (state.winner) {
       setRun(false);
-      if (!winner) notify(sides[state.winner] + '达成统一目标。');
+      if (!winner) {
+        notify(sides[state.winner] + '达成统一目标。');
+        window.WarAudio?.play('victory');
+        window.WarFX?.showBanner('全线大捷 · 战局底定', sides[state.winner] + '达成统一目标', 'victory');
+      }
     }
     if (Number(state.date.slice(-2)) % 4 === 0 || state.winner) saveAuto();
     render();

@@ -315,12 +315,120 @@
 
   const TABS = [
     { id: 'core', label: '核心统帅（7人）' },
-    { id: 'pla', label: '解放军元帅与名将' },
-    { id: 'roc', label: '国军名将与司令' },
-    { id: 'ww2', label: '二战列强名将与司令' },
+    { id: 'pla', label: '解放军元帅与纵队司令' },
+    { id: 'roc', label: '国军战区与兵团司令' },
+    { id: 'ww2', label: '二战与朝战中外名将' },
   ];
 
+  function resolvePortraitUrl(name, fallbackFile) {
+    const map = window.CivilWarPortraits || {};
+    const hit = map[name];
+    const file = (hit && hit.file) || (fallbackFile ? (fallbackFile.includes('/') ? fallbackFile : `portraits/${fallbackFile}`) : '');
+    if (!file) return '../portraits/zhu-de.jpg';
+    return file.startsWith('..') ? file : `../${file}`;
+  }
+
+  function hashStats(name, base = 80) {
+    let h = 0;
+    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0;
+    const pick = (off) => Math.min(96, Math.max(72, base + (((Math.abs(h >> off)) % 17) - 5)));
+    return [pick(0), pick(3), pick(6), pick(9), pick(12)];
+  }
+
+  function buildFullRoster() {
+    const list = [...ROSTER];
+    const seen = new Set(ROSTER.map((r) => `${r.group}:${r.name}`));
+    const seenNonCoreName = new Set(ROSTER.filter((r) => r.group !== 'core').map((r) => r.name));
+
+    // 1. 导入国共内战全量 71 位司令、兵团司令与纵队长官
+    const civilLeaders = window.CivilWarData?.leaders || [];
+    for (const l of civilLeaders) {
+      const name = (l.name || l[1] || '').trim();
+      if (!name || seenNonCoreName.has(name)) continue;
+      const side = l.side || l[2] || 'ccp';
+      const group = side === 'ccp' ? 'pla' : 'roc';
+      if (seen.has(`${group}:${name}`)) continue;
+      seen.add(`${group}:${name}`);
+      seenNonCoreName.add(name);
+      const role = l.title || l.role || l[3] || (side === 'ccp' ? '人民解放军指挥员' : '国民革命军将领');
+      const desc = l.summary || l.bio || l[4] || `${role}，率领所部参与战略决战。`;
+      const scen = l.scenario || l[5] || 'war1946';
+      const portrait = resolvePortraitUrl(name, l.portrait || l[6]);
+      list.push({
+        id: `ldr-${l.id || l[0] || name}`,
+        group,
+        name,
+        nation: `${side === 'ccp' ? '人民解放军' : '中国国民政府'} · ${role}`,
+        theater: '国共内战全战区（纵队/兵团指挥）',
+        portrait,
+        quote: `“${role}奉命率部出征，决胜千里！”`,
+        summary: desc,
+        stats: hashStats(name, side === 'ccp' ? 84 : 80),
+        spirits: [
+          `${side === 'ccp' ? '★' : '✦'} ${role}`,
+          '⚔ 统率所属纵队/兵团投入前线决战',
+        ],
+        launch: () => window.ZhantuEntry?.startCivil(side === 'ccp' ? 'ccp' : 'roc', scen),
+      });
+    }
+
+    // 2. 补充抗美援朝与二战中外名将
+    const extraForeign = [
+      { name: '洪学智', nation: '中国人民志愿军副司令员', theater: '抗美援朝全战区', quote: '“打不断、炸不烂的钢铁运输线！”', summary: '统筹志愿军后勤保障与兵团作战，粉碎敌军“绞杀战”。', side: 'kw-pva', scen: 'kw-1950-11' },
+      { name: '秦基伟', nation: '志愿军第15军军长', theater: '上甘岭战役', quote: '“人在阵地在，誓死守住上甘岭！”', summary: '指挥第15军在上甘岭坚守43天，打出志愿军威名。', side: 'kw-pva', scen: 'kw-1952-10' },
+      { name: '金日成', nation: '朝鲜人民军最高司令官', theater: '抗美援朝全战区', quote: '“保卫祖国每一寸山河！”', summary: '统帅朝鲜人民军与志愿军并肩作战。', side: 'kw-pva', scen: 'kw-1950-06' },
+      { name: '李奇微', nation: '联合国军总司令 · 美军上将', theater: '抗美援朝中后期', quote: '“磁性战术与优势火力协同推进。”', summary: '接替麦克阿瑟指挥第8集团军与联合国军在三八线拉锯。', side: 'kw-un', scen: 'kw-1950-11' },
+      { name: '范佛里特', nation: '美第8集团军司令', theater: '抗美援朝阵地战', quote: '“以倾泻弹药密度考验防线。”', summary: '主导后期高强度炮火拉锯与特种山地攻防。', side: 'kw-un', scen: 'kw-1952-10' },
+      { name: '白善烨', nation: '韩第1师师长 · 军团司令', theater: '洛东江 · 平壤方向', quote: '“守住防线核心高地。”', summary: '率部参与洛东江防御与后续中线作战。', side: 'kw-un', scen: 'kw-1950-09' },
+      { name: '马歇尔', nation: '美国陆军参谋长 · 五星上将', theater: '二战全球战略总筹划', quote: '“胜利来自严谨的后勤与全球兵力投送。”', summary: '统筹盟军全球兵器产能、军官团与多线登陆战略。', side: 'usa', scen: 'ww2_1941' },
+      { name: '科涅夫', nation: '乌克兰第1方面军司令 · 苏联元帅', theater: '库尔斯克 · 柏林战役', quote: '“以强攻与炮兵集群碾碎防线！”', summary: '与朱可夫并肩从南翼合围柏林，解放布拉格。', side: 'ussr', scen: 'ww2_1941' },
+      { name: '华西列夫斯基', nation: '苏军总参谋长 · 远东总司令', theater: '斯大林格勒 · 远东八月风暴', quote: '“精密的战略合围决胜全局。”', summary: '策划天王星反攻并在1945年8月率百万苏军横扫关东军。', side: 'ussr', scen: 'ww2_1941' },
+      { name: '戈沃罗夫', nation: '列宁格勒方面军司令 · 苏联元帅', theater: '列宁格勒保卫战', quote: '“以钢铁炮火打破九百天围困！”', summary: '擅长重炮反炮兵作战，率部彻底解除列宁格勒之围。', side: 'ussr', scen: 'ww2_1941' },
+      { name: '阔日杜布', nation: '苏联空军王牌 · 驻朝第64航空军司令', theater: '东线空战 · 米格走廊', quote: '“制空权属于敢于迎头冲锋的雄鹰！”', summary: '二战盟军头号击坠王牌，后统筹第64歼击航空兵军米格-15作战。', side: 'ussr', scen: 'ww2_1941' },
+      { name: '斯利姆', nation: '英第14集团军司令 · 陆军元帅', theater: '印缅战区', quote: '“在丛林与季风中反败为胜！”', summary: '指挥英联邦与印缅盟军赢下英帕尔战役并反攻缅甸。', side: 'uk', scen: 'ww2_1941' },
+      { name: '奥金莱克', nation: '英中东战区总司令', theater: '北非阿拉曼防线', quote: '“先稳住防线，再伺机反击。”', summary: '在第一次阿拉曼战役中阻挡住轴心国向苏伊士运河推进。', side: 'uk', scen: 'ww2_1941' },
+      { name: '勒克莱尔', nation: '自由法国第2装甲师师长 · 法国元帅', theater: '北非 · 光复巴黎', quote: '“第2装甲师誓师光复巴黎！”', summary: '率自由法国装甲部队从乍得一路打进巴黎并直抵贝希特斯加登。', side: 'fra', scen: 'ww2_1940' },
+      { name: '朱安', nation: '自由法国远征军司令 · 法国元帅', theater: '北非 · 意大利战役', quote: '“山地步兵将打开通向罗马的大门。”', summary: '率北非山地军团突破德军古斯塔夫防线。', side: 'fra', scen: 'ww2_1940' },
+      { name: '古德里安', nation: '德装甲兵总监 · 一级上将', theater: '波兰 · 法国 · 东线闪电战', quote: '“坦克引擎就是装甲兵的武器！”', summary: '闪击战装甲集群核心缔造者，擅长高机动深远穿插。', side: 'ger', scen: 'ww2_1940' },
+      { name: '曼施坦因', nation: '德南方集团军群司令 · 元帅', theater: '阿登 · 克里米亚 · 哈尔科夫', quote: '“以机动反击寻找敌军防线破绽。”', summary: '策划阿登镰刀闪击与哈尔科夫反击战，二战德军最具战役视野的统帅。', side: 'ger', scen: 'ww2_1941' },
+      { name: '隆美尔', nation: '德非洲军团司令 · 元帅', theater: '北非沙漠 · 大西洋壁垒', quote: '“沙漠战场上速度即是生命！”', summary: '外号“沙漠之狐”，以小股装甲部队创造多次沙漠机动奇袭战例。', side: 'ger', scen: 'ww2_1941' },
+      { name: '伦德施泰特', nation: '德西线总司令 · 元帅', theater: '波兰 · 法国 · 阿登', summary: '资深德军元帅，历任多条战线最高司令。', quote: '“稳控全局战线枢纽。”', side: 'ger', scen: 'ww2_1940' },
+      { name: '博克', nation: '德中央集团军群司令 · 元帅', theater: '西欧 · 莫斯科战役', quote: '“集中装甲双翼合围。”', summary: '二战初期指挥中央集团军群在东线发动多次大规模合围。', side: 'ger', scen: 'ww2_1941' },
+      { name: '山下奉文', nation: '日本第14/第25方面军司令', theater: '马来亚 · 吕宋岛', quote: '“以快速机动穿透丛林防线。”', summary: '二战太平洋初期指挥马来亚战役。', side: 'jpn', scen: 'ww2_1941' },
+      { name: '栗林忠道', nation: '硫磺岛守备司令', theater: '太平洋岛屿防御', quote: '“依托坑道工事节节抗击。”', summary: '在硫磺岛构筑纵深坑道网进行长期阻击防御。', side: 'jpn', scen: 'ww2_1941' },
+    ];
+    for (const ex of extraForeign) {
+      if (seenNonCoreName.has(ex.name)) continue;
+      seenNonCoreName.add(ex.name);
+      const isPlaKw = ex.side === 'kw-pva';
+      const group = isPlaKw ? 'pla' : 'ww2';
+      list.push({
+        id: `ext-${ex.name}`,
+        group,
+        name: ex.name,
+        nation: ex.nation,
+        theater: ex.theater,
+        portrait: resolvePortraitUrl(ex.name),
+        quote: ex.quote,
+        summary: ex.summary,
+        stats: hashStats(ex.name, 85),
+        spirits: [`✦ ${ex.nation}`, `★ 活跃战区：${ex.theater}`],
+        launch: () => {
+          if (ex.side.startsWith('kw-')) {
+            window.ZhantuEntry?.startKorea(ex.side === 'kw-pva' ? 'ccp' : 'roc', ex.scen);
+          } else {
+            window.ZhantuEntry?.startWW2(ex.side, ex.scen);
+          }
+        },
+      });
+    }
+    return list;
+  }
+
   function playIntroFanfare() {
+    if (window.WarAudio) {
+      window.WarAudio.play('splash');
+    }
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -478,7 +586,7 @@
     return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
   }
 
-  function buildDom() {
+  function buildDom(totalCount) {
     const root = document.createElement('div');
     root.id = 'zhantu-intro-root';
     root.innerHTML = `
@@ -529,12 +637,12 @@
             <button type="button" id="zi-nav-continue">▶ 进入当前战局</button>
             <div class="zi-telemetry">
               <div>战略节点：<strong>711 座实景城镇</strong></div>
-              <div>历史档案：<strong>${ROSTER.length} 位统帅元帅名将</strong></div>
+              <div>历史档案：<strong>${totalCount} 位统帅司令纵队长官</strong></div>
               <div>立体兵模：<strong>3D PBR 写实军团</strong></div>
               <div>跨区推演：<strong>内战 / 二战 / 朝战</strong></div>
             </div>
             <div class="zi-nav-tip">
-              点选右侧任意历史统帅或名将即可查看其真实历史档案与能力评估，点击下方按钮立即出征。<br>
+              点选右侧任意历史统帅、兵团司令或纵队长官即可查看档案并出征。<br>
               游戏中按 <strong>F11</strong> 可随时切换全屏。
             </div>
           </aside>
@@ -542,7 +650,10 @@
           <main class="zi-roster-wrap">
             <div class="zi-roster-head">
               <div class="zi-tabs" id="zi-tabs"></div>
-              <span class="zi-roster-count" id="zi-roster-count"></span>
+              <div class="zi-roster-tools">
+                <input type="search" id="zi-roster-search" class="zi-search" placeholder="搜索将领姓名 / 纵队番号…" autocomplete="off">
+                <span class="zi-roster-count" id="zi-roster-count"></span>
+              </div>
             </div>
             <div class="zi-leader-grid" id="zi-leader-grid"></div>
           </main>
@@ -552,7 +663,7 @@
 
         <footer class="zi-lobby-foot">
           <span>战图桌面战略终端 · 历史档案库与全息沙盘</span>
-          <span>全部将领与领袖肖像均采用公开历史档案照片</span>
+          <span>已收录全量统帅、兵团司令、纵队长官及中外名将历史肖像</span>
         </footer>
       </section>
     `;
@@ -561,7 +672,8 @@
   }
 
   function initIntro() {
-    const root = buildDom();
+    const ALL_ROSTER = buildFullRoster();
+    const root = buildDom(ALL_ROSTER.length);
     const closeLegacyDialog = () => {
       const dlg = document.querySelector('dialog[open]');
       if (dlg && !root.hidden) { try { dlg.close(); } catch {} }
@@ -573,6 +685,7 @@
     const loading = root.querySelector('#zi-loading');
     const lobby = root.querySelector('#zi-lobby');
     const tabsEl = root.querySelector('#zi-tabs');
+    const searchEl = root.querySelector('#zi-roster-search');
     const countEl = root.querySelector('#zi-roster-count');
     const grid = root.querySelector('#zi-leader-grid');
     const detail = root.querySelector('#zi-detail');
@@ -581,7 +694,8 @@
     const quoteText = root.querySelector('#zi-loading-quote');
 
     let activeGroup = 'core';
-    let selected = ROSTER[0];
+    let queryText = '';
+    let selected = ALL_ROSTER[0];
 
     const statLabels = ['战略统筹', '火力投送', '机动穿插', '工业动员', '全军士气'];
     const renderDetail = () => {
@@ -622,21 +736,33 @@
     };
 
     const renderTabsAndGrid = () => {
-      tabsEl.innerHTML = TABS.map((t) => `
-        <button type="button" class="zi-tab ${t.id === activeGroup ? 'is-active' : ''}" data-group="${t.id}">${t.label}</button>
-      `).join('');
+      const counts = {
+        core: ALL_ROSTER.filter((x) => x.group === 'core').length,
+        pla: ALL_ROSTER.filter((x) => x.group === 'pla').length,
+        roc: ALL_ROSTER.filter((x) => x.group === 'roc').length,
+        ww2: ALL_ROSTER.filter((x) => x.group === 'ww2').length,
+      };
+      tabsEl.innerHTML = TABS.map((t) => {
+        const label = t.id === 'core' ? t.label : `${t.label}（${counts[t.id] || 0}）`;
+        return `<button type="button" class="zi-tab ${t.id === activeGroup ? 'is-active' : ''}" data-group="${t.id}">${label}</button>`;
+      }).join('');
       tabsEl.querySelectorAll('.zi-tab').forEach((btn) => {
         btn.onclick = () => {
           activeGroup = btn.dataset.group;
-          const items = ROSTER.filter((x) => x.group === activeGroup);
+          const items = ALL_ROSTER.filter((x) => x.group === activeGroup);
           if (items.length && !items.some((x) => x.id === selected.id)) selected = items[0];
           renderTabsAndGrid();
           renderDetail();
         };
       });
 
-      const list = ROSTER.filter((x) => x.group === activeGroup);
-      countEl.textContent = `当前分类共 ${list.length} 位真实历史人物`;
+      const q = queryText.trim().toLowerCase();
+      const list = q
+        ? ALL_ROSTER.filter((x) => `${x.name} ${x.nation} ${x.theater}`.toLowerCase().includes(q))
+        : ALL_ROSTER.filter((x) => x.group === activeGroup);
+      countEl.textContent = q
+        ? `搜索命中 ${list.length} 位将领`
+        : `本类共 ${list.length} 位真实历史人物`;
       grid.innerHTML = list.map((l) => `
         <button type="button" class="zi-leader-card ${l.id === selected.id ? 'is-selected' : ''}" data-leader="${l.id}">
           <div class="zi-photo-box"><img src="${l.portrait}" alt="${l.name}" loading="lazy"></div>
@@ -648,12 +774,17 @@
       `).join('');
       grid.querySelectorAll('.zi-leader-card').forEach((card) => {
         card.onclick = () => {
-          selected = ROSTER.find((x) => x.id === card.dataset.leader) || ROSTER[0];
+          selected = ALL_ROSTER.find((x) => x.id === card.dataset.leader) || ALL_ROSTER[0];
           renderTabsAndGrid();
           renderDetail();
         };
       });
     };
+
+    searchEl.addEventListener('input', () => {
+      queryText = searchEl.value || '';
+      renderTabsAndGrid();
+    });
 
     renderTabsAndGrid();
     renderDetail();

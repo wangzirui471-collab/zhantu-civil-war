@@ -1,0 +1,178 @@
+/* 战图 · 战争指挥台质感升级与特效横幅样式 */
+
+#war-fx-banner-host {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  z-index: 9100;
+  pointer-events: none;
+}
+
+.war-fx-banner {
+  position: relative;
+  overflow: hidden;
+  min-width: 340px;
+  max-width: 560px;
+  padding: 11px 20px;
+  border-radius: 8px;
+  border: 1px solid rgba(228, 188, 105, 0.58);
+  background: linear-gradient(135deg, rgba(18, 22, 28, 0.94), rgba(34, 24, 18, 0.92));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 224, 150, 0.25);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #f4ead6;
+  animation: warBannerIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.war-fx-banner-victory {
+  border-color: rgba(246, 203, 107, 0.82);
+  background: linear-gradient(135deg, rgba(64, 20, 18, 0.94), rgba(28, 22, 16, 0.95));
+}
+
+.war-fx-banner-warning {
+  border-color: rgba(248, 113, 113, 0.78);
+  background: linear-gradient(135deg, rgba(58, 16, 16, 0.95), rgba(22, 16, 18, 0.94));
+}
+
+.war-fx-banner.is-leaving {
+  animation: warBannerOut 0.32s ease forwards;
+}
+
+.war-fx-banner-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 225, 145, 0.22) 48%, transparent 72%);
+  transform: translateX(-100%);
+  animation: warBannerShine 1.4s ease 0.15s forwards;
+}
+
+.war-fx-banner-badge {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #1c1509;
+  background: linear-gradient(180deg, #f3cf7a, #c79335);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.war-fx-banner-warning .war-fx-banner-badge {
+  color: #fff2f2;
+  background: linear-gradient(180deg, #e04f4f, #9e2222);
+}
+
+.war-fx-banner-title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff4da;
+}
+
+.war-fx-banner-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: rgba(235, 224, 200, 0.84);
+}
+
+@keyframes warBannerIn {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes warBannerOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.97);
+  }
+}
+
+@keyframes warBannerShine {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+/* 轻微炮击震屏 */
+.war-fx-shake {
+  animation: warShake 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+.war-fx-shake-heavy {
+  animation: warShakeHeavy 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes warShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-2px, 1.5px); }
+  45% { transform: translate(2.5px, -1.5px); }
+  70% { transform: translate(-1.5px, -1px); }
+}
+
+@keyframes warShakeHeavy {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-4px, 2.5px); }
+  35% { transform: translate(4px, -3px); }
+  55% { transform: translate(-3px, -2px); }
+  75% { transform: translate(2.5px, 2px); }
+}
+
+/* 音效与特效快捷按钮 */
+.war-audio-btn {
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(218, 179, 102, 0.36);
+  background: linear-gradient(180deg, rgba(32, 37, 45, 0.92), rgba(18, 22, 27, 0.95));
+  color: #edd8aa;
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.war-audio-btn:hover {
+  border-color: rgba(242, 202, 120, 0.72);
+  box-shadow: 0 0 12px rgba(218, 179, 102, 0.22);
+  transform: translateY(-1px);
+}
+.war-audio-btn:active {
+  transform: translateY(1px);
+}
+.war-audio-btn.is-muted {
+  color: rgba(200, 204, 212, 0.56);
+  border-color: rgba(160, 168, 180, 0.24);
+}
+
+/* 统一增强主战场操作手感与铜金金属质感 */
+.topbar,
+.command-panel,
+.side-panel,
+.drawer-panel,
+.panel-card {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 228, 170, 0.08);
+}
+
+button,
+.cmd-btn,
+.tab-btn {
+  transition: transform 0.12s ease, box-shadow 0.18s ease, border-color 0.18s ease, filter 0.18s ease;
+}
+
+button:active:not(:disabled),
+.cmd-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}

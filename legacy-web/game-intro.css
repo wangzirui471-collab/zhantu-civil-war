@@ -659,3 +659,30 @@
   border-top: 1px solid rgba(184, 150, 88, 0.28);
   background: rgba(9, 13, 11, 0.92);
 }
+
+.zi-roster-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.zi-search {
+  width: 190px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(208, 174, 102, 0.42);
+  background: rgba(14, 19, 17, 0.88);
+  color: #f2e8cf;
+  font-size: 12px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.zi-search::placeholder {
+  color: rgba(180, 192, 180, 0.56);
+}
+
+.zi-search:focus {
+  border-color: #ebc97c;
+  box-shadow: 0 0 0 2px rgba(235, 201, 124, 0.2);
+}
