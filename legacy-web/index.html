@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="theme-editorial.css">
   <link rel="stylesheet" href="game-intro.css">
   <link rel="stylesheet" href="war-polish.css">
+  <link rel="stylesheet" href="redesign.css">
   <script defer src="war-audio.js"></script>
   <script defer src="war-fx.js"></script>
   <script defer src="../engine-service/src/data/civil.js"></script>
@@ -58,13 +59,11 @@
           <div class="sys-menu-panel">
             <button type="button" id="open-leader-hall" class="gold" title="返回 111 位历史名将点将大厅">🎖️ 名将点将大厅</button>
             <button type="button" id="mobile-scenarios">战役剧本</button>
-            <button type="button" id="save-menu" title="本地存档库：自动存档、手动存档、导出与时间线">存档 / 时间线</button>
             <button type="button" id="new-game" class="gold">新开局（换战区）</button>
             <button type="button" id="ww2-campaign-btn" title="1939–1945 全球二战战役：执掌美/苏/英/法/日/德打遍欧亚太平洋">🌐 换到：二战全球战役</button>
-            <button type="button" id="korean-war-btn" title="1950–1953 抗美援朝参战国编制、航母、喷气机、坦克与火炮">🇰🇵 换到：抗美援朝</button>
-            <button type="button" id="plans">作战计划</button>
-            <button type="button" id="defense">国防建设</button>
+            <button type="button" id="korean-war-btn" title="1950–1953 抗美援朝参战国编制、航母、喷气机、坦克与火炮">🎖️ 换到：抗美援朝</button>
             <button type="button" id="groups">地方派系</button>
+            <button type="button" id="history-mode">历史事件</button>
             <button type="button" id="archive">战史档案</button>
             <button type="button" id="help">操作说明</button>
           </div>
@@ -74,12 +73,16 @@
     <nav class="workbar" aria-label="主界面功能">
       <div class="workbar-tools">
         <button type="button" id="politics" class="hoi-core-btn">🏛️ 政局派系</button>
+        <button type="button" id="defense" class="hoi-core-btn">🛡️ 国防国策</button>
         <button type="button" id="economy" class="hoi-core-btn">🏭 经济建设</button>
-        <button type="button" id="gear" class="hoi-core-btn">🎖️ 兵种军械</button>
         <button type="button" id="supply" class="hoi-core-btn">🚂 后勤补给</button>
-        <button type="button" id="air-command" class="hoi-core-btn">✈️ 空军指挥</button>
-        <button type="button" id="navy-command" class="hoi-core-btn">⚓ 海军指挥</button>
-        <button type="button" id="history-mode" class="hoi-core-btn">📜 历史事件</button>
+        <span class="wb-sep" aria-hidden="true"></span>
+        <button type="button" id="gear" class="hoi-core-btn">🎖️ 兵种军械</button>
+        <button type="button" id="plans" class="hoi-core-btn">📋 作战计划</button>
+        <button type="button" id="air-command" class="hoi-core-btn">✈️ 空军</button>
+        <button type="button" id="navy-command" class="hoi-core-btn">⚓ 海军</button>
+        <span class="wb-sep" aria-hidden="true"></span>
+        <button type="button" id="save-menu" class="hoi-core-btn" title="本地存档库：自动存档、手动存档、导出与时间线">💾 存档</button>
       </div>
       <div class="workbar-region">
         <label for="sector-select">战区</label><select id="sector-select" aria-label="选择指挥范围"></select>
@@ -127,12 +130,12 @@
         <div class="map-view-modes map-dock" role="group" aria-label="显示模式、兵牌粒度与地图图层">
           <div class="view-row">
             <span class="view-label">视图</span>
-            <button type="button" data-view="normal" aria-pressed="true" title="默认：兵牌与地名按缩放自动疏密（Esc 退出特殊视图）">默认</button>
-            <button type="button" data-view="map" aria-pressed="false" title="隐去全部面板与浮层，整屏只剩地图（M）">地图</button>
-            <button type="button" data-view="divisions" aria-pressed="false" title="只显示部队兵牌，隐去地名、铁路与装饰图层，并把粒度压到师级（D）">师团</button>
-            <button type="button" data-view="detail" aria-pressed="false" title="全部地名 + 补给热区 + 战役线 + 工事 + 三维兵模（V）">详细</button>
-            <button type="button" id="view-fullscreen" aria-pressed="false" title="浏览器全屏，地图可再配「地图」模式用（F）">⛶ 全屏</button>
-            <button type="button" id="dock-collapse" class="dock-collapse" aria-expanded="true" title="收起/展开底图与叠加图层，只留视图与兵牌（T）">▾</button>
+            <button type="button" data-view="normal" aria-pressed="true" title="默认：兵牌与地名按缩放自动疏密（点击顶部退出按键可从特殊视图返回）">默认</button>
+            <button type="button" data-view="map" aria-pressed="false" title="隐去全部面板与浮层，整屏只剩地图">地图</button>
+            <button type="button" data-view="divisions" aria-pressed="false" title="只显示部队兵牌，隐去地名、铁路与装饰图层，并把粒度压到师级">师团</button>
+            <button type="button" data-view="detail" aria-pressed="false" title="全部地名 + 补给热区 + 战役线 + 工事 + 三维兵模">详细</button>
+            <button type="button" id="view-fullscreen" aria-pressed="false" title="浏览器全屏，地图可再配「地图」模式用">⛶ 全屏</button>
+            <button type="button" id="dock-collapse" class="dock-collapse" aria-expanded="true" title="收起/展开底图与叠加图层，只留视图与兵牌">▾</button>
           </div>
           <div class="view-row">
             <span class="view-label">兵牌</span>
@@ -143,14 +146,14 @@
           </div>
           <div class="view-row dock-body">
             <span class="view-label">底图</span>
-            <div class="map-layer-modes"><button type="button" data-layer="situation" aria-pressed="true" title="根据游戏城镇控制权推算的势力范围，非历史边界">势力范围(F1)</button><button type="button" data-layer="satellite" aria-pressed="false" title="高清全球实景卫星地图（对齐八九/谷歌卫星图）">卫星</button><button type="button" data-layer="terrain" aria-pressed="false" title="F2 地形图">地形(F2)</button><button type="button" data-layer="faction" aria-pressed="false" title="根据驻军派系推算，非确切行政疆界">派系</button><button type="button" data-layer="clean" aria-pressed="false" title="浅灰素图：无地形阴影与密集地名，势力色与部队标记最清晰，适合调兵">素图</button></div>
+            <div class="map-layer-modes"><button type="button" data-layer="situation" aria-pressed="true" title="根据游戏城镇控制权推算的势力范围，非历史边界">势力范围</button><button type="button" data-layer="satellite" aria-pressed="false" title="高清全球实景卫星地图">卫星</button><button type="button" data-layer="terrain" aria-pressed="false" title="山川地势与海拔浮雕地形图">地形</button><button type="button" data-layer="faction" aria-pressed="false" title="根据驻军派系推算，非确切行政疆界">派系</button><button type="button" data-layer="clean" aria-pressed="false" title="浅灰素图：无地形阴影与密集地名，势力色与部队标记最清晰，适合调兵">素图</button></div>
           </div>
           <div class="view-row dock-body">
             <span class="view-label">叠加</span>
-            <div class="map-layer-toggles"><button type="button" data-overlay="satellite" aria-pressed="true" title="在势力范围与地形底图下叠加真实高清卫星实景底图">卫星底图</button><button type="button" data-overlay="terrainBack" aria-pressed="true" title="在势力范围下显示地形，可独立关闭">地形底图</button><button type="button" data-overlay="rail" aria-pressed="true">铁路</button><button type="button" data-overlay="province" aria-pressed="true" title="现代省界参照">省界</button><button type="button" data-overlay="battle" aria-pressed="true" title="史料中的主要地点和大致方向">战役线</button><button type="button" data-overlay="supply" aria-pressed="false" title="F3 蓝区补给充足、黄区偏紧、红区断粮">补给(F3)</button><button type="button" data-overlay="fort" aria-pressed="true" title="已修筑的工事">工事</button><button type="button" data-overlay="maritime" aria-pressed="false">海路</button><button type="button" data-overlay="models3d" aria-pressed="true" title="显示或隐藏地图上的立体兵模">立体兵模</button><button type="button" data-overlay="globalLayer" aria-pressed="false" title="显示或隐藏全球重大城市港口与全球布兵图">全球布兵</button></div>
+            <div class="map-layer-toggles"><button type="button" data-overlay="satellite" aria-pressed="true" title="在势力范围与地形底图下叠加真实高清卫星实景底图">卫星底图</button><button type="button" data-overlay="terrainBack" aria-pressed="true" title="在势力范围下显示地形，可独立关闭">地形底图</button><button type="button" data-overlay="rail" aria-pressed="true">铁路</button><button type="button" data-overlay="province" aria-pressed="true" title="现代省界参照">省界</button><button type="button" data-overlay="battle" aria-pressed="true" title="史料中的主要地点和大致方向">战役线</button><button type="button" data-overlay="supply" aria-pressed="false" title="蓝色区域补给充足、黄色偏紧、红色断粮">补给</button><button type="button" data-overlay="fort" aria-pressed="true" title="已修筑的工事">工事</button><button type="button" data-overlay="maritime" aria-pressed="false">海路</button><button type="button" data-overlay="models3d" aria-pressed="true" title="显示或隐藏地图上的立体兵模">立体兵模</button><button type="button" data-overlay="globalLayer" aria-pressed="false" title="显示或隐藏全球重大城市港口与全球布兵图">全球布兵</button></div>
           </div>
         </div>
-        <button type="button" id="view-exit" class="view-exit" hidden title="退出只看地图（Esc）">✕ 退出只看地图</button>
+        <button type="button" id="view-exit" class="view-exit" hidden title="退出只看地图">✕ 退出只看地图</button>
         <section id="battle-hud" class="battle-hud" aria-label="战场指挥" hidden></section>
         <div id="hoi-theaters" class="hoi-theaters" aria-label="战区速览"></div>
         <div id="hoi-battle-plans" class="hoi-battle-plans" aria-label="地图战术指令条"></div>

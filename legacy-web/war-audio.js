@@ -549,6 +549,9 @@
       }
       savePrefs();
       syncButtons();
+      if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('zhantu-audio-change', { detail: { muted, voiceMuted, volume } }));
+      }
     },
     isVoiceMuted: () => voiceMuted,
     setVoiceMuted(val) {

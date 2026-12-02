@@ -46,7 +46,7 @@
       overrides.pusan = 'roc';
       return {
         id: sc.id,
-        title: sc.title,
+        title: String(sc.title || '').replace(/^🇪🇺\s*/, '⚔️ ').replace(/^🇨🇳\s*/, '🏮 '),
         date: sc.date,
         focus: sc.focus || 'seoul',
         area: 'central',
@@ -55,6 +55,12 @@
       };
     });
 
+    const cleanLabel = (txt) => String(txt || '')
+      .replace(/\s*\((?:PVA|KPA|US\s*\/\s*UN|ROK|UK\s*\/\s*TR\s*\/\s*CA\s*\/\s*AU|USA|USSR|UK|FRA|JPN|GER)\)/gi, '')
+      .replace(/DLM轻机械化师/g, '轻机械化师')
+      .replace(/\(DAK\s*·\s*沙漠之狐\)/g, '（沙漠之狐）')
+      .trim();
+
     const citySet = new Set(cities.map((c) => c.id));
     const units = [];
     const leaders = [];
@@ -62,14 +68,22 @@
     for (const f of Object.values(Korea.factions || {})) {
       if (f.id === 'ussr') continue;
       const side = f.side === 'dprk_coalition' ? 'ccp' : 'roc';
-      groups.push({ id: `kw-${f.id}`, name: f.name, side, region: side === 'ccp' ? 'north' : 'south', summary: f.summary });
+      groups.push({ id: `kw-${f.id}`, name: cleanLabel(f.name), side, region: side === 'ccp' ? 'north' : 'south', summary: f.summary });
       for (const corp of (f.corps || [])) {
         const lid = `kw-ldr-${corp.id}`;
-        leaders.push({ id: lid, name: corp.commander, side, title: corp.role || '军长' });
+        const corpName = cleanLabel(corp.name);
+        leaders.push({
+          id: lid,
+          name: corp.commander,
+          side,
+          role: corp.role || '军长',
+          title: corp.role || '军长',
+          bio: `${corp.commander}，统率${corpName}，在半岛战局中担负${corp.role || '主力作战'}任务。`,
+        });
         const spawn = citySet.has(corp.city) ? corp.city : (side === 'ccp' ? 'sinyiju' : 'pusan');
         units.push({
           id: corp.id,
-          name: corp.name,
+          name: corpName,
           side,
           city: spawn,
           strength: corp.strength || 35000,
@@ -128,7 +142,7 @@
       groups,
       capitals: { ccp: 'pyongyang', roc: 'seoul' },
       land,
-      notes: '抗美援朝统一高精战区模式（与国共内战同源引擎与同级地图精细度）',
+      notes: ['抗美援朝统一高精战区模式（与国共内战同源引擎与同级地图精细度）'],
     };
   }
 
@@ -195,7 +209,7 @@
         || WW2.cities[0];
       return {
         id: sc.id,
-        title: sc.title,
+        title: String(sc.title || '').replace(/^🇪🇺\s*/, '⚔️ ').replace(/^🇨🇳\s*/, '🏮 '),
         date: sc.date,
         focus: focusCity?.id || 'berlin',
         area: sc.focus === 'global' ? 'europe' : (sc.focus || 'europe'),
@@ -205,20 +219,49 @@
       };
     });
 
+    const cleanLabel = (txt) => String(txt || '')
+      .replace(/\s*\((?:PVA|KPA|US\s*\/\s*UN|ROK|UK\s*\/\s*TR\s*\/\s*CA\s*\/\s*AU|USA|USSR|UK|FRA|JPN|GER)\)/gi, '')
+      .replace(/DLM轻机械化师/g, '轻机械化师')
+      .replace(/\(DAK\s*·\s*沙漠之狐\)/g, '（沙漠之狐）')
+      .trim();
+    const groupRegionMap = {
+      usa: 'america',
+      ussr: 'east',
+      uk: 'europe',
+      france: 'europe',
+      japan: 'pacific',
+      germany: 'europe',
+      china: 'china',
+    };
+
     const units = [];
     const leaders = [];
     const groups = [];
     const cityMap = new Map(WW2.cities.map((c) => [c.id, c]));
     for (const f of Object.values(WW2.factions || {})) {
       const side = nationToSide(f.id);
-      groups.push({ id: `ww2-${f.id}`, name: f.name, side, region: 'europe', summary: f.doctrine || f.name });
+      groups.push({
+        id: `ww2-${f.id}`,
+        name: cleanLabel(f.name),
+        side,
+        region: groupRegionMap[f.id] || 'europe',
+        summary: f.doctrine || cleanLabel(f.name),
+      });
       for (const c of (f.corps || [])) {
         const lid = `ww2-ldr-${c.id}`;
-        leaders.push({ id: lid, name: c.commander, side, title: '集团军司令' });
+        const corpName = cleanLabel(c.name);
+        leaders.push({
+          id: lid,
+          name: c.commander,
+          side,
+          role: c.role || '集团军司令',
+          title: '集团军司令',
+          bio: `${c.commander}，统率${f.short}·${corpName}，担负${c.role || '主力作战'}任务。`,
+        });
         const cityObj = cityMap.get(c.city);
         units.push({
           id: c.id,
-          name: `${f.short}·${c.name}`,
+          name: `${f.short}·${corpName}`,
           side,
           city: c.city,
           strength: Math.min(180000, Math.round((c.strength || 120000) * 0.45)),
@@ -266,7 +309,7 @@
       groups,
       capitals: { ccp: 'moscow', roc: 'berlin' },
       land,
-      notes: '二战全球统一高精战区模式（与国共内战同源引擎与同级地图精细度）',
+      notes: ['二战全球统一高精战区模式（与国共内战同源引擎与同级地图精细度）'],
     };
   }
 
@@ -318,27 +361,36 @@
         focus: 'nanjing',
         area: 'china',
         ww2Theater: 'china',
+        defaultNation: 'china',
         summary: '1936 年战前大沙盒开局！可自由选择任意大国从零种田、扩军工、点国策、造航母坦克，想何时向谁宣战完全由你掌控。',
         // 沿用最早剧本的战前归属作为 1936 基线（ww2 城市本身不带 owner 字段）
         overrides: base.scenarios[0]?.overrides || allCcp,
       },
       {
         id: 'grand-1949-linbiao',
-        title: '🇨🇳➡️🇯🇵 1949 林彪统一中国后 · 渡海东征日本',
+        title: '⚔️ 1949 林彪统一中国后 · 渡海东征日本',
         date: '1949-10-01',
         focus: 'shanghai',
         area: 'china',
         ww2Theater: 'pacific',
+        defaultNation: 'china_pla',
+        defaultEnemyNation: 'jpn',
+        defaultSides: { ccp: '中国人民解放军（东征集群）', roc: '太平洋防卫联军' },
+        defaultShort: { ccp: '解放军', roc: '联军' },
         summary: '解放军统一中国大陆后不再结束！林彪四野主力与华东渡海舰队直指冲绳、九州与东京，向太平洋展开跨国大决战！',
         overrides: linbiaoOverrides,
       },
       {
         id: 'grand-1945-unthinkable',
-        title: '🇺🇸⚔️☭ 1945 不可思议行动（美苏冷战全面热战）',
+        title: '🔥 1945 不可思议行动（美苏冷战全面热战）',
         date: '1945-07-01',
         focus: 'berlin',
         area: 'europe',
         ww2Theater: 'europe',
+        defaultNation: 'ussr',
+        defaultEnemyNation: 'usa',
+        defaultSides: { ccp: '苏联红军及东欧集团军', roc: '美英西欧联军' },
+        defaultShort: { ccp: '苏军', roc: '美英联军' },
         summary: '二战刚落幕，美英联军与苏联红军在柏林易北河与远东爆发第三次世界大战！朱可夫装甲洪流正面硬刚巴顿与艾森豪威尔！',
         overrides: unthinkableOverrides,
       },
@@ -349,6 +401,10 @@
         focus: 'seoul',
         area: 'pacific',
         ww2Theater: 'pacific',
+        defaultNation: 'china_pla',
+        defaultEnemyNation: 'usa',
+        defaultSides: { ccp: '中朝联合指挥部', roc: '太平洋美日韩联军' },
+        defaultShort: { ccp: '中朝联军', roc: '美日联军' },
         summary: '中国大陆、朝鲜半岛、日本列岛与美军太平洋基地同图实时推演，既可抗美援朝，也可顺势跨海进攻日本或北上西进！',
         overrides: linbiaoOverrides,
       },

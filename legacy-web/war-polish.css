@@ -364,10 +364,10 @@ button:active:not(:disabled),
   padding: 6px 8px !important;
 }
 
-/* 左下角浮层去重叠：单行紧凑排列，提示条移至顶部安全区 */
+/* 左下角浮层去重叠：单行紧凑排列，提示条、图例条与比例尺上下错开互不叠压 */
 .map-legend {
   left: 10px !important;
-  bottom: 28px !important;
+  bottom: 29px !important;
   max-width: none !important;
   flex-wrap: nowrap !important;
   white-space: nowrap;
@@ -377,9 +377,23 @@ button:active:not(:disabled),
   border: 1px solid rgba(170, 140, 82, 0.35);
 }
 
+.workspace.inspector-open .map-legend {
+  display: none !important;
+}
+
+@media (max-width: 1260px) {
+  .map-legend {
+    display: none !important;
+  }
+}
+
 .map-help {
   left: 10px !important;
   bottom: 4px !important;
+  max-width: min(480px, 42vw) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
   padding: 2px 8px !important;
   font-size: 10.5px !important;
 }
@@ -393,6 +407,18 @@ button:active:not(:disabled),
   bottom: auto !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
+  z-index: 9500 !important;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  #toast {
+    top: auto !important;
+    bottom: 10px !important;
+    max-width: calc(100vw - 24px);
+    font-size: 12px;
+    padding: 6px 12px;
+  }
 }
 
 .hoi-flag-badge.is-ussr {

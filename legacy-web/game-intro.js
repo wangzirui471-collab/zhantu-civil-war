@@ -9,7 +9,7 @@
   const ROSTER = [
     // ── 核心七大统帅 ──
     {
-      id: 'mao', group: 'core', name: '毛泽东', nation: '中国共产党 · 人民解放军',
+      id: 'mao', group: 'core', nationKey: 'ccp', name: '毛泽东', nation: '中国共产党 · 人民解放军',
       theater: '国共内战主战场（1946–1950）', portrait: '../portraits/mao-zedong.jpg',
       quote: '“兵民是胜利之本。集中优势兵力，各个歼灭敌人！”',
       summary: '依托广大解放区群众基础与灵活机动战略，从战略防御转入辽沈、淮海、平津三大决战，解放全中国。',
@@ -18,7 +18,7 @@
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946', '毛泽东'),
     },
     {
-      id: 'chiang', group: 'core', name: '蒋介石', nation: '中国国民政府 · 国军',
+      id: 'chiang', group: 'core', nationKey: 'roc', name: '蒋介石', nation: '中国国民政府 · 国军',
       theater: '国共内战主战场（1946–1950）', portrait: '../portraits/chiang-kai-shek.jpg',
       quote: '“精诚团结，固守要点，以优势海空火力掌握全局！”',
       summary: '坐拥全国主要大中城市、铁路枢纽、海空优势与美械精锐主力，统筹五大战略区稳固防线。',
@@ -27,7 +27,7 @@
       launch: () => window.ZhantuEntry?.startCivil('roc', 'war1946', '蒋介石'),
     },
     {
-      id: 'churchill', group: 'core', name: '温斯顿·丘吉尔', nation: '大英帝国 · 不列颠联邦',
+      id: 'churchill', group: 'core', nationKey: 'uk', name: '温斯顿·丘吉尔', nation: '大英帝国 · 不列颠联邦',
       theater: '二战全球战役（欧洲/北非/印缅）', portrait: '../portraits/winston-churchill.jpg',
       quote: '“我们将战斗在海滩，战斗在登陆场，永不投降！”',
       summary: '凭借皇家海军全球制海权、喷火战机防空网与北非第八集团军，守卫英伦并组织盟军反攻欧陆。',
@@ -36,16 +36,16 @@
       launch: () => window.ZhantuEntry?.startWW2('uk', 'ww2-1940-britain', '温斯顿·丘吉尔'),
     },
     {
-      id: 'stalin', group: 'core', name: '约瑟夫·斯大林', nation: '苏维埃社会主义共和国联盟',
+      id: 'stalin', group: 'core', nationKey: 'ussr', name: '约瑟夫·斯大林', nation: '苏维埃社会主义共和国联盟',
       theater: '二战全球战役（苏德东线/远东）', portrait: '../portraits/joseph-stalin.jpg',
       quote: '“我们的事业是正义的，敌人必将被粉碎，胜利属于我们！”',
-      summary: '依托乌拉尔大后方军工产能、T-34 钢铁洪流与喀秋莎火箭炮群，在东线顶住闪电战并反攻柏林。',
+      summary: '依托乌拉尔大后方军工产能、主力坦克钢铁洪流与喀秋莎火箭炮群，在东线顶住闪电战并反攻柏林。',
       stats: [94, 96, 84, 95, 92],
       spirits: ['☭ 卫国战争总动员（人力与恢复 +35%）', '🏭 乌拉尔后方工业大转移', '🔥 大纵深战役与重炮齐射体系'],
       launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2-1941-barbarossa', '约瑟夫·斯大林'),
     },
     {
-      id: 'roosevelt', group: 'core', name: '富兰克林·罗斯福', nation: '美利坚合众国',
+      id: 'roosevelt', group: 'core', nationKey: 'usa', name: '富兰克林·罗斯福', nation: '美利坚合众国',
       theater: '二战全球战役（太平洋/西欧）', portrait: '../portraits/franklin-roosevelt.jpg',
       quote: '“我们唯一恐惧的，就是恐惧本身。民主兵工厂将倾力出击！”',
       summary: '坐拥全球最强工业产能与双洋航母特混舰队，通过租借法案支援盟国，以跳岛战术与登陆决胜两大洋。',
@@ -54,7 +54,7 @@
       launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1941-pacific', '富兰克林·罗斯福'),
     },
     {
-      id: 'degaulle', group: 'core', name: '夏尔·戴高乐', nation: '法兰西共和国 · 自由法国',
+      id: 'degaulle', group: 'core', nationKey: 'fra', name: '夏尔·戴高乐', nation: '法兰西共和国 · 自由法国',
       theater: '二战全球战役（西欧/北非）', portrait: '../portraits/charles-de-gaulle.jpg',
       quote: '“法国输掉了一场战役，但没有输掉整场战争！”',
       summary: '高举洛林十字旗重整自由法国装甲兵团与海外殖民地部队，联合盟军光复巴黎、重建法兰西荣耀。',
@@ -63,7 +63,7 @@
       launch: () => window.ZhantuEntry?.startWW2('fra', 'ww2-1940', '夏尔·戴高乐'),
     },
     {
-      id: 'tojo', group: 'core', name: '东条英机', nation: '大日本帝国',
+      id: 'tojo', group: 'core', nationKey: 'jpn', name: '东条英机', nation: '大日本帝国',
       theater: '二战全球战役（太平洋/东亚）', portrait: '../portraits/hideki-tojo.jpg',
       quote: '“把握战机，以联合舰队与精锐陆军迅速掌控西太平洋！”',
       summary: '指挥联合舰队航空母舰群与零式战机争夺西太平洋制海制空权，面对多线漫长补给线的严峻考验。',
@@ -74,7 +74,7 @@
 
     // ── 中国人民解放军 · 元帅与名将 ──
     {
-      id: 'zhude', group: 'pla', name: '朱德', nation: '人民解放军总司令 · 元帅',
+      id: 'zhude', group: 'pla', nationKey: 'ccp', name: '朱德', nation: '人民解放军总司令 · 元帅',
       theater: '全国解放战争全战区', portrait: '../portraits/zhu-de.jpg',
       quote: '“全军统一意志，大兵团协同推进，夺取全国胜利！”',
       summary: '中国人民解放军总司令，统揽全军战略部署、后勤整训与军工建设。',
@@ -83,7 +83,7 @@
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946', '朱德'),
     },
     {
-      id: 'pengdehuai', group: 'pla', name: '彭德怀', nation: '西北野战军 / 志愿军 · 元帅',
+      id: 'pengdehuai', group: 'pla', nationKey: 'ccp', name: '彭德怀', nation: '西北野战军 / 志愿军 · 元帅',
       theater: '西北战场 · 抗美援朝', portrait: '../portraits/peng-dehuai.jpg',
       quote: '“谁敢横刀立马，唯我彭大将军！”',
       summary: '以两万余兵力在陕北拖住十倍敌军，抗美援朝出任志愿军司令员兼政委，打退联合军攻势。',
@@ -92,7 +92,7 @@
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'northwest', '彭德怀'),
     },
     {
-      id: 'linbiao', group: 'pla', name: '林彪', nation: '东北野战军 / 四野 · 元帅',
+      id: 'linbiao', group: 'pla', nationKey: 'ccp', name: '林彪', nation: '东北野战军 / 四野 · 元帅',
       theater: '辽沈战役 · 平津战役', portrait: '../portraits/lin-biao.jpg',
       quote: '“一点两面、三三制、四快一慢，打锦州关门打狗！”',
       summary: '率东北野战军横扫白山黑水，百万大军入关并一路南下至海南岛。',
@@ -101,7 +101,7 @@
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'liaoshen', '林彪'),
     },
     {
-      id: 'liubocheng', group: 'pla', name: '刘伯承', nation: '中原野战军 / 二野 · 元帅',
+      id: 'liubocheng', group: 'pla', nationKey: 'ccp', name: '刘伯承', nation: '中原野战军 / 二野 · 元帅',
       theater: '挺进大别山 · 淮海战役', portrait: '../portraits/liu-bocheng.jpg',
       quote: '“狭路相逢勇者胜！”',
       summary: '当代军神，千里跃进大别山揭开战略反攻序幕，与三野协同打赢淮海决战。',
@@ -110,7 +110,7 @@
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'huaihai', '刘伯承'),
     },
     {
-      id: 'helong', group: 'pla', name: '贺龙', nation: '西北军区 · 元帅',
+      id: 'helong', group: 'pla', nationKey: 'ccp', name: '贺龙', nation: '西北军区 · 元帅',
       theater: '晋绥与西南战区', portrait: '../portraits/he-long.jpg',
       quote: '“两把菜刀闹革命，打通大西南！”',
       summary: '晋绥与西北军区主要领导人，后率十八兵团入川解放大西南。',
@@ -119,7 +119,7 @@
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946', '贺龙'),
     },
     {
-      id: 'chenyi', group: 'pla', name: '陈毅', nation: '华东野战军 / 三野 · 元帅',
+      id: 'chenyi', group: 'pla', nationKey: 'ccp', name: '陈毅', nation: '华东野战军 / 三野 · 元帅',
       theater: '淮海战役 · 渡江战役', portrait: '../portraits/chen-yi.jpg',
       quote: '“百万雄师过大江，解放南京！”',
       summary: '与粟裕搭档统率华东野战军，转战鲁南、孟良崮、淮海与上海，军政兼优。',
@@ -128,7 +128,7 @@
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'huaihai', '陈毅'),
     },
     {
-      id: 'luoronghuan', group: 'pla', name: '罗荣桓', nation: '东北野战军政委 · 元帅',
+      id: 'luoronghuan', group: 'pla', nationKey: 'ccp', name: '罗荣桓', nation: '东北野战军政委 · 元帅',
       theater: '辽沈战役 · 平津战役', portrait: '../portraits/luo-ronghuan.jpg',
       quote: '“政治工作是我军的生命线！”',
       summary: '东北野战军与四野政治委员，保障百万大军团结与战斗力持续提升。',
@@ -137,7 +137,7 @@
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'liaoshen', '罗荣桓'),
     },
     {
-      id: 'xuxiangqian', group: 'pla', name: '徐向前', nation: '华北第一兵团 · 元帅',
+      id: 'xuxiangqian', group: 'pla', nationKey: 'ccp', name: '徐向前', nation: '华北第一兵团 · 元帅',
       theater: '晋中与太原战役', portrait: '../portraits/xu-xiangqian.jpg',
       quote: '“以少胜多，强攻太原坚城！”',
       summary: '以地方部队起家连克运城、临汾、晋中与太原，擅长攻坚战与山地围点打援。',
@@ -146,7 +146,7 @@
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946', '徐向前'),
     },
     {
-      id: 'nierongzhen', group: 'pla', name: '聂荣臻', nation: '华北军区 · 元帅',
+      id: 'nierongzhen', group: 'pla', nationKey: 'ccp', name: '聂荣臻', nation: '华北军区 · 元帅',
       theater: '华北战区 · 平津战役', portrait: '../portraits/nie-rongzhen.jpg',
       quote: '“稳固华北根据地，配合东北主力合围平津！”',
       summary: '长期主持晋察冀与华北军区军政与后勤，也是新中国国防科技重要奠基人。',
@@ -155,7 +155,7 @@
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'pingjin', '聂荣臻'),
     },
     {
-      id: 'yejianying', group: 'pla', name: '叶剑英', nation: '中央军委总参谋长 · 元帅',
+      id: 'yejianying', group: 'pla', nationKey: 'ccp', name: '叶剑英', nation: '中央军委总参谋长 · 元帅',
       theater: '北平和平解放 · 解放华南', portrait: '../portraits/ye-jianying.jpg',
       quote: '“吕端大事不糊涂，运筹帷幄决胜千里。”',
       summary: '长期担任军委总参谋长，参与北平和平接管并挥师解放两广与海南。',
@@ -164,7 +164,7 @@
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'pingjin', '叶剑英'),
     },
     {
-      id: 'suyu', group: 'pla', name: '粟裕', nation: '华东野战军代司令 · 大将',
+      id: 'suyu', group: 'pla', nationKey: 'ccp', name: '粟裕', nation: '华东野战军代司令 · 大将',
       theater: '苏中 · 孟良崮 · 淮海战役', portrait: '../portraits/su-yu.jpg',
       quote: '“敢打大仗、恶仗、歼灭战！”',
       summary: '七战七捷、孟良崮全歼整74师、豫东大捷与淮海决战的核心战役指挥官。',
@@ -173,7 +173,7 @@
       launch: () => window.ZhantuEntry?.startCivil('ccp', 'huaihai', '粟裕'),
     },
     {
-      id: 'xiaojinguang', group: 'pla', name: '萧劲光', nation: '东野第1兵团 / 海军司令 · 大将',
+      id: 'xiaojinguang', group: 'pla', nationKey: 'ccp', name: '萧劲光', nation: '东野第1兵团 / 海军司令 · 大将',
       theater: '长春围困 · 人民海军建设', portrait: '../portraits/xiao-jinguang.jpg',
       quote: '“建设一支强大的人民海军！”',
       summary: '主持长春围困并促成守军起义，新中国首任海军司令员。',
@@ -184,7 +184,7 @@
 
     // ── 国军名将与各战区司令 ──
     {
-      id: 'baichongxi', group: 'roc', name: '白崇禧', nation: '国军华中剿总司令 · 一级上将',
+      id: 'baichongxi', group: 'roc', nationKey: 'roc', name: '白崇禧', nation: '国军华中剿总司令 · 一级上将',
       theater: '华中战场 · 四平', portrait: '../portraits/bai-chongxi-1947.jpg',
       quote: '“以机动主力把握战机，稳固华中防线。”',
       summary: '素有“小诸葛”之称，统率桂系精锐与华中主力，精通大兵团机动与防御反击。',
@@ -193,7 +193,7 @@
       launch: () => window.ZhantuEntry?.startCivil('roc', 'war1946', '白崇禧'),
     },
     {
-      id: 'weiliuhuang', group: 'roc', name: '卫立煌', nation: '东北剿总司令 · 上将',
+      id: 'weiliuhuang', group: 'roc', nationKey: 'roc', name: '卫立煌', nation: '东北剿总司令 · 上将',
       theater: '辽沈战役', portrait: '../portraits/wei-lihuang.jpg',
       quote: '“集中重兵固守沈阳锦州要点！”',
       summary: '曾率中国远征军反攻滇西，1948 年出任东北剿总司令。',
@@ -202,7 +202,7 @@
       launch: () => window.ZhantuEntry?.startCivil('roc', 'liaoshen', '卫立煌'),
     },
     {
-      id: 'duyuming', group: 'roc', name: '杜聿明', nation: '徐州剿总副总司令 · 中将',
+      id: 'duyuming', group: 'roc', nationKey: 'roc', name: '杜聿明', nation: '徐州剿总副总司令 · 中将',
       theater: '东北 · 淮海战役', portrait: '../portraits/du-yuming.jpg',
       quote: '“统筹机械化兵团突击！”',
       summary: '中国机械化装甲兵先驱，曾指挥昆仑关大捷与远征军，转战东北与淮海。',
@@ -211,7 +211,7 @@
       launch: () => window.ZhantuEntry?.startCivil('roc', 'huaihai', '杜聿明'),
     },
     {
-      id: 'fuzuoyi', group: 'roc', name: '傅作义', nation: '华北剿总司令 · 上将',
+      id: 'fuzuoyi', group: 'roc', nationKey: 'roc', name: '傅作义', nation: '华北剿总司令 · 上将',
       theater: '平津战役', portrait: '../portraits/fu-zuoyi.jpg',
       quote: '“顺应大势，护佑古都北平免遭战火。”',
       summary: '抗日名将（五原大捷），1948 年统率华北重兵，最终促成北平和平解放。',
@@ -220,7 +220,7 @@
       launch: () => window.ZhantuEntry?.startCivil('roc', 'pingjin', '傅作义'),
     },
     {
-      id: 'sunliren', group: 'roc', name: '孙立人', nation: '新一军军长 · 上将',
+      id: 'sunliren', group: 'roc', nationKey: 'roc', name: '孙立人', nation: '新一军军长 · 上将',
       theater: '四平 · 东北战场', portrait: '../portraits/sun-li-jen.jpg',
       quote: '“以全美械精锐练就劲旅！”',
       summary: '印缅远征军名将（仁安羌大捷），统率全美械新一军转战东北。',
@@ -229,7 +229,7 @@
       launch: () => window.ZhantuEntry?.startCivil('roc', 'siping', '孙立人'),
     },
     {
-      id: 'xueyue', group: 'roc', name: '薛岳', nation: '湘鄂粤战区司令 · 一级上将',
+      id: 'xueyue', group: 'roc', nationKey: 'roc', name: '薛岳', nation: '湘鄂粤战区司令 · 一级上将',
       theater: '华南与海南防卫', portrait: '../portraits/xue-yue.jpg',
       quote: '“天炉战法，重创来犯之敌！”',
       summary: '抗战期间三次长沙会战重创日军，后负责华南与海南防务。',
@@ -240,7 +240,7 @@
 
     // ── 二战列强名将与司令 ──
     {
-      id: 'eisenhower', group: 'ww2', name: '艾森豪威尔', nation: '盟军欧洲战区最高司令（美国）',
+      id: 'eisenhower', group: 'ww2', nationKey: 'usa', name: '艾森豪威尔', nation: '盟军欧洲战区最高司令（美国）',
       theater: '西欧登陆 · 霸王行动', portrait: '../portraits/dwight-eisenhower.jpg',
       quote: '“伟大的十字军东征已经开始，我们绝不接受任何低于全胜的结果！”',
       summary: '盟军远征军最高司令，统筹美英法加多国大兵团完成北非登陆与诺曼底登陆。',
@@ -249,7 +249,7 @@
       launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1944-dday', '艾森豪威尔'),
     },
     {
-      id: 'macarthur', group: 'ww2', name: '麦克阿瑟', nation: '西南太平洋盟军总司令（美国）',
+      id: 'macarthur', group: 'ww2', nationKey: 'usa', name: '麦克阿瑟', nation: '西南太平洋盟军总司令（美国）',
       theater: '太平洋跳岛 · 仁川登陆', portrait: '../portraits/douglas-macarthur.jpg',
       quote: '“我将回来！”',
       summary: '西南太平洋战区总司令，主导“蛙跳战术”反攻菲律宾与日本本土。',
@@ -258,7 +258,7 @@
       launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1941-pacific', '麦克阿瑟'),
     },
     {
-      id: 'patton', group: 'ww2', name: '乔治·巴顿', nation: '美第3集团军司令（美国）',
+      id: 'patton', group: 'ww2', nationKey: 'usa', name: '乔治·巴顿', nation: '美第3集团军司令（美国）',
       theater: '西西里 · 西欧装甲穿插', portrait: '../portraits/george-patton.jpg',
       quote: '“进攻，再进攻，永远不要停止前进的履带！”',
       summary: '以闪电般高速装甲穿插横扫西欧战场，解放法国并突入德国腹地。',
@@ -267,7 +267,7 @@
       launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1944-dday', '乔治·巴顿'),
     },
     {
-      id: 'nimitz', group: 'ww2', name: '尼米兹', nation: '美太平洋舰队总司令 · 海军五星上将',
+      id: 'nimitz', group: 'ww2', nationKey: 'usa', name: '尼米兹', nation: '美太平洋舰队总司令 · 海军五星上将',
       theater: '中途岛 · 太平洋海战', portrait: '../portraits/chester-nimitz.jpg',
       quote: '“中途岛的胜利属于每一艘坚守岗位的战舰。”',
       summary: '指挥美国太平洋舰队赢下中途岛、瓜岛与莱特湾海战，掌握整个太平洋制海权。',
@@ -276,7 +276,7 @@
       launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1941-pacific', '尼米兹'),
     },
     {
-      id: 'zhukov', group: 'ww2', name: '格奥尔基·朱可夫', nation: '苏联红军副最高统帅 · 元帅',
+      id: 'zhukov', group: 'ww2', nationKey: 'ussr', name: '格奥尔基·朱可夫', nation: '苏联红军副最高统帅 · 元帅',
       theater: '莫斯科 · 斯大林格勒 · 柏林', portrait: '../portraits/georgy-zhukov.jpg',
       quote: '“没有莫斯科的退路，每一寸土地都是防线！”',
       summary: '苏联头号名将，依次扭转列宁格勒、莫斯科、斯大林格勒与库尔斯克战局，最终受降柏林。',
@@ -285,7 +285,7 @@
       launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2-1941-barbarossa', '格奥尔基·朱可夫'),
     },
     {
-      id: 'rokossovsky', group: 'ww2', name: '罗科索夫斯基', nation: '白俄罗斯第1/第2方面军 · 元帅',
+      id: 'rokossovsky', group: 'ww2', nationKey: 'ussr', name: '罗科索夫斯基', nation: '白俄罗斯第1/第2方面军 · 元帅',
       theater: '巴格拉季昂行动', portrait: '../portraits/konstantin-rokossovsky.jpg',
       quote: '“用双钳闪击粉碎中央集团军群！”',
       summary: '主持斯大林格勒天王星围歼与巴格拉季昂大反攻，苏联双元帅勋章得主。',
@@ -294,7 +294,7 @@
       launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2-1941-barbarossa', '罗科索夫斯基'),
     },
     {
-      id: 'montgomery', group: 'ww2', name: '蒙哥马利', nation: '英第8集团军 / 第21集团军群 · 元帅',
+      id: 'montgomery', group: 'ww2', nationKey: 'uk', name: '蒙哥马利', nation: '英第8集团军 / 第21集团军群 · 元帅',
       theater: '阿拉曼 · 诺曼底', portrait: '../portraits/bernard-montgomery.jpg',
       quote: '“充足准备，稳扎稳打，一举摧垮非洲军团！”',
       summary: '在阿拉曼大败隆美尔非洲军团，随后指挥盟军第21集团军群实施诺曼底登陆。',
@@ -303,7 +303,7 @@
       launch: () => window.ZhantuEntry?.startWW2('uk', 'ww2-1942-africa', '蒙哥马利'),
     },
     {
-      id: 'yamamoto', group: 'ww2', name: '山本五十六', nation: '日本联合舰队司令长官',
+      id: 'yamamoto', group: 'ww2', nationKey: 'jpn', name: '山本五十六', nation: '日本联合舰队司令长官',
       theater: '珍珠港 · 太平洋海战', portrait: '../portraits/isoroku-yamamoto.jpg',
       quote: '“以舰载航空兵集中突袭制海！”',
       summary: '主导联合舰队航母航空兵集中使用，对太平洋海战格局产生深远影响。',
@@ -335,6 +335,78 @@
     return [pick(0), pick(3), pick(6), pick(9), pick(12)];
   }
 
+  const CIVIL_LEADER_QUOTES = {
+    毛泽东: '“打得赢就打，打不赢就走，以运动战歼灭敌人有生力量！”',
+    李天佑: '“第1纵队顶上去！硬仗恶仗由我们东野头等主力来扛！”',
+    刘震: '“第2纵队勇猛穿插，直扑锦州外围与辽西决战战场！”',
+    韩先楚: '“哪里有战机就往哪里猛插，旋风扫敌不给敌人喘息之机！”',
+    吴克华: '“第4纵队誓死钉在塔山阵地，决不放一兵一卒越过防线！”',
+    万毅: '“第5纵队严密合围辽西通道，断绝敌主力南逃去路！”',
+    黄永胜: '“第6纵队全线勇猛追击，从黑山直打到大江以南！”',
+    邓华: '“第7纵队破城南侧要隘，再率重兵挥师跨海解放海南！”',
+    段苏权: '“第8纵队卡死锦州交通咽喉，配合兄弟部队瓮中捉鳖！”',
+    詹才芳: '“第9纵队撕开城防缺口，直插营口截断敌军海上退路！”',
+    梁兴初: '“第10纵队死守黑山大虎山，牢牢堵住廖耀湘东进西退！”',
+    贺晋年: '“第11纵队牵制锦西东援兵团，全力掩护主攻方向侧翼！”',
+    匡裕民: '“炮兵纵队全炮齐射，用钢铁火力把坚城城防轰开缺口！”',
+    杨勇: '“中野1纵攻坚夺隘，挥师南进直入黔滇川大西南腹地！”',
+    陈赓: '“陈谢兵团机动破袭豫西，穿插淮海并远征两广与云南！”',
+    王近山: '“第6纵队专挑硬仗和尖刀任务打，狭路相逢勇猛冲杀！”',
+    叶飞: '“华野1纵痛击碾庄圩，大军挺进福建解放福州与厦门！”',
+    许世友: '“攻破济南坚城再守胶东，山东兵团敢啃最硬的骨头！”',
+    王建安: '“第8纵队紧咬敌尾不放松，横扫江浙并进击舟山群岛！”',
+    张宗逊: '“西野1纵驰骋陕甘宁黄土高原，青化砭沙家店再克兰州！”',
+    王震: '“大军翻越祁连克西宁，千里挺进天山将红旗插到新疆！”',
+    许光达: '“第2兵团强攻沈家岭、狗娃山，一举砸开兰州城门！”',
+    杨得志: '“第19兵团新保安围歼守敌，西进宁夏扫清西北残敌！”',
+    钟伟: '“只要发现敌踪就坚决咬住不放，打乱仗也能打出大胜仗！”',
+    马仁兴: '“保安第1旅迎难血战四平街，用生命打开东北决战通道！”',
+    蒋介石: '“全国海陆空军协力戡乱，确保主要都会与铁路动脉畅通！”',
+    范汉杰: '“严守锦州南北核心工事，固待东西两路主力火速会师！”',
+    侯镜如: '“第17兵团自葫芦岛抢滩强攻塔山，务求打通援锦走廊！”',
+    廖耀湘: '“第9兵团全美械主力西出新立屯，力图解围并夺占辽西！”',
+    郑洞国: '“立足长春筑垒顽强固守，维系东北战局最后支撑点！”',
+    曾泽生: '“滇军第60军认清抗战与和平大义，在长春毅然举义！”',
+    李鸿: '“新7军孤悬长春难以为继，顺应官兵心愿放下武器！”',
+    周福成: '“第8兵团奉命扼守沈阳外围据点，稳定北宁线后方枢纽！”',
+    黄百韬: '“第7兵团在碾庄连村构筑环形工事，竭力顶住四面合围！”',
+    黄维: '“第12兵团轻装兼程急援徐州，集中主力力破双堆集阻截！”',
+    董其武: '“顺应民心大势保全绥远生灵，通电举义和平改编部队！”',
+    阎锡山: '“依托太原盆地千座碉堡群与兵工厂，与晋绥军决战到底！”',
+    王耀武: '“竭力统合济南城廓内外防务，统筹整编师阻击东线合围！”',
+    吴化文: '“济南战局已定大义所归，率整编96军阵前举义向光明！”',
+    李宗仁: '“重振桂系与华中军政体系，力图收拢江淮防线稳住局面！”',
+    余汉谋: '“依托粤省山川海港构筑珠江口与广州外围多道防线！”',
+    刘文辉: '“川康大局已明，联合川西将领彭县联名通电起义迎解放！”',
+    邓锡侯: '“体察百姓厌战渴望和平，统率川军第95军系携手起义！”',
+    杨森: '“第20军驻守川东重庆江防要冲，力图掩护西南撤退通道。”',
+    卢汉: '“昆明通电举义响应全国解放，保境安民护佑春城安宁！”',
+    余程万: '“第26军依托滇南山岭险要收拢部队，严密戒备边陲通道。”',
+    胡宗南: '“关中乃大西北门户，集结重兵扼守潼关、西安与宝鸡一线！”',
+    裴昌会: '“第7兵团撤出关中南入川北，终认清大势率部通电起义！”',
+    马步芳: '“集结青马精锐骑步兵团，凭黄河天险与兰州南山据点死战！”',
+    马继援: '“第82军驻守兰州沈家岭制高点，依托山梁阵地竭力阻击！”',
+    马鸿逵: '“依托宁夏银川与黄河渡口工事，严防西路大军长驱直入！”',
+    马敦静: '“第11军扼守中宁与金积堡要隘，统辖宁马兵团固守待变！”',
+    陶峙岳: '“率驻疆七万余官兵和平起义，保全新疆千里边防安靖！”',
+    阿沛·阿旺晋美: '“着眼民族团结与长久安宁，促成西藏全境走向和平解放！”',
+    陈明仁: '“曾苦守四平血战到底，终在长沙携手程潜率第1兵团举义！”',
+    刘翰东: '“率辽北省保安团队协防四平初战铁路要冲，听候大军调遣。”',
+  };
+
+  const CIVIL_LEADER_BIO_EXTRAS = {
+    万毅: '东北野战军第5纵队（第42军）首任司令员，指挥所部参与四保临江、辽西围歼与平津战役。',
+    黄永胜: '东北野战军第6纵队（第43军）司令员，率部参加辽西会战、平津战役并渡江南下直抵海南。',
+    邓华: '东北野战军第7纵队（第44军）司令员，指挥第7纵队攻占锦州南关，后统率渡海兵团解放海南岛。',
+    段苏权: '东北野战军第8纵队（第45军）司令员，率部执行锦州外围封锁、辽西会战并参与天津攻坚。',
+    詹才芳: '东北野战军第9纵队（第46军）司令员，指挥第9纵队突破锦州东关并解放重镇营口。',
+    许世友: '华东野战军山东兵团司令员，抗日时期多次粉碎敌寇扫荡，1948年指挥攻克重防坚城济南。',
+    王建安: '华东野战军第8纵队（第7兵团）司令员，先后参与鲁南、孟良崮、济南、淮海及浙江舟山战役。',
+    周福成: '国民革命军第8兵团兼第53军司令官，1948年负责统率东北系及部分守军担负沈阳卫戍重任。',
+    余程万: '国民革命军第26军军长，曾因常德会战闻名中外，后率部驻防滇南大理、蒙自一带参与滇南战役。',
+    刘翰东: '国民政府辽北省政府主席，1946年3月率保安团队驻守战略枢纽四平，参与四平初次交战防御。',
+  };
+
   function buildFullRoster() {
     const list = [...ROSTER];
     const seen = new Set(ROSTER.map((r) => `${r.group}:${r.name}`));
@@ -351,17 +423,20 @@
       seen.add(`${group}:${name}`);
       seenNonCoreName.add(name);
       const role = l.title || l.role || l[3] || (side === 'ccp' ? '人民解放军指挥员' : '国民革命军将领');
-      const desc = l.summary || l.bio || l[4] || `${role}，率领所部参与战略决战。`;
+      const rawDesc = l.summary || l.bio || l[4] || `${role}，率领所属部队投身各条关键战线参与战略决战。`;
+      const desc = CIVIL_LEADER_BIO_EXTRAS[name] || (rawDesc.length >= 22 ? rawDesc : `${rawDesc} 率部驰援关键战区承担攻坚守备任务。`);
       const scen = l.scenario || l[5] || 'war1946';
       const portrait = resolvePortraitUrl(name, l.portrait || l[6]);
+      const quote = CIVIL_LEADER_QUOTES[name] || `“${name}统率${role}驰赴前线，誓以铁军纪律完成战区使命！”`;
       list.push({
         id: `ldr-${l.id || l[0] || name}`,
         group,
+        nationKey: side === 'ccp' ? 'ccp' : 'roc',
         name,
         nation: `${side === 'ccp' ? '人民解放军' : '中国国民政府'} · ${role}`,
         theater: '国共内战全战区（纵队/兵团指挥）',
         portrait,
-        quote: `“${role}奉命率部出征，决胜千里！”`,
+        quote,
         summary: desc,
         stats: hashStats(name, side === 'ccp' ? 84 : 80),
         spirits: [
@@ -374,28 +449,28 @@
 
     // 2. 补充抗美援朝与二战中外名将
     const extraForeign = [
-      { name: '洪学智', nation: '中国人民志愿军副司令员', theater: '抗美援朝全战区', quote: '“打不断、炸不烂的钢铁运输线！”', summary: '统筹志愿军后勤保障与兵团作战，粉碎敌军“绞杀战”。', side: 'kw-pva', scen: 'kw-1950-11' },
-      { name: '秦基伟', nation: '志愿军第15军军长', theater: '上甘岭战役', quote: '“人在阵地在，誓死守住上甘岭！”', summary: '指挥第15军在上甘岭坚守43天，打出志愿军威名。', side: 'kw-pva', scen: 'kw-1952-10' },
-      { name: '金日成', nation: '朝鲜人民军最高司令官', theater: '抗美援朝全战区', quote: '“保卫祖国每一寸山河！”', summary: '统帅朝鲜人民军与志愿军并肩作战。', side: 'kw-pva', scen: 'kw-1950-06' },
-      { name: '李奇微', nation: '联合国军总司令 · 美军上将', theater: '抗美援朝中后期', quote: '“磁性战术与优势火力协同推进。”', summary: '接替麦克阿瑟指挥第8集团军与联合国军在三八线拉锯。', side: 'kw-un', scen: 'kw-1950-11' },
-      { name: '范佛里特', nation: '美第8集团军司令', theater: '抗美援朝阵地战', quote: '“以倾泻弹药密度考验防线。”', summary: '主导后期高强度炮火拉锯与特种山地攻防。', side: 'kw-un', scen: 'kw-1952-10' },
-      { name: '白善烨', nation: '韩第1师师长 · 军团司令', theater: '洛东江 · 平壤方向', quote: '“守住防线核心高地。”', summary: '率部参与洛东江防御与后续中线作战。', side: 'kw-un', scen: 'kw-1950-09' },
-      { name: '马歇尔', nation: '美国陆军参谋长 · 五星上将', theater: '二战全球战略总筹划', quote: '“胜利来自严谨的后勤与全球兵力投送。”', summary: '统筹盟军全球兵器产能、军官团与多线登陆战略。', side: 'usa', scen: 'ww2_1941' },
-      { name: '科涅夫', nation: '乌克兰第1方面军司令 · 苏联元帅', theater: '库尔斯克 · 柏林战役', quote: '“以强攻与炮兵集群碾碎防线！”', summary: '与朱可夫并肩从南翼合围柏林，解放布拉格。', side: 'ussr', scen: 'ww2_1941' },
-      { name: '华西列夫斯基', nation: '苏军总参谋长 · 远东总司令', theater: '斯大林格勒 · 远东八月风暴', quote: '“精密的战略合围决胜全局。”', summary: '策划天王星反攻并在1945年8月率百万苏军横扫关东军。', side: 'ussr', scen: 'ww2_1941' },
-      { name: '戈沃罗夫', nation: '列宁格勒方面军司令 · 苏联元帅', theater: '列宁格勒保卫战', quote: '“以钢铁炮火打破九百天围困！”', summary: '擅长重炮反炮兵作战，率部彻底解除列宁格勒之围。', side: 'ussr', scen: 'ww2_1941' },
-      { name: '阔日杜布', nation: '苏联空军王牌 · 驻朝第64航空军司令', theater: '东线空战 · 米格走廊', quote: '“制空权属于敢于迎头冲锋的雄鹰！”', summary: '二战盟军头号击坠王牌，后统筹第64歼击航空兵军米格-15作战。', side: 'ussr', scen: 'ww2_1941' },
-      { name: '斯利姆', nation: '英第14集团军司令 · 陆军元帅', theater: '印缅战区', quote: '“在丛林与季风中反败为胜！”', summary: '指挥英联邦与印缅盟军赢下英帕尔战役并反攻缅甸。', side: 'uk', scen: 'ww2_1941' },
-      { name: '奥金莱克', nation: '英中东战区总司令', theater: '北非阿拉曼防线', quote: '“先稳住防线，再伺机反击。”', summary: '在第一次阿拉曼战役中阻挡住轴心国向苏伊士运河推进。', side: 'uk', scen: 'ww2_1941' },
-      { name: '勒克莱尔', nation: '自由法国第2装甲师师长 · 法国元帅', theater: '北非 · 光复巴黎', quote: '“第2装甲师誓师光复巴黎！”', summary: '率自由法国装甲部队从乍得一路打进巴黎并直抵贝希特斯加登。', side: 'fra', scen: 'ww2_1940' },
-      { name: '朱安', nation: '自由法国远征军司令 · 法国元帅', theater: '北非 · 意大利战役', quote: '“山地步兵将打开通向罗马的大门。”', summary: '率北非山地军团突破德军古斯塔夫防线。', side: 'fra', scen: 'ww2_1940' },
-      { name: '古德里安', nation: '德装甲兵总监 · 一级上将', theater: '波兰 · 法国 · 东线闪电战', quote: '“坦克引擎就是装甲兵的武器！”', summary: '闪击战装甲集群核心缔造者，擅长高机动深远穿插。', side: 'ger', scen: 'ww2_1940' },
-      { name: '曼施坦因', nation: '德南方集团军群司令 · 元帅', theater: '阿登 · 克里米亚 · 哈尔科夫', quote: '“以机动反击寻找敌军防线破绽。”', summary: '策划阿登镰刀闪击与哈尔科夫反击战，二战德军最具战役视野的统帅。', side: 'ger', scen: 'ww2_1941' },
-      { name: '隆美尔', nation: '德非洲军团司令 · 元帅', theater: '北非沙漠 · 大西洋壁垒', quote: '“沙漠战场上速度即是生命！”', summary: '外号“沙漠之狐”，以小股装甲部队创造多次沙漠机动奇袭战例。', side: 'ger', scen: 'ww2_1941' },
-      { name: '伦德施泰特', nation: '德西线总司令 · 元帅', theater: '波兰 · 法国 · 阿登', summary: '资深德军元帅，历任多条战线最高司令。', quote: '“稳控全局战线枢纽。”', side: 'ger', scen: 'ww2_1940' },
-      { name: '博克', nation: '德中央集团军群司令 · 元帅', theater: '西欧 · 莫斯科战役', quote: '“集中装甲双翼合围。”', summary: '二战初期指挥中央集团军群在东线发动多次大规模合围。', side: 'ger', scen: 'ww2_1941' },
-      { name: '山下奉文', nation: '日本第14/第25方面军司令', theater: '马来亚 · 吕宋岛', quote: '“以快速机动穿透丛林防线。”', summary: '二战太平洋初期指挥马来亚战役。', side: 'jpn', scen: 'ww2_1941' },
-      { name: '栗林忠道', nation: '硫磺岛守备司令', theater: '太平洋岛屿防御', quote: '“依托坑道工事节节抗击。”', summary: '在硫磺岛构筑纵深坑道网进行长期阻击防御。', side: 'jpn', scen: 'ww2_1941' },
+      { name: '洪学智', nationKey: 'kw-pva', nation: '中国人民志愿军副司令员', theater: '抗美援朝全战区', quote: '“打不断、炸不烂的钢铁运输线！”', summary: '统筹志愿军后勤保障与兵团作战，建立起纵横北朝鲜的钢铁防空运输网粉碎敌军“绞杀战”。', side: 'kw-pva', scen: 'kw-1950-11' },
+      { name: '秦基伟', nationKey: 'kw-pva', nation: '志愿军第15军军长', theater: '上甘岭战役', quote: '“人在阵地在，誓死守住上甘岭！”', summary: '指挥志愿军第15军在上甘岭寸土不让坚守43昼夜，顶住密集炮火打出志愿军顽强威名。', side: 'kw-pva', scen: 'kw-1952-10' },
+      { name: '金日成', nationKey: 'kw-pva', nation: '朝鲜人民军最高司令官', theater: '抗美援朝全战区', quote: '“保卫祖国每一寸山河！”', summary: '统帅朝鲜人民军主力在朝鲜半岛南北战线协同中国人民志愿军抗击联合国军攻势。', side: 'kw-pva', scen: 'kw-1950-06' },
+      { name: '李奇微', nationKey: 'kw-un', nation: '联合国军总司令 · 美军上将', theater: '抗美援朝中后期', quote: '“以机动防线与优势炮火协同推进。”', summary: '接替麦克阿瑟出任第8集团军与联合国军司令，在三八线一带组织多轮火力拉锯与反扑。', side: 'kw-un', scen: 'kw-1950-11' },
+      { name: '范佛里特', nationKey: 'kw-un', nation: '美第8集团军司令', theater: '抗美援朝阵地战', quote: '“以高密度火力倾泻考验山地防线。”', summary: '在朝鲜战争中期起接掌第8集团军前线指挥，主导了上甘岭等多场高强度山头炮战攻防。', side: 'kw-un', scen: 'kw-1952-10' },
+      { name: '白善烨', nationKey: 'kw-un', nation: '韩第1师师长 · 军团司令', theater: '洛东江 · 平壤方向', quote: '“守住防线核心高地。”', summary: '长期统率韩第1师与前线军团参与洛东江防御、北进穿插与中线山地拉锯防御作战。', side: 'kw-un', scen: 'kw-1950-09' },
+      { name: '马歇尔', nationKey: 'usa', nation: '美国陆军参谋长 · 五星上将', theater: '二战全球战略总筹划', quote: '“胜利来自严谨的后勤与全球兵力投送。”', summary: '二战期间担任美国陆军参谋长，统筹盟军全球兵器产能、军官团选拔与欧亚两洋多线作战规划。', side: 'usa', scen: 'ww2_1941' },
+      { name: '科涅夫', nationKey: 'ussr', nation: '乌克兰第1方面军司令 · 苏联元帅', theater: '库尔斯克 · 柏林战役', quote: '“以强攻与炮兵集群碾碎防线！”', summary: '苏联名将，与朱可夫并肩先后赢得库尔斯克、维斯瓦-奥得河战役并从南翼合围解放布拉格与柏林。', side: 'ussr', scen: 'ww2_1941' },
+      { name: '华西列夫斯基', nationKey: 'ussr', nation: '苏军总参谋长 · 远东总司令', theater: '斯大林格勒 · 远东八月风暴', quote: '“精密的战略合围决胜全局。”', summary: '策划斯大林格勒天王星反攻，1945年8月统率苏联远东军区百万大军发起八月风暴横扫关东军。', side: 'ussr', scen: 'ww2_1941' },
+      { name: '戈沃罗夫', nationKey: 'ussr', nation: '列宁格勒方面军司令 · 苏联元帅', theater: '列宁格勒保卫战', quote: '“以钢铁炮火打破九百天围困！”', summary: '炮兵科班出身的苏联元帅，擅长反炮兵与破防作战，统率列宁格勒方面军彻底解除九百天围困。', side: 'ussr', scen: 'ww2_1941' },
+      { name: '阔日杜布', nationKey: 'ussr', nation: '苏联空军王牌 · 驻朝第64航空军司令', theater: '东线空战 · 米格走廊', quote: '“制空权属于敢于迎头冲锋的雄鹰！”', summary: '二战同盟国头号空战击坠王牌，后来又率第64歼击航空兵军在朝鲜上空驾驶喷气战机激战制空。', side: 'ussr', scen: 'ww2_1941' },
+      { name: '斯利姆', nationKey: 'uk', nation: '英第14集团军司令 · 陆军元帅', theater: '印缅战区', quote: '“在丛林与季风中反败为胜！”', summary: '二战英联邦最杰出的地面战将领之一，指挥第14集团军赢下英帕尔战役并反攻收复缅甸全境。', side: 'uk', scen: 'ww2_1941' },
+      { name: '奥金莱克', nationKey: 'uk', nation: '英中东战区总司令', theater: '北非阿拉曼防线', quote: '“先稳住防线，再伺机反击。”', summary: '在北非最危急的第一次阿拉曼战役中果断稳住防线，阻挡住轴心国军队向苏伊士运河推进。', side: 'uk', scen: 'ww2_1941' },
+      { name: '勒克莱尔', nationKey: 'fra', nation: '自由法国第2装甲师师长 · 法国元帅', theater: '北非 · 光复巴黎', quote: '“第2装甲师誓师光复巴黎！”', summary: '响应戴高乐号召率自由法国装甲部队从非洲乍得远征北非、率先杀回巴黎并直抵贝希特斯加登。', side: 'fra', scen: 'ww2_1940' },
+      { name: '朱安', nationKey: 'fra', nation: '自由法国远征军司令 · 法国元帅', theater: '北非 · 意大利战役', quote: '“山地步兵将打开通向罗马的大门。”', summary: '二战自由法国驻意大利远征军司令，擅长高原山地穿插战术，指挥北非军团率先突破古斯塔夫防线。', side: 'fra', scen: 'ww2_1940' },
+      { name: '古德里安', nationKey: 'ger', nation: '德装甲兵总监 · 一级上将', theater: '波兰 · 法国 · 东线闪电战', quote: '“坦克引擎就是装甲兵的武器！”', summary: '大纵深机械化集群核心理论家与前线指挥官，擅长集结装甲主力实施高机动深远突击穿插。', side: 'ger', scen: 'ww2_1940' },
+      { name: '曼施坦因', nationKey: 'ger', nation: '德南方集团军群司令 · 元帅', theater: '阿登 · 克里米亚 · 哈尔科夫', quote: '“以机动反击寻找敌军防线破绽。”', summary: '曾参与策划西欧突击方案并主导哈尔科夫反击战，是二战时期以机动战役见长的德军集团军群司令。', side: 'ger', scen: 'ww2_1941' },
+      { name: '隆美尔', nationKey: 'ger', nation: '德非洲军团司令 · 元帅', theater: '北非沙漠 · 大西洋壁垒', quote: '“沙漠战场上速度即是生命！”', summary: '以统帅德军非洲军团在北非沙漠驰骋而出名，擅长利用有限装甲力量实施远距离机动奇袭。', side: 'ger', scen: 'ww2_1941' },
+      { name: '伦德施泰特', nationKey: 'ger', nation: '德西线总司令 · 元帅', theater: '波兰 · 法国 · 阿登', summary: '资深德军统帅，先后出任南方与西线最高司令，在西线战役与诺曼底防御中负责统辖重兵集团。', quote: '“稳控全局战线枢纽。”', side: 'ger', scen: 'ww2_1940' },
+      { name: '博克', nationKey: 'ger', nation: '德中央集团军群司令 · 元帅', theater: '西欧 · 莫斯科战役', quote: '“集中装甲双翼合围。”', summary: '二战初期担任中央集团军群司令，率部从西线转向东线执行多场大兵团两翼向心合围战役。', side: 'ger', scen: 'ww2_1941' },
+      { name: '山下奉文', nationKey: 'jpn', nation: '日本第14/第25方面军司令', theater: '马来亚 · 吕宋岛', quote: '“以快速机动穿透丛林防线。”', summary: '二战太平洋战争初期指挥日第25军沿马来半岛长途强袭新加坡，后期负责吕宋岛防务作战。', side: 'jpn', scen: 'ww2_1941' },
+      { name: '栗林忠道', nationKey: 'jpn', nation: '硫磺岛守备司令', theater: '太平洋岛屿防御', quote: '“依托坑道工事节节抗击。”', summary: '在太平洋孤岛硫磺岛放弃滩头决战改筑纵深地下坑道防御体系，拖住了绝对优势美军多周进攻。', side: 'jpn', scen: 'ww2_1941' },
     ];
     for (const ex of extraForeign) {
       if (seenNonCoreName.has(ex.name)) continue;
@@ -405,6 +480,7 @@
       list.push({
         id: `ext-${ex.name}`,
         group,
+        nationKey: ex.nationKey || ex.side,
         name: ex.name,
         nation: ex.nation,
         theater: ex.theater,
@@ -628,7 +704,7 @@
             </div>
           </div>
           <div class="zi-lobby-top-actions">
-            <button type="button" class="zi-btn" id="zi-btn-fullscreen">⛶ 全屏 (F11)</button>
+            <button type="button" class="zi-btn" id="zi-btn-fullscreen">⛶ 全屏切换</button>
             <button type="button" class="zi-btn" id="zi-btn-quit">✕ 退出游戏</button>
           </div>
         </header>
@@ -647,7 +723,7 @@
             </div>
             <div class="zi-nav-tip">
               点选右侧任意历史统帅、兵团司令或纵队长官即可查看档案并出征。<br>
-              游戏中按 <strong>F11</strong> 可随时切换全屏。
+              点击右上<strong>全屏切换</strong>按钮可随时开启全屏视角。
             </div>
           </aside>
 
@@ -701,51 +777,85 @@
     let selected = ALL_ROSTER[0];
     let guardTimer = setInterval(closeLegacyDialog, 120);
 
+    const FLAG_BY_NATION = {
+      ussr: { src: '../assets/flags/ussr.svg', label: '苏维埃社会主义共和国联盟' },
+      uk: { src: '../assets/flags/uk.svg', label: '大英帝国与英联邦' },
+      usa: { src: '../assets/flags/usa.svg', label: '美利坚合众国' },
+      fra: { src: '../assets/flags/france.svg', label: '法兰西共和国' },
+      jpn: { src: '../assets/flags/japan.svg', label: '大日本帝国' },
+      ger: { src: '../assets/flags/germany.svg', label: '德国' },
+      'kw-un': { src: '../assets/flags/un.svg', label: '联合国军' },
+      roc: { src: '../assets/flags/roc.svg', label: '中国国民政府' },
+      ccp: { src: '../assets/flags/ccp.svg', label: '中国人民解放军' },
+      'kw-pva': { src: '../assets/flags/ccp.svg', label: '中国人民志愿军 / 中朝联合部队' },
+    };
+
     const resolveLeaderFlag = (l) => {
-      const txt = `${l.id || ''} ${l.name || ''} ${l.nation || ''} ${l.theater || ''}`;
+      if (l.nationKey && FLAG_BY_NATION[l.nationKey]) {
+        return FLAG_BY_NATION[l.nationKey];
+      }
+      const txt = `${l.id || ''} ${l.name || ''} ${l.nation || ''}`;
+      if (/古德里安|曼施坦因|隆美尔|伦德施泰特|博克|德国|德军/.test(txt)) {
+        return FLAG_BY_NATION.ger;
+      }
       if (/stalin|zhukov|rokossovsky|苏联|苏维埃|科涅夫|华西列夫斯基|戈沃罗夫|阔日杜布/.test(txt)) {
-        return { src: '../assets/flags/ussr.svg', label: '苏维埃社会主义共和国联盟' };
+        return FLAG_BY_NATION.ussr;
       }
       if (/churchill|montgomery|大英|英国|斯利姆|奥金莱克/.test(txt)) {
-        return { src: '../assets/flags/uk.svg', label: '大英帝国与英联邦' };
+        return FLAG_BY_NATION.uk;
       }
-      if (/roosevelt|eisenhower|macarthur|patton|nimitz|美利坚|美国|马歇尔|李奇微|范佛里特/.test(txt)) {
-        return { src: '../assets/flags/usa.svg', label: '美利坚合众国' };
-      }
-      if (/degaulle|法兰西|法国|勒克莱尔|朱安/.test(txt)) {
-        return { src: '../assets/flags/france.svg', label: '法兰西共和国' };
+      if (/degaulle|法兰西|自由法国|法国|勒克莱尔|朱安/.test(txt)) {
+        return FLAG_BY_NATION.fra;
       }
       if (/tojo|yamamoto|日本|山下奉文|栗林忠道/.test(txt)) {
-        return { src: '../assets/flags/japan.svg', label: '大日本帝国' };
-      }
-      if (/古德里安|曼施坦因|隆美尔|伦德施泰特|博克|德国|德军/.test(txt)) {
-        return { src: '../assets/flags/germany.svg', label: '德国' };
+        return FLAG_BY_NATION.jpn;
       }
       if (/联合国军|白善烨/.test(txt)) {
-        return { src: '../assets/flags/un.svg', label: '联合国军' };
+        return FLAG_BY_NATION['kw-un'];
+      }
+      if (/roosevelt|eisenhower|macarthur|patton|nimitz|美利坚|美国|马歇尔|李奇微|范佛里特/.test(txt)) {
+        return FLAG_BY_NATION.usa;
       }
       if (l.group === 'roc' || /chiang|国民政府|国军|蒋介石/.test(txt)) {
-        return { src: '../assets/flags/roc.svg', label: '中国国民政府' };
+        return FLAG_BY_NATION.roc;
       }
       if (l.group === 'pla' || /mao|zhude|毛泽东|解放军|志愿军|朝鲜人民军/.test(txt)) {
-        return { src: '../assets/flags/ccp.svg', label: '人民军队 / 中朝联合部队' };
+        return FLAG_BY_NATION.ccp;
       }
       return null;
     };
 
+    const VOICE_BY_NATION = {
+      ussr: 'ww2_ussr',
+      uk: 'ww2_uk',
+      usa: 'ww2_usa',
+      fra: 'ww2_fra',
+      ger: 'ww2_ger',
+      jpn: 'ww2_jpn',
+      'kw-un': 'korea_un',
+      'kw-pva': 'korea_pva',
+      roc: 'roc_launch',
+    };
+
     const resolveVoiceKey = (l) => {
       const id = l.id || '';
-      const txt = `${id} ${l.name || ''} ${l.nation || ''} ${l.theater || ''}`;
+      if (l.nationKey === 'ccp') {
+        return (id === 'mao' || id === 'ldr-mao' || id === 'zhude') ? 'ccp_launch' : 'pla_bugle_charge';
+      }
+      if (l.nationKey && VOICE_BY_NATION[l.nationKey]) {
+        return VOICE_BY_NATION[l.nationKey];
+      }
+      const txt = `${id} ${l.name || ''} ${l.nation || ''}`;
+      if (/古德里安|曼施坦因|隆美尔|伦德施泰特|博克|德国|德军/.test(txt)) return 'ww2_ger';
       if (/stalin|zhukov|rokossovsky|苏联|苏维埃|科涅夫|华西列夫斯基|戈沃罗夫|阔日杜布/.test(txt)) return 'ww2_ussr';
       if (/churchill|montgomery|大英|英国|斯利姆|奥金莱克/.test(txt)) return 'ww2_uk';
-      if (/degaulle|法兰西|法国|勒克莱尔|朱安/.test(txt)) return 'ww2_fra';
-      if (/古德里安|曼施坦因|隆美尔|伦德施泰特|博克|德国|德军/.test(txt)) return 'ww2_ger';
+      if (/degaulle|法兰西|自由法国|法国|勒克莱尔|朱安/.test(txt)) return 'ww2_fra';
       if (/tojo|yamamoto|日本|山下奉文|栗林忠道/.test(txt)) return 'ww2_jpn';
       if (/联合国军|李奇微|范佛里特|白善烨/.test(txt)) return 'korea_un';
-      if (/志愿军|秦基伟|洪学智|金日成|抗美援朝/.test(txt) && id !== 'pengdehuai') return 'korea_pva';
+      if (/志愿军|秦基伟|洪学智|金日成/.test(txt) && id !== 'pengdehuai') return 'korea_pva';
       if (/roosevelt|eisenhower|macarthur|patton|nimitz|美利坚|美国|马歇尔/.test(txt)) return 'ww2_usa';
-      if (id === 'mao' || id === 'zhude') return 'ccp_launch';
-      if (id === 'chiang' || l.group === 'roc') return 'roc_launch';
+      if (id === 'mao' || id === 'ldr-mao' || id === 'zhude') return 'ccp_launch';
+      if (id === 'chiang' || id === 'ldr-chiang' || l.group === 'roc') return 'roc_launch';
       if (l.group === 'pla') return 'pla_bugle_charge';
       return 'ccp_launch';
     };

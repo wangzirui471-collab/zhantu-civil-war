@@ -187,12 +187,20 @@
     const base = supportBase[branch];
     const equipment = Number(seed.equipment) || 70;
     const trim = Math.round((equipment - 71) / 8);
+    const isArmorSeed = seed.branch === 'armor' || seed.branch === 'mobile'
+      || (Number(seed.support?.armor) >= 2 && /装甲|坦克|机械化|非洲|近卫/.test(seed.name || ''));
+    const isArtSeed = !isArmorSeed && (seed.branch === 'artillery' || /重炮|火箭炮|喀秋莎|炮兵第/.test(seed.name || ''));
+    const sideDesigns = state.designs?.[seed.side] ?? [];
+    const autoDesign = (isArmorSeed && sideDesigns.find(d => String(d.id).endsWith('-armor_div'))?.id)
+      || (isArtSeed && sideDesigns.find(d => String(d.id).endsWith('-art_div'))?.id)
+      || sideDesigns[0]?.id
+      || null;
     const army = {
       id: seed.id, name: seed.name, side: seed.side, city: city.id, leader: seed.leader ?? null,
       strength: size, maxStrength: capacity, food: seed.food ?? 100, equipment,
       area: city.region ?? seed.area, group: seed.group ?? null, level: 'army', delegated: false,
       delegateTarget: null, branch, profile: seed.profile ?? branch,
-      design: state.designs?.[seed.side]?.[0]?.id ?? null,
+      design: seed.design ?? autoDesign,
       ammo: 100, fuel: 100, medical: 100, morale: 70, veteran: 0, wounded: 0, org: 100,
       support: {
         infantry: base.infantry,
@@ -2601,7 +2609,9 @@
       const weight = Number(map.cities.get(city)?.value) || 1;
       // 失城惩罚按价值次线性压缩：原来一座大城直接 -5，几十天连丢十几座就把支持度打到个位数，
       // 出现“地图上还握着七成国土，政权却全境交割”的荒唐场面。
-      const penalty = Math.min(5, Math.pow(weight, 0.7) * 0.42);
+      const penalty = map.cities.size > 100
+        ? Math.min(3.5, Math.pow(weight, 0.7) * 0.22)
+        : Math.min(5, Math.pow(weight, 0.7) * 0.42);
       state.warSupport[previousSide] = clampValue(num(state.warSupport[previousSide], 60) - penalty, 2, 100);
       state.warSupport[side] = clampValue(num(state.warSupport[side], 60) + penalty * 0.55, 2, 100);
       if (state.capitals?.[previousSide] === city) {
@@ -3138,7 +3148,7 @@
         });
         awardLeaderXp(state, attackersAll, 6 + Math.round((battle.attackerCasualties + battle.defenderCasualties) / 1500));
         awardLeaderXp(state, defenders, 4 + Math.round((battle.attackerCasualties + battle.defenderCasualties) / 2000));
-        addLog(state, city.name + battle.period + (won ? '战斗结束，' : '围攻受挫，'), 'battle-end',
+        addLog(state, city.name + battle.period + (won ? '战斗结束，攻方夺占阵地。' : '围攻受挫，守军稳住防线。'), 'battle-end',
           { city: target, side, defendingSide, result: won ? 'capture' : 'repelled', days: battle.days,
             period: battle.period,
             weather: battle.weather, tactic: battle.tactic,
@@ -3814,7 +3824,19 @@
     state.designs ??= {};
     for (const side of sides) {
       if (!Array.isArray(state.designs[side]) || !state.designs[side].length) {
-        state.designs[side] = [normalizeDesign({ id: side + '-std', name: '标准师', branch: 'infantry' })];
+        state.designs[side] = [
+          normalizeDesign({ id: side + '-std', name: '标准师', branch: 'infantry' }),
+          normalizeDesign({
+            id: side + '-armor_div', name: '装甲突击师', branch: 'mobile',
+            infantry: 4, artillery: 2, armor: 3, motorized: 2,
+            support: { engineer: true, recon: true, logistics: true },
+          }),
+          normalizeDesign({
+            id: side + '-art_div', name: '重炮支援师', branch: 'artillery',
+            infantry: 6, artillery: 4, armor: 0, motorized: 0,
+            support: { engineer: true, recon: true },
+          }),
+        ];
       }
       state.designs[side] = state.designs[side].map(design =>
         normalizeDesign({ ...design, id: design.id || side + '-std' }));
@@ -4787,15 +4809,15 @@
     { id: 'infantry_expert', name: '步兵作战专家', role: '陆军参谋', cost: 60, attack: 0.08, defense: 0.08, desc: '步兵攻防 +8%，提升填线与反攻硬度' },
     { id: 'artillery_expert', name: '炮兵火力专家', role: '重武器参谋', cost: 65, attack: 0.12, defense: 0.03, desc: '进攻软攻与围城火力 +12%' },
     { id: 'logistics_wizard', name: '后勤补给大师', role: '总后勤长', cost: 60, attack: 0.02, defense: 0.04, supply: 0.15, desc: '补给覆盖与弹性恢复 +15%，大幅减少前线断粮' },
-    { id: 'fortress_engineer', name: '要塞工兵大师', role: '筑城总监', cost: 55, attack: 0, defense: 0.14, desc: '依托黄河/山地与战壕防守 +14%' },
+    { id: 'fortress_engineer', name: '要塞工兵大师', role: '筑城总监', cost: 55, attack: 0, defense: 0.14, desc: '依托江河/山地与战壕防守 +14%' },
     { id: 'maneuver_master', name: '穿插机动专家', role: '快速兵团参谋', cost: 65, attack: 0.09, defense: 0.02, speed: 0.12, desc: '穿插包饺子与骑兵/机械化推进提速 +12%' },
   ];
 
   const divisionPresets = [
-    { id: 'line_9inf', name: '9步填线守家师 (18宽)', branch: 'infantry', infantry: 9, artillery: 0, armor: 0, motorized: 0, antiAir: 0, antiTank: 0, support: { engineer: true, artillery: true, recon: false, medical: false, antiAir: false, logistics: false }, desc: '钢4经典低造价守线/守港口编制：高组织度、强挖壕防御' },
-    { id: 'shock_9inf2art', name: '9步2炮主力反攻师 (24宽)', branch: 'infantry', infantry: 9, artillery: 2, armor: 0, motorized: 0, antiAir: 0, antiTank: 0, support: { engineer: true, artillery: true, recon: true, medical: true, antiAir: false, logistics: false }, desc: '高软攻突破主力，专打两翼钳形突破与包饺子' },
-    { id: 'cav_breakthrough', name: '骑兵穿插断补给师 (12宽)', branch: 'mobile', infantry: 4, artillery: 0, armor: 0, motorized: 2, antiAir: 0, antiTank: 0, support: { engineer: false, artillery: false, recon: true, medical: false, antiAir: false, logistics: true }, desc: '高机动不耗油，专钻防线缺口直扑敌后铁路枢纽与补给中心' },
-    { id: 'armor_spear', name: '机械化装甲矛头师 (20宽)', branch: 'armor', infantry: 0, artillery: 1, armor: 4, motorized: 4, antiAir: 1, antiTank: 0, support: { engineer: true, artillery: true, recon: true, medical: false, antiAir: false, logistics: true }, desc: '重甲高突破矛头，撕开平原防线实施大纵深合围' },
+    { id: 'line_9inf', name: '9步填线守家师（18宽）', branch: 'infantry', infantry: 9, artillery: 0, armor: 0, motorized: 0, antiAir: 0, antiTank: 0, support: { engineer: true, recon: false, medical: false, logistics: true, signal: false }, desc: '经典低造价守线/守港口编制：高组织度、强挖壕防御' },
+    { id: 'shock_9inf2art', name: '9步2炮主力反攻师（24宽）', branch: 'infantry', infantry: 9, artillery: 2, armor: 0, motorized: 0, antiAir: 0, antiTank: 0, support: { engineer: true, recon: true, medical: true, logistics: false, signal: true }, desc: '高软攻突破主力，专打两翼钳形突破与包饺子' },
+    { id: 'cav_breakthrough', name: '摩托化穿插断补给师（12宽）', branch: 'mobile', infantry: 4, artillery: 0, armor: 0, motorized: 2, antiAir: 0, antiTank: 0, support: { engineer: false, recon: true, medical: false, logistics: true, signal: false }, desc: '高机动快反编制，专钻防线缺口直扑敌后铁路枢纽与补给中心' },
+    { id: 'armor_spear', name: '机械化装甲矛头师（20宽）', branch: 'armor', infantry: 0, artillery: 1, armor: 4, motorized: 4, antiAir: 1, antiTank: 0, support: { engineer: true, recon: true, medical: false, logistics: true, signal: true }, desc: '重甲高突破矛头，撕开平原防线实施大纵深合围' },
   ];
 
   function hoiCombatFactor(state, side, defending) {
@@ -5240,11 +5262,11 @@
     const side = state.player;
     if (side !== 'ccp') return { ok: false, error: '仅共产党/志愿军阵营可调用苏联秘密空军与苏械军援。' };
     if (kind === 'mig_corridor') {
-      if (state.political[side].points < 25) return { ok: false, error: '政治点不足（调用苏联米格-15 机群需 25 点）。' };
+      if (state.political[side].points < 25) return { ok: false, error: '政治点不足（调用苏联喷气歼击机群需 25 点）。' };
       state.political[side].points -= 25;
       state.airWar[side].planes = Math.round((state.airWar[side].planes ?? 0) + 18);
       state.air[side] = Math.min(100, (state.air[side] ?? 16) + 24);
-      addLog(state, '🇷🇺 苏联第64歼击航空兵军米格-15 机群升空掩护「米格走廊」：可用战机 +18、制空支援大幅提升！', 'soviet-aid', { side, kind });
+      addLog(state, '★ 苏联第64歼击航空兵军喷气机群升空掩护「喷气机走廊」：可用战机 +18、制空支援大幅提升！', 'soviet-aid', { side, kind });
       return { ok: true, kind, planes: state.airWar[side].planes };
     }
     if (kind === 'katyusha_salvo') {
@@ -5265,7 +5287,7 @@
       state.buffs ??= [];
       state.buffs.push({ kind: 'barrage', target: cityId, side, until: shiftDays(state.date, 5) });
       const name = map.cities.get(cityId)?.name ?? cityId;
-      addLog(state, '🚀 苏式 BM-13 喀秋莎火箭炮齐射覆盖' + name + '！敌军组织度重创 -30，工事遭摧毁！', 'soviet-aid', { side, kind, city: cityId });
+      addLog(state, '🚀 苏式喀秋莎火箭炮齐射覆盖' + name + '！敌军组织度重创 -30，工事遭摧毁！', 'soviet-aid', { side, kind, city: cityId });
       return { ok: true, kind, city: cityId };
     }
     if (kind === 'soviet_armor_aid') {
@@ -5275,7 +5297,7 @@
       state.stock[side].artillery = (state.stock[side].artillery ?? 0) + 65;
       state.stock[side].armor = (state.stock[side].armor ?? 0) + 35;
       state.economy[side].arms = (state.economy[side].arms ?? 0) + 320;
-      addLog(state, '🇷🇺 苏械换装列车抵运前线：波波莎/莫辛纳甘步枪 +220、M-30 122mm/喀秋莎火炮 +65、T-34/85 坦克 +35！', 'soviet-aid', { side, kind });
+      addLog(state, '🇷🇺 苏械换装列车抵运前线：冲锋枪与步枪 +220、重型榴弹炮/喀秋莎火炮 +65、主力中型坦克 +35！', 'soviet-aid', { side, kind });
       return { ok: true, kind };
     }
     return { ok: false, error: '无法识别该苏联支援项目。' };
@@ -5291,6 +5313,13 @@
       else state.scorched[cityId] = days - 1;
     }
     for (const side of sides) {
+      const dd = state.directDeployCooldowns?.[side];
+      if (dd) {
+        for (const [k, d] of Object.entries(dd)) {
+          if (d <= 1) delete dd[k];
+          else dd[k] = d - 1;
+        }
+      }
       const c = state.cipher?.[side];
       if (c) {
         if ((c.network ?? 0) > 0 && (c.decrypt ?? 0) < 100) {
@@ -5578,18 +5607,15 @@
       const support = num(state.warSupport?.[side], 60);
       const owned = data.cities.filter(city => state.owners[city.id] === side).length;
       const share = owned / data.cities.length;
-      // 全国地图上的一城失守不应令仍控制大片地区的一方立即投降。
-      // 小型测试地图保留原规则；全国局需同时出现严重领土丧失（不足 15%）与支持度危机。
-      const territorialCrisis = data.cities.length <= 40 || share < 0.15;
-      // 支持度跌破 10 曾无条件全境投降，导致开局连败几十天就把几十座城一次性交割。
-      // 现在必须同时丢掉三成国土才算政权瓦解；疆域犹存则退为停战，而不是一夜易手。
-      const legitimacyLost = support < 10 && (data.cities.length <= 40 || share < 0.3);
+      // 小型测试地图保留原规则；全国大图需同时出现极度严重的领土丧失（不足 12%）与支持度崩溃，避免手中仍握有大片城市与主力却提前全境交接。
+      const territorialCrisis = data.cities.length <= 40 || share < 0.12;
+      const legitimacyLost = support < (data.cities.length <= 40 ? 10 : 8) && (data.cities.length <= 40 || share < 0.12);
       const collapse = legitimacyLost
-        || (((capitalLost && support < 25) || support < 8)
+        || (((capitalLost && support < (data.cities.length <= 40 ? 25 : 20)) || support < (data.cities.length <= 40 ? 8 : 6))
             && territorialCrisis)
-        || (data.cities.length > 40 && share < 0.1 && support < 25);
+        || (data.cities.length > 40 && share < 0.08 && support < 25);
       if (!collapse) {
-        if (support < 4 && data.cities.length > 40 && share >= 0.3) {
+        if (support < 4 && data.cities.length > 40 && share >= 0.12) {
           state.ceasefire = true;
           state.endReason = 'exhaustion';
           addLog(state, sideNames[side] + '国力难以为继，主动寻求停战；' + sideNames[other]
@@ -5789,20 +5815,26 @@
   // ── 同步二战 HOI4 深度玩法至国共内战主战场（燃油、四大军工设计局 MIO、装备改型、雷达网、大后方内迁、宪兵镇压、三排海战）──
   function ensureCivilHoi(state) {
     if (!state.hoiExtra) {
+      const tm = state.theaterMode || 'civil';
+      const defaultNames = (tm === 'ww2' || tm === 'grand')
+        ? ['同盟国大洋特混舰队', '轴心国破交特混舰队']
+        : tm === 'korea'
+          ? ['近岸防卫与护航分队', '远东第7舰队特混群']
+          : ['华东/渤海渡海炮艇与护航分队', '海军海防第一/第二特混舰队'];
       state.hoiExtra = {
         ccp: {
           fuel: 72, relocated: false,
           mio: { infantry: 1, artillery: 1, armor: 1, naval_air: 1 },
           equipMod: { rifle: 0, artillery: 0, tank: 0 },
           radars: {},
-          taskForce: { name: '华东/渤海渡海炮艇与护航分队', dd: 12, ca: 2, bb: 0, cv: 0, ss: 4 },
+          taskForce: { name: defaultNames[0], dd: 12, ca: 2, bb: 0, cv: 0, ss: 4 },
         },
         roc: {
           fuel: 90, relocated: false,
           mio: { infantry: 1, artillery: 1, armor: 1, naval_air: 1 },
           equipMod: { rifle: 0, artillery: 0, tank: 0 },
-          radars: { nanjing: 1, shanghai: 1 },
-          taskForce: { name: '海军海防第一/第二特混舰队', dd: 18, ca: 5, bb: 1, cv: 0, ss: 2 },
+          radars: (tm === 'ww2' || tm === 'grand' || tm === 'korea') ? {} : { nanjing: 1, shanghai: 1 },
+          taskForce: { name: defaultNames[1], dd: 18, ca: 5, bb: 1, cv: 0, ss: 2 },
         },
         lastNavalBattle: null,
       };
@@ -5814,7 +5846,7 @@
     const side = state.player;
     const h = ensureCivilHoi(state)[side];
     const pol = state.political?.[side];
-    if (!pol || pol.points < 15) return { ok: false, error: '升级军工设计局（MIO）需要 15 政治点。' };
+    if (!pol || pol.points < 15) return { ok: false, error: '升级军工设计局需要 15 政治点。' };
     if (!h.mio[kind]) return { ok: false, error: '未知军工设计局类型。' };
     pol.points -= 15;
     h.mio[kind] += 1;
@@ -5825,7 +5857,7 @@
       else { state.navy[side].warships = (state.navy[side].warships || 0) + 3; h.taskForce.dd += 3; }
     }
     const labels = { infantry: '步兵轻武器兵工局', artillery: '重炮兵工设计局', armor: '装甲车辆设计局', naval_air: '海空造船设计局' };
-    state.log.push({ date: state.date, text: `🏭 【军工设计局】${labels[kind]} 升至 Lv.${h.mio[kind]}，装备储备与战力同步强化！` });
+    state.log.push({ date: state.date, text: `🏭 【军工设计局】${labels[kind]} 升至 ${h.mio[kind]} 级，装备储备与战力同步强化！` });
     return { ok: true, level: h.mio[kind] };
   }
 
@@ -5837,8 +5869,8 @@
     if (h.equipMod[kind] === undefined) return { ok: false, error: '未知装备改型类型。' };
     pol.points -= 15;
     h.equipMod[kind] += 1;
-    const labels = { rifle: '步枪/冲锋枪 Mk 改型（软攻 +8%）', artillery: '榴弹重炮 Mk 改型（破壕 +10%）', tank: '装甲突击车 Mk 改型（突破 +10%）' };
-    state.log.push({ date: state.date, text: `🔧 【装备设计器】完成 ${labels[kind]}（现 Lv.${h.equipMod[kind]}）！` });
+    const labels = { rifle: '步枪/冲锋枪改型（软攻 +8%）', artillery: '榴弹重炮改型（破壕 +10%）', tank: '装甲突击车改型（突破 +10%）' };
+    state.log.push({ date: state.date, text: `🔧 【装备设计器】完成 ${labels[kind]}（现 ${h.equipMod[kind]} 型）！` });
     return { ok: true, level: h.equipMod[kind] };
   }
 
@@ -5913,43 +5945,67 @@
     return { ok: true, battle: hoi.lastNavalBattle };
   }
 
-  // ── 陆海空直属机动力量免换装直出地图（坦克军 / 空军联队 / 航母战舰 / 导弹重炮阵地）──
+  // ── 陆海空直属机动力量直出地图（坦克军 / 空军联队 / 航母战舰 / 导弹重炮阵地）──
   function deployDirectForceCivil(data, state, kind = 'tank', cityId = null) {
     const side = state.player;
     const pol = state.political?.[side];
     if (!pol || pol.points < 15) return { ok: false, error: '直接部署特种机动力量需要 15 政治点。' };
-    const tgtCity = (cityId && state.owners[cityId] === side) ? cityId
-      : data.cities.find((c) => state.owners[c.id] === side && (kind !== 'navy' || c.port))?.id
-        || data.cities.find((c) => state.owners[c.id] === side)?.id;
-    if (!tgtCity) return { ok: false, error: '未找到可部署的己方城镇。' };
+    state.directDeployCooldowns ??= { ccp: {}, roc: {} };
+    state.directDeployCooldowns[side] ??= {};
+    const cd = Number(state.directDeployCooldowns[side][kind]) || 0;
+    if (cd > 0) return { ok: false, error: `该直属兵种正在休整编组，还需 ${cd} 天冷却。` };
+    const mpCost = kind === 'tank' ? 8000 : kind === 'missile' ? 5000 : 6000;
+    if (state.economy?.[side] && Number.isFinite(state.economy[side].manpower) && state.economy[side].manpower < mpCost) {
+      return { ok: false, error: `直属机动编组需要预备兵员 ${mpCost} 人，当前兵员储备不足。` };
+    }
+    const isPortCity = (c) => Boolean(c && (c.port || c.terrain === 'port'));
+    let tgtCity = null;
+    if (kind === 'navy') {
+      const picked = cityId ? data.cities.find((c) => c.id === cityId) : null;
+      if (picked && state.owners[picked.id] === side && isPortCity(picked)) {
+        tgtCity = picked.id;
+      } else {
+        tgtCity = data.cities.find((c) => state.owners[c.id] === side && isPortCity(c))?.id || null;
+      }
+      if (!tgtCity) {
+        return { ok: false, error: '当前未控制沿海港口，无法在纯内陆城镇编组渡海舰队！' };
+      }
+    } else {
+      tgtCity = (cityId && state.owners[cityId] === side) ? cityId
+        : data.cities.find((c) => state.owners[c.id] === side)?.id;
+      if (!tgtCity) return { ok: false, error: '未找到可部署的己方城镇。' };
+    }
     pol.points -= 15;
+    if (state.economy?.[side] && Number.isFinite(state.economy[side].manpower)) {
+      state.economy[side].manpower = Math.max(0, state.economy[side].manpower - mpCost);
+    }
+    state.directDeployCooldowns[side][kind] = 10;
     const cityObj = data.cities.find((c) => c.id === tgtCity);
     state.nextUnitSeq = (state.nextUnitSeq || 0) + 1;
     const id = 'direct-' + kind + '-' + state.nextUnitSeq;
-    const sName = sideNames[side] || (side === 'ccp' ? '我方' : '敌方');
     const reg = cityObj?.region || state.area || '';
-    const tm = data.theaterMode || 'civil';
+    const tm = data.theaterMode || state.theaterMode || 'civil';
     let nameMap;
-    if (tm === 'ww2') {
+    if (tm === 'ww2' || tm === 'grand') {
       if (side === 'roc') {
         const isJapan = reg === 'pacific' || reg === 'china';
         nameMap = isJapan
           ? { tank: '日军独立战车师团', air: '第一航空舰队联队', navy: '联合舰队机动部队', missile: '重炮攻城联队' }
-          : { tank: '德军装甲军', air: '德国空军第2航空队', navy: '公海破交特混舰队', missile: 'V-2/重型铁道炮兵旅' };
+          : { tank: '德军装甲军', air: '德国空军第2航空队', navy: '公海破交特混舰队', missile: '重型火箭与铁道炮兵旅' };
       } else {
         const isUssr = reg === 'east';
         nameMap = isUssr
           ? { tank: '苏联近卫坦克集团军', air: '红军近卫强击航空师', navy: '苏联红旗舰队编队', missile: '近卫喀秋莎火箭炮师' }
-          : { tank: '盟军装甲军', air: '盟军战术航空队', navy: '快速航母特混舰队', missile: '155mm长脚汤姆重炮群' };
+          : { tank: '盟军装甲军', air: '盟军战术航空队', navy: '快速航母特混舰队', missile: '155毫米长脚汤姆重炮群' };
       }
     } else if (tm === 'korea') {
       nameMap = side === 'ccp'
-        ? { tank: '志愿军独立坦克团', air: '志愿军米格-15航空师', navy: '海岸防卫舰艇大队', missile: '志愿军炮兵喀秋莎师' }
+        ? { tank: '志愿军独立坦克团', air: '志愿军喷气歼击航空师', navy: '海岸防卫舰艇大队', missile: '志愿军炮兵喀秋莎师' }
         : { tank: '美军第1装甲突击军', air: '远东空军第5航空队', navy: '第7舰队航母特混群', missile: '联合国军重炮支援群' };
     } else {
       nameMap = side === 'ccp'
         ? { tank: '野战军独立装甲纵队', air: '人民空军前线混成旅', navy: '华东海军渡海特混舰队', missile: '特种兵炮兵重炮旅' }
-        : { tank: '国军装甲兵团', air: '空军战区轰炸大队', navy: '海军第一机动舰队', missile: '美械155mm重炮团' };
+        : { tank: '国军装甲兵团', air: '空军战区轰炸大队', navy: '海军第一机动舰队', missile: '美械155毫米重炮团' };
     }
     if (kind === 'air') {
       if (state.air) {
@@ -5963,23 +6019,36 @@
       ensureCivilHoi(state)[side].taskForce.dd += 4;
       ensureCivilHoi(state)[side].taskForce.ca += 1;
     }
+    const sideDesigns = state.designs?.[side] ?? [];
+    const designId = kind === 'tank'
+      ? (sideDesigns.find((d) => String(d.id).endsWith('-armor_div'))?.id || sideDesigns[0]?.id || null)
+      : kind === 'missile'
+        ? (sideDesigns.find((d) => String(d.id).endsWith('-art_div'))?.id || sideDesigns[0]?.id || null)
+        : (sideDesigns[0]?.id || null);
+    const supportMap = {
+      tank: { infantry: 1, artillery: 2, armor: 4, engineer: 1, recon: 1 },
+      missile: { infantry: 2, artillery: 4, armor: 0, engineer: 1, recon: 1 },
+      air: { infantry: 1, artillery: 2, armor: 0, engineer: 1, recon: 2 },
+      navy: { infantry: 2, artillery: 2, armor: 0, engineer: 1, recon: 1 },
+    };
+    const branchMap = { tank: 'armor', missile: 'artillery', air: 'air', navy: 'navy' };
+    const profileMap = { tank: 'mobile', missile: 'artillery', air: 'mobile', navy: 'infantry' };
     const newUnit = {
       id, side, name: nameMap[kind] || '直属机动军',
       city: tgtCity, area: cityObj?.region || state.area || 'east',
       strength: kind === 'tank' ? 18000 : kind === 'missile' ? 12000 : 14000,
       maxStrength: kind === 'tank' ? 18000 : 14000,
-      org: 95, morale: 85, supply: 1, entrench: 0,
-      equipment: kind === 'tank' ? 'mechanized' : 'standard',
-      support: {
-        infantry: kind === 'tank' ? 1 : 2,
-        artillery: kind === 'missile' ? 4 : 2,
-        armor: kind === 'tank' ? 4 : 1,
-        engineer: 1, recon: 1,
-      },
+      org: 95, morale: 85, food: 100, ammo: 100, fuel: 100, medical: 100,
+      supply: 1, entrench: 0,
+      equipment: kind === 'tank' ? 92 : 85,
+      branch: branchMap[kind] || 'infantry',
+      profile: profileMap[kind] || 'infantry',
+      design: designId,
+      support: supportMap[kind] || supportMap.tank,
       order: { type: 'hold' },
     };
     state.units.push(newUnit);
-    state.log.push({ date: state.date, text: `⚔️ 【免换装直属部署】${newUnit.name} 已直接编组进驻 ${cityObj?.name || tgtCity}，随时可在地图上自由调动！` });
+    state.log.push({ date: state.date, text: `⚔️ 【直属机动部署】消耗 ${mpCost} 预备兵员，${newUnit.name} 已在 ${cityObj?.name || tgtCity} 编组就位（同类兵种 10 天冷却）！` });
     return { ok: true, unit: newUnit };
   }
 
@@ -6100,7 +6169,7 @@
     const campLon = city.lon + (dist * Math.sin(rad)) / (111.32 * Math.max(0.25, Math.cos(city.lat * Math.PI / 180)));
     unit.camp = { distKm: dist, bearingDeg: Math.round(deg), dirLabel, lon: Math.round(campLon * 1000) / 1000, lat: Math.round(campLat * 1000) / 1000 };
     unit.entrench = Math.min(100, (unit.entrench || 0) + 12);
-    addLog(state, `⛺ 【城外野战扎营】${unit.name} 已前出至 ${city.name} 城外 ${dist} km（${dirLabel}方向）构筑野战营地（防空/防炮减伤 +25%，阵地警戒 +10%）！`, 'order', { unitId, city: city.id, distKm: dist });
+    addLog(state, `⛺ 【城外野战扎营】${unit.name} 已前出至 ${city.name} 城外 ${dist} 公里（${dirLabel}方向）构筑野战营地（防空/防炮减伤 +25%，阵地警戒 +10%）！`, 'order', { unitId, city: city.id, distKm: dist });
     return { ok: true, camp: unit.camp };
   }
 
@@ -6116,7 +6185,7 @@
     const distKm = Math.round(haversineKm(fromLon, fromLat, toCity.lon, toCity.lat));
     const maxRange = unitArtilleryRangeKm(unit);
     if (distKm > maxRange) {
-      return { ok: false, error: `目标 ${toCity.name} 距离 ${distKm} km，超出 ${unit.name} 当前炮兵最大射程（${maxRange} km）！可先将部队前出城外扎营拉近距离，或调遣重炮/导弹旅。` };
+      return { ok: false, error: `目标 ${toCity.name} 距离 ${distKm} 公里，超出 ${unit.name} 当前炮兵最大射程（${maxRange} 公里）！可先将部队前出城外扎营拉近距离，或调遣重炮/导弹旅。` };
     }
     const cmd = state.command?.[unit.side];
     if (cmd && cmd.points < 10) return { ok: false, error: '炮兵跨距火力打击需要 10 指挥点。' };
@@ -6139,7 +6208,7 @@
       distKm, mode, date: state.date, at: state.date, unitName: unit.name, targetName: toCity.name,
     });
     const modeLabel = mode === 'counter' ? '反炮兵压制' : mode === 'creeping' ? '徐进弹幕掩护' : '覆盖压制炮击';
-    addLog(state, `🎯 【炮兵跨距开炮 · ${distKm}km】${unit.name} 从 ${fromCity.name}${unit.camp ? `城外${unit.camp.distKm}km营地` : ''}向 ${toCity.name} 实施${modeLabel}，造成敌军伤亡 ${totalCasualties} 人并大幅压制组织度与工事！`, 'bombard', { unitId, city: toCity.id, distKm });
+    addLog(state, `🎯 【炮兵跨距开炮 · ${distKm} 公里】${unit.name} 从 ${fromCity.name}${unit.camp ? `城外 ${unit.camp.distKm} 公里营地` : ''}向 ${toCity.name} 实施${modeLabel}，造成敌军伤亡 ${totalCasualties} 人并大幅压制组织度与工事！`, 'bombard', { unitId, city: toCity.id, distKm });
     return { ok: true, distKm, maxRange, totalCasualties };
   }
 
@@ -6154,7 +6223,7 @@
       rain: { id: 'rain', name: '🌧️ 阴雨', speed: 0.88, air: 0.72, atk: 0.95, def: 1.05, desc: '道路湿滑，空袭效率下降 28%' },
       mud: { id: 'mud', name: '🟤 泥泞翻浆', speed: 0.65, air: 0.80, atk: 0.85, def: 1.12, desc: '装甲机动受阻 -35%，进攻艰难利于防守' },
       snow: { id: 'snow', name: '❄️ 严寒暴雪', speed: 0.72, air: 0.55, atk: 0.88, def: 1.18, desc: '极寒酷冬，空军受限 -45%，守军阵地加成 +18%' },
-      fog: { id: 'fog', name: '🌫️ 大雾弥漫', speed: 0.92, air: 0.45, atk: 1.08, def: 0.96, desc: '空军几乎停飞，极利于步兵近战穿插奇袭' },
+      fog: { id: 'fog', name: '☁️ 大雾弥漫', speed: 0.92, air: 0.45, atk: 1.08, def: 0.96, desc: '空军几乎停飞，极利于步兵近战穿插奇袭' },
       storm: { id: 'storm', name: '⛈️ 暴风雨', speed: 0.70, air: 0.35, atk: 0.82, def: 1.15, desc: '恶劣风暴，跨海登陆与航空轰炸严重受阻' },
     };
     for (const reg of regions) {

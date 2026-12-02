@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>战图 · 统一战区</title>
+  <link rel="icon" type="image/png" href="./assets/zhantu-logo.png">
+  <meta http-equiv="refresh" content="0; url=./legacy-web/index.html">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(circle at center, #182228 0%, #0d1216 100%);
+      color: #eef1e8;
+      font: 15px/1.6 "Microsoft YaHei UI", "PingFang SC", sans-serif;
+    }
+    .entry-card {
+      width: min(440px, 100%);
+      padding: 28px 24px;
+      border-radius: 14px;
+      background: rgba(18, 25, 30, 0.92);
+      border: 1.5px solid rgba(232, 198, 125, 0.55);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+    .entry-card img {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      border: 1px solid rgba(236, 208, 142, 0.55);
+      margin-bottom: 12px;
+    }
+    .entry-card h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: #f6e7c3;
+      letter-spacing: 0.08em;
+    }
+    .entry-card p {
+      margin: 0 0 18px;
+      color: #aeb9b0;
+      font-size: 13px;
+    }
+    .entry-btn {
+      display: inline-block;
+      padding: 10px 26px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #e0bd72, #b8903e);
+      color: #16140d;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 6px 20px rgba(224, 189, 114, 0.3);
+    }
+  </style>
+  <script>
+    (function () {
+      var target = './legacy-web/index.html' + (location.search || '') + (location.hash || '');
+      location.replace(target);
+    })();
+  </script>
+</head>
+<body>
+  <main class="entry-card">
+    <img src="./assets/zhantu-logo.png" alt="战图徽标">
+    <h1>战图 · 统一战区</h1>
+    <p>正在为您进入全息历史战略沙盘，请稍候……</p>
+    <a class="entry-btn" id="manual-enter" href="./legacy-web/index.html">立即进入战图 · 统一战区</a>
+  </main>
+  <script>
+    (function () {
+      var link = document.getElementById('manual-enter');
+      if (link) link.href = './legacy-web/index.html' + (location.search || '') + (location.hash || '');
+    })();
+  </script>
+</body>
+</html>
