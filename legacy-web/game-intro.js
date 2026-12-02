@@ -33,7 +33,7 @@
       summary: '凭借皇家海军全球制海权、喷火战机防空网与北非第八集团军，守卫英伦并组织盟军反攻欧陆。',
       stats: [92, 86, 82, 89, 96],
       spirits: ['⚓ 皇家海军双洋制海权（海上补给 +35%）', '✈ 雷达网与本土防空截击加成', '🛡 永不屈服（本土防御韧性提升）'],
-      launch: () => window.ZhantuEntry?.startWW2('uk', 'ww2_1940'),
+      launch: () => window.ZhantuEntry?.startWW2('uk', 'ww2-1940-britain', '温斯顿·丘吉尔'),
     },
     {
       id: 'stalin', group: 'core', name: '约瑟夫·斯大林', nation: '苏维埃社会主义共和国联盟',
@@ -42,7 +42,7 @@
       summary: '依托乌拉尔大后方军工产能、T-34 钢铁洪流与喀秋莎火箭炮群，在东线顶住闪电战并反攻柏林。',
       stats: [94, 96, 84, 95, 92],
       spirits: ['☭ 卫国战争总动员（人力与恢复 +35%）', '🏭 乌拉尔后方工业大转移', '🔥 大纵深战役与重炮齐射体系'],
-      launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2_1941'),
+      launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2-1941-barbarossa', '约瑟夫·斯大林'),
     },
     {
       id: 'roosevelt', group: 'core', name: '富兰克林·罗斯福', nation: '美利坚合众国',
@@ -51,7 +51,7 @@
       summary: '坐拥全球最强工业产能与双洋航母特混舰队，通过租借法案支援盟国，以跳岛战术与登陆决胜两大洋。',
       stats: [96, 95, 90, 99, 91],
       spirits: ['★ 民主兵工厂（军工产出 +45%）', '⚓ 太平洋快速航母特混舰队', '📦 租借法案全球后勤总库'],
-      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2_1941'),
+      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1941-pacific', '富兰克林·罗斯福'),
     },
     {
       id: 'degaulle', group: 'core', name: '夏尔·戴高乐', nation: '法兰西共和国 · 自由法国',
@@ -60,7 +60,7 @@
       summary: '高举洛林十字旗重整自由法国装甲兵团与海外殖民地部队，联合盟军光复巴黎、重建法兰西荣耀。',
       stats: [86, 80, 84, 76, 94],
       spirits: ['⚜ 自由法国抵抗火种（士气与抵抗加成）', '🛡 马奇诺与本土纵深防御', '⚔ 装甲纵队快速反击'],
-      launch: () => window.ZhantuEntry?.startWW2('fra', 'ww2_1940'),
+      launch: () => window.ZhantuEntry?.startWW2('fra', 'ww2-1940', '夏尔·戴高乐'),
     },
     {
       id: 'tojo', group: 'core', name: '东条英机', nation: '大日本帝国',
@@ -69,7 +69,7 @@
       summary: '指挥联合舰队航空母舰群与零式战机争夺西太平洋制海制空权，面对多线漫长补给线的严峻考验。',
       stats: [78, 84, 86, 72, 82],
       spirits: ['⚓ 联合舰队早期机动突袭优势', '✈ 零式长程制空与航空突击', '⚔ 孤岛要塞顽强固守'],
-      launch: () => window.ZhantuEntry?.startWW2('jpn', 'ww2_1941'),
+      launch: () => window.ZhantuEntry?.startWW2('jpn', 'ww2-1941-pacific', '东条英机'),
     },
 
     // ── 中国人民解放军 · 元帅与名将 ──
@@ -246,7 +246,7 @@
       summary: '盟军远征军最高司令，统筹美英法加多国大兵团完成北非登陆与诺曼底登陆。',
       stats: [98, 92, 88, 96, 94],
       spirits: ['★ 跨海多国联合登陆统筹大师'],
-      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2_1944'),
+      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1944-dday', '艾森豪威尔'),
     },
     {
       id: 'macarthur', group: 'ww2', name: '麦克阿瑟', nation: '西南太平洋盟军总司令（美国）',
@@ -255,7 +255,7 @@
       summary: '西南太平洋战区总司令，主导“蛙跳战术”反攻菲律宾与日本本土。',
       stats: [90, 90, 92, 92, 88],
       spirits: ['★ 太平洋蛙跳两栖突袭'],
-      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2_1941'),
+      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1941-pacific', '富兰克林·罗斯福'),
     },
     {
       id: 'patton', group: 'ww2', name: '乔治·巴顿', nation: '美第3集团军司令（美国）',
@@ -264,7 +264,7 @@
       summary: '以闪电般高速装甲穿插横扫西欧战场，解放法国并突入德国腹地。',
       stats: [88, 94, 99, 86, 95],
       spirits: ['★ 装甲矛头（坦克突破与行军速度 +25%）'],
-      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2_1944'),
+      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1944-dday', '艾森豪威尔'),
     },
     {
       id: 'nimitz', group: 'ww2', name: '尼米兹', nation: '美太平洋舰队总司令 · 海军五星上将',
@@ -273,7 +273,7 @@
       summary: '指挥美国太平洋舰队赢下中途岛、瓜岛与莱特湾海战，掌握整个太平洋制海权。',
       stats: [96, 94, 92, 94, 94],
       spirits: ['⚓ 航母特混舰队海空决战大师'],
-      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2_1941'),
+      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1941-pacific', '富兰克林·罗斯福'),
     },
     {
       id: 'zhukov', group: 'ww2', name: '格奥尔基·朱可夫', nation: '苏联红军副最高统帅 · 元帅',
@@ -282,7 +282,7 @@
       summary: '苏联头号名将，依次扭转列宁格勒、莫斯科、斯大林格勒与库尔斯克战局，最终受降柏林。',
       stats: [98, 98, 94, 92, 96],
       spirits: ['☭ 红军钢铁反攻矛头（重装突破与炮火加成）'],
-      launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2_1941'),
+      launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2-1941-barbarossa', '约瑟夫·斯大林'),
     },
     {
       id: 'rokossovsky', group: 'ww2', name: '罗科索夫斯基', nation: '白俄罗斯第1/第2方面军 · 元帅',
@@ -291,7 +291,7 @@
       summary: '主持斯大林格勒天王星围歼与巴格拉季昂大反攻，苏联双元帅勋章得主。',
       stats: [96, 94, 96, 88, 94],
       spirits: ['☭ 大纵深双钳合围专家'],
-      launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2_1941'),
+      launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2-1941-barbarossa', '约瑟夫·斯大林'),
     },
     {
       id: 'montgomery', group: 'ww2', name: '蒙哥马利', nation: '英第8集团军 / 第21集团军群 · 元帅',
@@ -300,7 +300,7 @@
       summary: '在阿拉曼大败隆美尔非洲军团，随后指挥盟军第21集团军群实施诺曼底登陆。',
       stats: [92, 92, 82, 92, 90],
       spirits: ['🛡 稳健协同炮火与后勤专家'],
-      launch: () => window.ZhantuEntry?.startWW2('uk', 'ww2_1942'),
+      launch: () => window.ZhantuEntry?.startWW2('uk', 'ww2-1942-africa', '蒙哥马利'),
     },
     {
       id: 'yamamoto', group: 'ww2', name: '山本五十六', nation: '日本联合舰队司令长官',
@@ -309,7 +309,7 @@
       summary: '主导联合舰队航母航空兵集中使用，对太平洋海战格局产生深远影响。',
       stats: [90, 92, 92, 80, 86],
       spirits: ['⚓ 航空母舰远程突袭编队'],
-      launch: () => window.ZhantuEntry?.startWW2('jpn', 'ww2_1941'),
+      launch: () => window.ZhantuEntry?.startWW2('jpn', 'ww2-1941-pacific', '东条英机'),
     },
   ];
 
@@ -368,7 +368,7 @@
           `${side === 'ccp' ? '★' : '✦'} ${role}`,
           '⚔ 统率所属纵队/兵团投入前线决战',
         ],
-        launch: () => window.ZhantuEntry?.startCivil(side === 'ccp' ? 'ccp' : 'roc', scen),
+        launch: () => window.ZhantuEntry?.startCivil(side === 'ccp' ? 'ccp' : 'roc', scen, name),
       });
     }
 
@@ -415,9 +415,15 @@
         spirits: [`✦ ${ex.nation}`, `★ 活跃战区：${ex.theater}`],
         launch: () => {
           if (ex.side.startsWith('kw-')) {
-            window.ZhantuEntry?.startKorea(ex.side === 'kw-pva' ? 'ccp' : 'roc', ex.scen);
+            window.ZhantuEntry?.startKorea(ex.side === 'kw-pva' ? 'ccp' : 'roc', ex.scen, ex.name);
           } else {
-            window.ZhantuEntry?.startWW2(ex.side, ex.scen);
+            const ww2ScenMap = {
+              ww2_1940: 'ww2-1940',
+              ww2_1941: ex.side === 'ussr' ? 'ww2-1941-barbarossa' : ex.side === 'ger' ? 'ww2-1941-barbarossa' : 'ww2-1941-pacific',
+              ww2_1942: 'ww2-1942-africa',
+              ww2_1944: 'ww2-1944-dday',
+            };
+            window.ZhantuEntry?.startWW2(ex.side, ww2ScenMap[ex.scen] || ex.scen, ex.name);
           }
         },
       });
@@ -637,7 +643,7 @@
             <button type="button" id="zi-nav-continue">▶ 进入当前战局</button>
             <div class="zi-telemetry">
               <div>战略节点：<strong>711 座实景城镇</strong></div>
-              <div>历史档案：<strong>${totalCount} 位统帅司令纵队长官</strong></div>
+              <div>历史档案：<strong>${totalCount} 位历史名将</strong></div>
               <div>立体兵模：<strong>3D PBR 写实军团</strong></div>
               <div>跨区推演：<strong>内战 / 二战 / 朝战</strong></div>
             </div>

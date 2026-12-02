@@ -511,28 +511,16 @@
     rafId = requestAnimationFrame(tick);
   }
 
-  function mountToggle() {
-    if (document.getElementById('war-fx-toggle')) return;
-    const host =
-      document.querySelector('.topbar-actions, .top-actions, .header-actions, header .actions, .topbar') ||
-      document.body;
-    if (!host) return;
-    const btn = document.createElement('button');
-    btn.id = 'war-fx-toggle';
-    btn.type = 'button';
-    btn.className = 'war-audio-btn';
-    btn.title = '切换战场特效';
-    const sync = () => {
-      btn.textContent = enabled ? '✦ 特效开' : '✧ 特效关';
-      btn.classList.toggle('is-muted', !enabled);
-    };
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      api.setEnabled(!enabled);
-      sync();
-    });
-    host.appendChild(btn);
-    sync();
+  function clearOverlays() {
+    if (bannerHost) bannerHost.innerHTML = '';
+    if (radioHost) radioHost.innerHTML = '';
+    if (stampHost) stampHost.innerHTML = '';
+    particles = [];
+    shells = [];
+    rings = [];
+    planes = [];
+    waves = [];
+    searchlights = [];
   }
 
   function bindInteractiveFeedback() {
@@ -594,6 +582,7 @@
     showStamp,
     showRadioComms,
     showBanner,
+    clearOverlays,
   };
 
   if (typeof window !== 'undefined') {
@@ -601,12 +590,10 @@
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
         ensureLayer();
-        mountToggle();
         bindInteractiveFeedback();
       });
     } else {
       ensureLayer();
-      mountToggle();
       bindInteractiveFeedback();
     }
   }

@@ -372,6 +372,8 @@
       + '<input type="range" id="set-max-macro" min="1" max="8" step="1" value="' + gs.maxModelsMacro + '" style="width:220px;"></label>'
       + '<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><span>战争音效音量：<b id="set-vol-v">' + Math.round(gs.audioVolume * 100) + '%</b></span>'
       + '<input type="range" id="set-audio-vol" min="0" max="1" step="0.05" value="' + gs.audioVolume + '" style="width:220px;"></label>'
+      + '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="set-voice-on" ' + (window.WarAudio?.isVoiceMuted?.() ? '' : 'checked') + '> 开启统帅与前线司令电台语音</label>'
+      + '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="set-fx-on" ' + (window.WarFX?.isEnabled?.() === false ? '' : 'checked') + '> 开启战场炮火、空袭与军令印章特效</label>'
       + '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="set-range-rings" ' + (gs.showRangeRings ? 'checked' : '') + '> 显示 B-29 航程圈与红色导弹射程圈</label>'
       + '</div>'
       + '<div style="display:flex;gap:8px;margin-top:12px;">'
@@ -402,6 +404,13 @@
     body.querySelector('#set-audio-vol').oninput = (ev) => {
       gs.audioVolume = Number(ev.target.value);
       body.querySelector('#set-vol-v').textContent = Math.round(gs.audioVolume * 100) + '%';
+      window.WarAudio?.setVolume?.(gs.audioVolume);
+    };
+    body.querySelector('#set-voice-on').onchange = (ev) => {
+      window.WarAudio?.setVoiceMuted?.(!ev.target.checked);
+    };
+    body.querySelector('#set-fx-on').onchange = (ev) => {
+      window.WarFX?.setEnabled?.(Boolean(ev.target.checked));
     };
     body.querySelector('#set-range-rings').onchange = (ev) => {
       gs.showRangeRings = Boolean(ev.target.checked);
@@ -409,6 +418,9 @@
     };
     body.querySelector('#set-reset-btn').onclick = () => {
       Object.assign(gs, { modelScale: 1.0, vehicleScale: 1.0, maxModelsMacro: 4, labelScale: 1.0, uiFontScale: 1.0, audioVolume: 0.85, showRangeRings: true });
+      window.WarAudio?.setVolume?.(0.85);
+      window.WarAudio?.setVoiceMuted?.(false);
+      window.WarFX?.setEnabled?.(true);
       applyUiFontScale();
       openSettingsDialog();
       sync();
@@ -490,12 +502,22 @@
   let selfProclaimed = false;
 
   function renderHeader() {
-    $('player-name').textContent = sides[state.player];
+    const rawSideName = sides[state.player] || '';
+    const tm = Data?.theaterMode || 'civil';
+    const shortSide = tm === 'ww2'
+      ? (state.player === 'ccp' ? '反法西斯同盟国' : '轴心国联盟')
+      : tm === 'korea'
+        ? (state.player === 'ccp' ? '中朝联合部队' : '联合国军')
+        : rawSideName;
+    $('player-name').textContent = shortSide;
+    $('player-name').title = rawSideName;
     $('player-dot').className = 'dot ' + state.player;
     const flagEl = $('hoi-flag-badge');
     if (flagEl) {
       flagEl.className = 'hoi-flag-badge ' + state.player;
-      flagEl.textContent = state.player === 'ccp' ? '★' : '☀';
+      flagEl.textContent = tm === 'ww2'
+        ? (state.player === 'ccp' ? '✪' : '✠')
+        : (state.player === 'ccp' ? '★' : '☀');
     }
     const selfBanner = $('self-banner');
     if (selfBanner) selfBanner.hidden = !selfProclaimed;
@@ -564,6 +586,7 @@
       byGroup.get(key).push(u);
     }
     const groups = [...byGroup.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 6);
+    const dockAlias = { '林总': '林彪', '西北野战军系统': '彭德怀', '比约特': '夏尔·戴高乐', '薛岳': '陈诚', '华野': '粟裕', '中野': '刘伯承' };
     dock.innerHTML = groups.map(([key, list]) => {
       const leadUnit = list.find(u => u.leader && leadersById.get(u.leader)) || list[0];
       const leader = leadUnit?.leader ? leadersById.get(leadUnit.leader) : null;
@@ -571,7 +594,10 @@
       const title = leader?.name || grp?.name || (regions[key] || '主力集团');
       const total = list.reduce((s, u) => s + u.strength, 0);
       const active = list.every(u => selectedUnits.has(u.id)) && list.length > 0;
-      const img = leader && globalThis.CivilWarPortraits?.[leader.id];
+      const lookupName = dockAlias[title] || leader?.name || title;
+      const hit = globalThis.CivilWarPortraits?.[lookupName];
+      const rawFile = leader?.portrait || (typeof hit === 'string' ? hit : hit?.file);
+      const img = rawFile ? (rawFile.startsWith('..') ? rawFile : '../' + rawFile) : null;
       const avatar = img ? '<img src="' + img + '" alt="' + escape(title) + '">'
         : '<span class="gen-monogram">' + escape(title.slice(0, 1)) + '</span>';
       return '<button type="button" class="gen-card" data-gen-group="' + escape(key) + '" aria-pressed="' + active
@@ -1319,10 +1345,28 @@
     tutorial = undefined;
     recentBrief = null;
     map.setData(Data, view);
+    window.WarFX?.clearOverlays?.();
     setActive(created, Timeline.create(created, Engine), false);
+    if (opts.leaderName) {
+      const targetLeader = Data.leaders?.find((l) => (l.name || l[1]) === opts.leaderName);
+      const lid = targetLeader?.id || targetLeader?.[0];
+      const match = created.units.find((u) => u.side === created.player && ((lid && u.leader === lid) || u.name?.includes(opts.leaderName)))
+        || created.units.find((u) => u.side === created.player && u.strength > 0);
+      if (match) {
+        selectedUnit = match.id;
+        selectedUnits.clear();
+        selectedUnits.add(match.id);
+        selectedCity = match.city;
+        map.jump?.(match.city);
+        render();
+        notify('🎖️ 已点将就位：' + opts.leaderName + ' 所部【' + match.name + '】驻防 ' + cityName(match.city));
+      }
+    }
     if (dialog.open) dialog.close();
     WarAudio.bugle();
-    notify('⚔ 已进入【' + (Data.theaterTitle || '国共内战') + ' · ' + sc.title + '】' + (prepDays > 0 ? '（提前 ' + prepDays + ' 天入场筹备！）' : '') + (sandboxEndless ? ' · ♾️ 无尽自由沙盒' : ''));
+    if (!opts.leaderName) {
+      notify('⚔ 已进入【' + (Data.theaterTitle || '国共内战') + ' · ' + sc.title + '】' + (prepDays > 0 ? '（提前 ' + prepDays + ' 天入场筹备！）' : '') + (sandboxEndless ? ' · ♾️ 无尽自由沙盒' : ''));
+    }
   }
 
   function openUnifiedCampaignLobby(defaultEra = 'ww2', opts = {}) {
@@ -4349,7 +4393,7 @@
         toggle.textContent = collapsed ? '▸' : '▾';
         toggle.title = collapsed ? '展开底图与叠加图层（T）' : '收起底图与叠加图层，只留视图与兵牌（T）';
       };
-      applyDock(stored === null ? window.innerWidth < 760 : stored === '1');
+      applyDock(stored === null ? true : stored === '1');
       toggle.onclick = () => {
         const collapsed = !dock.classList.contains('dock-collapsed');
         applyDock(collapsed);
@@ -6060,15 +6104,19 @@
 
   // 对桌面开场大厅暴露轻量入口桥接，完全复用引擎建局与教程逻辑
   window.ZhantuEntry = {
-    startCivil(side = 'ccp', scenarioId = 'war1946') {
+    startCivil(side = 'ccp', scenarioId = 'war1946', leaderName = null) {
       dialog.close();
-      launchUnifiedTheater('civil', scenarioId, side, { prepDays: 0, sandboxEndless: false });
+      launchUnifiedTheater('civil', scenarioId, side, { prepDays: 0, sandboxEndless: false, leaderName });
     },
-    startWW2(nationId = 'usa', scenarioId = null) {
+    startKorea(side = 'ccp', scenarioId = 'kw-1950-11', leaderName = null) {
       dialog.close();
-      const picked = scenarioId || (WW2?.scenarios?.[0]?.id || 'ww2_1941');
+      launchUnifiedTheater('korea', scenarioId, side, { prepDays: 0, sandboxEndless: true, leaderName });
+    },
+    startWW2(nationId = 'usa', scenarioId = null, leaderName = null) {
+      dialog.close();
+      const picked = scenarioId || (WW2?.scenarios?.[0]?.id || 'ww2-1941-barbarossa');
       const side = (nationId === 'ger' || nationId === 'jpn' || nationId === 'ita') ? 'roc' : 'ccp';
-      launchUnifiedTheater('ww2', picked, side, { prepDays: 0, sandboxEndless: true });
+      launchUnifiedTheater('ww2', picked, side, { prepDays: 0, sandboxEndless: true, leaderName });
     },
     startTutorial() {
       dialog.close();

@@ -263,6 +263,86 @@ button:active:not(:disabled),
   transform: scale(0.97);
 }
 
+/* ── 玩家体验体检专项排版修复 ── */
+#player-name {
+  max-width: 152px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* 底部将领栏真肖像金属相框 */
+#general-dock .gen-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 5px;
+  border: 1.5px solid rgba(198, 160, 88, 0.58);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #222b34, #13191f);
+  color: #f2ead8;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.58);
+}
+
+#general-dock .gen-card[aria-pressed="true"] {
+  border-color: #ffd97d;
+  box-shadow: 0 0 0 2px rgba(255, 217, 125, 0.35), 0 8px 20px rgba(0, 0, 0, 0.72);
+}
+
+#general-dock .gen-card img {
+  width: 30px;
+  height: 36px;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 2px;
+  border: 1px solid #d4a64a;
+  filter: contrast(1.06) sepia(0.12);
+  flex-shrink: 0;
+}
+
+/* 右侧部队名册改为单列宽卡，防止纵队番号被截断 */
+.unit-grid {
+  grid-template-columns: 1fr !important;
+  gap: 5px !important;
+}
+
+.unit-grid .unit-row {
+  padding: 6px 8px !important;
+}
+
+/* 左下角浮层去重叠：单行紧凑排列，提示条移至顶部安全区 */
+.map-legend {
+  left: 10px !important;
+  bottom: 28px !important;
+  max-width: none !important;
+  flex-wrap: nowrap !important;
+  white-space: nowrap;
+  padding: 3px 8px !important;
+  font-size: 10.5px !important;
+  background: rgba(15, 21, 27, 0.86) !important;
+  border: 1px solid rgba(170, 140, 82, 0.35);
+}
+
+.map-help {
+  left: 10px !important;
+  bottom: 4px !important;
+  padding: 2px 8px !important;
+  font-size: 10.5px !important;
+}
+
+.territory-note {
+  display: none !important;
+}
+
+#toast {
+  top: 112px !important;
+  bottom: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+
 /* ── 军令印章盖印动画 ── */
 #war-fx-stamp-host {
   position: fixed;
@@ -309,11 +389,12 @@ button:active:not(:disabled),
   100% { opacity: 0.95; transform: scale(1) rotate(-4deg); }
 }
 
-/* ── 前线加密电台通联字幕条 ── */
+/* ── 前线加密电台通联字幕条（移至左上安全区，告别左下角叠罗汉） ── */
 #war-fx-radio-host {
   position: fixed;
-  bottom: 54px;
-  left: 22px;
+  top: 112px;
+  left: 224px;
+  bottom: auto;
   z-index: 9150;
   pointer-events: none;
 }

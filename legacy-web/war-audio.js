@@ -449,49 +449,22 @@
   }
 
   function syncButtons() {
-    const btn = document.getElementById('war-audio-toggle');
-    if (btn) {
-      btn.textContent = muted ? '🔇 音效关' : '🔊 音效开';
-      btn.classList.toggle('is-muted', muted);
-    }
-    const vbtn = document.getElementById('war-voice-toggle');
-    if (vbtn) {
-      vbtn.textContent = voiceMuted || muted ? '🎙️ 语音关' : '🎙️ 语音开';
-      vbtn.classList.toggle('is-muted', voiceMuted || muted);
+    const gbtn = document.getElementById('global-audio-toggle');
+    if (gbtn) {
+      gbtn.textContent = muted ? '🔇 静音' : '🔊 音效';
+      gbtn.setAttribute('aria-pressed', String(!muted));
     }
   }
 
   function mountAudioButtons() {
-    const host =
-      document.querySelector('.topbar-actions, .top-actions, .header-actions, header .actions, .topbar') ||
-      document.body;
-    if (!host) return;
-    if (!document.getElementById('war-audio-toggle')) {
-      const btn = document.createElement('button');
-      btn.id = 'war-audio-toggle';
-      btn.type = 'button';
-      btn.className = 'war-audio-btn';
-      btn.title = '切换战争与交互音效';
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
+    const gbtn = document.getElementById('global-audio-toggle');
+    if (gbtn && !gbtn.dataset.warAudioBound) {
+      gbtn.dataset.warAudioBound = '1';
+      gbtn.addEventListener('click', (e) => {
+        e.stopImmediatePropagation();
         api.setMuted(!muted);
         if (!muted) play('toggleOn');
       });
-      host.appendChild(btn);
-    }
-    if (!document.getElementById('war-voice-toggle')) {
-      const vbtn = document.createElement('button');
-      vbtn.id = 'war-voice-toggle';
-      vbtn.type = 'button';
-      vbtn.className = 'war-audio-btn';
-      vbtn.title = '切换统帅与前线司令语音';
-      vbtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        api.setVoiceMuted(!voiceMuted);
-        if (!voiceMuted && !muted) play('toggleOn');
-        else play('toggleOff');
-      });
-      host.appendChild(vbtn);
     }
     syncButtons();
   }

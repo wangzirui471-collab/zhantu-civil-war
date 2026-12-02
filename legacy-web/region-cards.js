@@ -26,8 +26,9 @@
     return Math.round(value / 1000) + 'k';
   }
 
-  function cardText(area, side, total, regionNames = REGION_NAMES) {
-    return (regionNames[area] || '战区') + ' ' + (side === 'ccp' ? '共' : '国') + ' ' + formatStrength(total);
+  function cardText(area, side, total, regionNames = REGION_NAMES, sideShort = { ccp: '共', roc: '国' }) {
+    const label = sideShort?.[side] || (side === 'ccp' ? '共' : '国');
+    return (regionNames[area] || '战区') + ' ' + label + ' ' + formatStrength(total);
   }
 
   // 无 canvas 时的兜底字宽：全角字符按 1 个字宽，半角按 0.55。
@@ -82,7 +83,7 @@
     const cards = [];
     const dropped = [];
     for (const cluster of rows) {
-      const text = cardText(cluster.area, cluster.side, cluster.total, input.regionNames || REGION_NAMES);
+      const text = cardText(cluster.area, cluster.side, cluster.total, input.regionNames || REGION_NAMES, input.sideShort);
       const measured = measureText(text, rule.fontPx);
       const cardWidth = clamp((Number.isFinite(measured) ? measured : estimateWidth(text, rule.fontPx)) + rule.padding,
         rule.minWidth, rule.maxWidth);

@@ -329,7 +329,7 @@
     }
     rebuildDataIndex(data);
     const options = { mode: 'situation', terrainBack: true, satellite: true, rail: true, province: true, battle: true, maritime: false,
-      supply: false, fort: true, models3d: true, globalLayer: true, view: 'normal', density: 'auto' };
+      supply: false, fort: true, models3d: true, globalLayer: false, view: 'normal', density: 'auto' };
     let width = 1;
     let height = 1;
     let camera = { lon: 105, lat: 35, zoom: 12 };
@@ -2257,8 +2257,13 @@
           unit: members[0],
         };
       });
+      const sideShort = data?.theaterMode === 'ww2'
+        ? { ccp: '盟军', roc: '轴心' }
+        : data?.theaterMode === 'korea'
+          ? { ccp: '中朝', roc: '联军' }
+          : { ccp: '共', roc: '国' };
       const result = globalThis.CivilWarRegionCards.layout({
-        clusters, width, height, taken: hitCards, regionNames,
+        clusters, width, height, taken: hitCards, regionNames, sideShort,
         measure: (text, fontPx) => {
           brush.font = '700 ' + fontPx + 'px "Microsoft YaHei UI", sans-serif';
           return brush.measureText(text).width;

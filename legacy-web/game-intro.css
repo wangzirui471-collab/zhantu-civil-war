@@ -523,6 +523,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  min-height: 242px;
+  flex-shrink: 0;
   padding: 0;
   border-radius: 3px;
   overflow: hidden;
@@ -548,8 +550,10 @@
 
 .zi-photo-box {
   position: relative;
+  flex: 0 0 186px;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  height: 186px;
+  min-height: 186px;
   overflow: hidden;
   background: #0a0d11;
   border-bottom: 2px solid #6e5a34;
