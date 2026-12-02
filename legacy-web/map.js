@@ -2415,13 +2415,15 @@
         return score(b) - score(a);
       });
 
+      const spriteGrid = new Set();
+
       for (const members of cityGroups) {
         const anchorCity = places.get(members[0].city);
         if (!anchorCity) continue;
         const [cx, cy] = project(anchorCity.lon, anchorCity.lat);
         if (!inMap(cx, cy)) continue;
 
-        // 手机竖屏地图只有三百多像素高，3D 小人缩成一团红黑点还挡住标签，窄屏只看兵牌与城市点。
+        // 手机竖屏地图只有三百多像素高，立体小人缩成一团红黑点还挡住标签，窄屏只看兵牌与城市点。
         const show3D = Boolean(options.models3d) && Boolean(humanRenderer) && width > 520;
 
         members.forEach((unit, idx) => {
@@ -2454,10 +2456,13 @@
             uy = cy + (unit.side === 'ccp' ? -Math.abs(ringSlot) * 7 : Math.abs(ringSlot) * 7);
           }
 
+          const focused = unit.id === selection.unit || unit.id === selection.guideUnit || chosen.has(unit.id);
           // 每支纵队有自己的兵模和可点击区域；小人数量按该驻地的实际基层兵力计算。
           const localCount = localStrength.get(unit.id + '|' + unit.city) ?? (parentIds.has(unit.id) ? 0 : unit.strength);
           const strength = Math.max(0, (groupStrength || localCount) - (shownChildren.get(unit.id + '|' + unit.city) || 0));
-          if (show3D && strength > 0 && idx === 0) {
+          const gridKey = Math.round(ux / 44) + ',' + Math.round(uy / 44);
+          if (show3D && strength > 0 && idx === 0 && (focused || camera.zoom >= 52 || !spriteGrid.has(gridKey))) {
+            spriteGrid.add(gridKey);
             const battle = state.battles?.[unit.order?.target] || state.battles?.[unit.city];
             const action = globalThis.CivilWarHuman3D.orderAction(unit, Boolean(battle), nightMode);
             const gSet = globalThis.GameSettings || { modelScale: 1, maxModelsMacro: 4 };
@@ -2543,7 +2548,6 @@
             && left < rect.left + rect.width + 2 && left + cardWidth > rect.left - 2
             && top < rect.top + rect.height + 2 && top + cardHeight > rect.top - 2);
           const fit = choices.find((pt) => pt[0] > 2 && pt[1] > 4 && pt[0] + cardWidth < width - 2 && pt[1] + cardHeight < height - 4 && !collides(pt));
-          const focused = unit.id === selection.unit || unit.id === selection.guideUnit || chosen.has(unit.id);
           // 屏幕空间兜底聚合：实在摆不下就并进同方最近那张牌，避免字压字糊成一片。
           if (!fit && !focused && (tier !== 'all' || camera.zoom < 56)) {
             const host = collides(choices[0]) || hitCards.find((rect) => !rect.figureHit && rect.unit?.side === unit.side
@@ -3479,18 +3483,49 @@
       const plain = options.view === 'divisions';
       drawControl();
       if (state.nightMode) {
+        const nt = performance.now();
         brush.save();
-        brush.fillStyle = 'rgba(12, 22, 38, 0.28)';
+        // 深蓝夜幕遮罩 + 轻柔四周暗角，与白昼形成直观反差
+        brush.fillStyle = 'rgba(7, 15, 34, 0.50)';
         brush.fillRect(0, 0, width, height);
+        const vig = brush.createRadialGradient(width * 0.5, height * 0.48, Math.min(width, height) * 0.25, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
+        vig.addColorStop(0, 'rgba(6, 12, 26, 0)');
+        vig.addColorStop(1, 'rgba(4, 8, 18, 0.36)');
+        brush.fillStyle = vig;
+        brush.fillRect(0, 0, width, height);
+        // 重点城镇夜间微光
         for (const city of data.cities) {
-          if ((Number(city.value) || 0) < 4) continue;
+          if ((Number(city.value) || 0) < 3) continue;
           const [lx, ly] = project(city.lon, city.lat);
           if (!inMap(lx, ly)) continue;
-          const glow = brush.createRadialGradient(lx, ly, 1, lx, ly, 14);
-          glow.addColorStop(0, 'rgba(255, 214, 130, 0.38)');
-          glow.addColorStop(1, 'rgba(255, 190, 90, 0)');
+          const radius = (Number(city.value) || 3) >= 7 ? 20 : 14;
+          const glow = brush.createRadialGradient(lx, ly, 1, lx, ly, radius);
+          glow.addColorStop(0, 'rgba(255, 214, 125, 0.55)');
+          glow.addColorStop(0.55, 'rgba(255, 178, 82, 0.22)');
+          glow.addColorStop(1, 'rgba(255, 160, 60, 0)');
           brush.fillStyle = glow;
-          brush.fillRect(lx - 14, ly - 14, 28, 28);
+          brush.fillRect(lx - radius, ly - radius, radius * 2, radius * 2);
+        }
+        // 待命/休整/守备部队营地摇曳篝火光晕
+        const campCities = new Set();
+        let campIdx = 0;
+        for (const u of state.units || []) {
+          if (u.parent || (u.strength || 0) <= 0 || u.inactive) continue;
+          if (u.order && !['hold', 'rest', 'defend', 'entrench'].includes(u.order.type)) continue;
+          const key = u.camp?.distKm > 0 && Number.isFinite(u.camp.lon) ? `${u.camp.lon},${u.camp.lat}` : u.city;
+          if (campCities.has(key)) continue;
+          campCities.add(key);
+          const pt = (u.camp?.distKm > 0 && Number.isFinite(u.camp.lon)) ? project(u.camp.lon, u.camp.lat)
+            : (places.has(u.city) ? project(places.get(u.city).lon, places.get(u.city).lat) : null);
+          if (!pt || !inMap(pt[0], pt[1])) continue;
+          const flicker = 0.84 + 0.16 * Math.sin(nt * 0.007 + (campIdx++));
+          const rFire = 11 * flicker;
+          const fire = brush.createRadialGradient(pt[0], pt[1], 1, pt[0], pt[1], rFire);
+          fire.addColorStop(0, 'rgba(255, 148, 56, 0.62)');
+          fire.addColorStop(0.5, 'rgba(255, 96, 36, 0.24)');
+          fire.addColorStop(1, 'rgba(255, 80, 20, 0)');
+          brush.fillStyle = fire;
+          brush.fillRect(pt[0] - rFire, pt[1] - rFire, rFire * 2, rFire * 2);
         }
         brush.restore();
       }
@@ -3576,12 +3611,12 @@
         if (px >= 56 && px <= 148) { chosenKm = s; break; }
       }
       const barPx = clamp(chosenKm / kmPerPx, 48, 152);
-      const label = chosenKm >= 1 ? chosenKm + ' km' : Math.round(chosenKm * 1000) + ' m';
+      const label = chosenKm >= 1 ? chosenKm + ' 公里' : Math.round(chosenKm * 1000) + ' 米';
       const x0 = 14;
-      const y0 = height - 42;
+      const y0 = height - 68;
       const geoCoords = cursorGeo || [camera.lon, camera.lat];
-      const geoText = '经纬度: ' + geoCoords[0].toFixed(2) + '°, ' + geoCoords[1].toFixed(2) + '°';
-      const fpsText = '⚡ ' + gpuLabel + ' · ' + Math.round(fpsSmoothed) + ' FPS · ' + geoText;
+      const geoText = '经纬 ' + geoCoords[0].toFixed(2) + '°, ' + geoCoords[1].toFixed(2) + '°';
+      const fpsText = '帧率 ' + Math.round(fpsSmoothed) + ' · ' + geoText;
       brush.font = '700 10px "Microsoft YaHei UI", sans-serif';
       const fpsW = cachedTextWidth(brush, '700 10px "Microsoft YaHei UI", sans-serif', fpsText);
       const totalW = barPx + 74 + fpsW + 16;

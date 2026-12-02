@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100">
+  <clipPath id="ukClip"><rect width="180" height="100"/></clipPath>
+  <g clip-path="url(#ukClip)">
+    <rect width="180" height="100" fill="#012169"/>
+    <path d="M0,0 L180,100 M180,0 L0,100" stroke="#ffffff" stroke-width="20"/>
+    <path d="M0,0 L180,100 M180,0 L0,100" stroke="#c8102e" stroke-width="9"/>
+    <path d="M90,0 V100 M0,50 H180" stroke="#ffffff" stroke-width="30"/>
+    <path d="M90,0 V100 M0,50 H180" stroke="#c8102e" stroke-width="18"/>
+  </g>
+</svg>

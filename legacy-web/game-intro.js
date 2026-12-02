@@ -15,7 +15,7 @@
       summary: '依托广大解放区群众基础与灵活机动战略，从战略防御转入辽沈、淮海、平津三大决战，解放全中国。',
       stats: [99, 86, 96, 82, 99],
       spirits: ['★ 人民战争与运动战（行军与穿插优势）', '★ 军民团结（补给恢复与兵员动员加成）', '★ 十大军事原则（多方向合围协同强化）'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946', '毛泽东'),
     },
     {
       id: 'chiang', group: 'core', name: '蒋介石', nation: '中国国民政府 · 国军',
@@ -24,7 +24,7 @@
       summary: '坐拥全国主要大中城市、铁路枢纽、海空优势与美械精锐主力，统筹五大战略区稳固防线。',
       stats: [82, 90, 76, 88, 72],
       spirits: ['✦ 重点城市与铁路网控制优势', '✦ 空军轰炸与海运投送支援', '✦ 美械整编师重火力加成'],
-      launch: () => window.ZhantuEntry?.startCivil('roc', 'war1946'),
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'war1946', '蒋介石'),
     },
     {
       id: 'churchill', group: 'core', name: '温斯顿·丘吉尔', nation: '大英帝国 · 不列颠联邦',
@@ -80,7 +80,7 @@
       summary: '中国人民解放军总司令，统揽全军战略部署、后勤整训与军工建设。',
       stats: [98, 86, 84, 92, 98],
       spirits: ['★ 红军与解放军之父（全军组织度恢复提升）', '★ 大兵团统筹协调'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946', '朱德'),
     },
     {
       id: 'pengdehuai', group: 'pla', name: '彭德怀', nation: '西北野战军 / 志愿军 · 元帅',
@@ -89,7 +89,7 @@
       summary: '以两万余兵力在陕北拖住十倍敌军，抗美援朝出任志愿军司令员兼政委，打退联合军攻势。',
       stats: [95, 92, 94, 80, 99],
       spirits: ['★ 刚毅果敢（逆境反击与山地战强化）', '★ 运动歼敌大师'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'northwest'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'northwest', '彭德怀'),
     },
     {
       id: 'linbiao', group: 'pla', name: '林彪', nation: '东北野战军 / 四野 · 元帅',
@@ -98,7 +98,7 @@
       summary: '率东北野战军横扫白山黑水，百万大军入关并一路南下至海南岛。',
       stats: [97, 94, 95, 86, 90],
       spirits: ['★ 辽沈大决战统帅（重炮攻坚与包抄加成）', '★ 大兵团长途奔袭'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'liaoshen'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'liaoshen', '林彪'),
     },
     {
       id: 'liubocheng', group: 'pla', name: '刘伯承', nation: '中原野战军 / 二野 · 元帅',
@@ -107,7 +107,7 @@
       summary: '当代军神，千里跃进大别山揭开战略反攻序幕，与三野协同打赢淮海决战。',
       stats: [98, 88, 94, 82, 94],
       spirits: ['★ 战术穿插与夜战专家', '★ 千里跃进（补给不足下仍保持高组织度）'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'huaihai'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'huaihai', '刘伯承'),
     },
     {
       id: 'helong', group: 'pla', name: '贺龙', nation: '西北军区 · 元帅',
@@ -116,7 +116,7 @@
       summary: '晋绥与西北军区主要领导人，后率十八兵团入川解放大西南。',
       stats: [90, 86, 88, 88, 96],
       spirits: ['★ 军民后勤保障强化', '★ 坚韧山地攻坚'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946', '贺龙'),
     },
     {
       id: 'chenyi', group: 'pla', name: '陈毅', nation: '华东野战军 / 三野 · 元帅',
@@ -125,7 +125,7 @@
       summary: '与粟裕搭档统率华东野战军，转战鲁南、孟良崮、淮海与上海，军政兼优。',
       stats: [94, 92, 90, 90, 96],
       spirits: ['★ 华东主战场统帅', '★ 民工支前与渡江协同加成'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'huaihai'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'huaihai', '陈毅'),
     },
     {
       id: 'luoronghuan', group: 'pla', name: '罗荣桓', nation: '东北野战军政委 · 元帅',
@@ -134,7 +134,7 @@
       summary: '东北野战军与四野政治委员，保障百万大军团结与战斗力持续提升。',
       stats: [95, 80, 82, 92, 99],
       spirits: ['★ 军政双全（政治点增长与士气恢复 +25%）'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'liaoshen'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'liaoshen', '罗荣桓'),
     },
     {
       id: 'xuxiangqian', group: 'pla', name: '徐向前', nation: '华北第一兵团 · 元帅',
@@ -143,7 +143,7 @@
       summary: '以地方部队起家连克运城、临汾、晋中与太原，擅长攻坚战与山地围点打援。',
       stats: [95, 90, 88, 82, 94],
       spirits: ['★ 攻坚破垒专家（对堡垒城防伤害 +20%）'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'war1946', '徐向前'),
     },
     {
       id: 'nierongzhen', group: 'pla', name: '聂荣臻', nation: '华北军区 · 元帅',
@@ -152,7 +152,7 @@
       summary: '长期主持晋察冀与华北军区军政与后勤，也是新中国国防科技重要奠基人。',
       stats: [93, 84, 82, 96, 92],
       spirits: ['★ 华北兵工与科研加速'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'pingjin'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'pingjin', '聂荣臻'),
     },
     {
       id: 'yejianying', group: 'pla', name: '叶剑英', nation: '中央军委总参谋长 · 元帅',
@@ -161,7 +161,7 @@
       summary: '长期担任军委总参谋长，参与北平和平接管并挥师解放两广与海南。',
       stats: [96, 82, 86, 90, 94],
       spirits: ['★ 参谋统筹（作战计划准备速度 +25%）'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'pingjin'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'pingjin', '叶剑英'),
     },
     {
       id: 'suyu', group: 'pla', name: '粟裕', nation: '华东野战军代司令 · 大将',
@@ -170,7 +170,7 @@
       summary: '七战七捷、孟良崮全歼整74师、豫东大捷与淮海决战的核心战役指挥官。',
       stats: [98, 94, 98, 80, 94],
       spirits: ['★ 大歼灭战之神（包围歼敌效率极高）'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'huaihai'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'huaihai', '粟裕'),
     },
     {
       id: 'xiaojinguang', group: 'pla', name: '萧劲光', nation: '东野第1兵团 / 海军司令 · 大将',
@@ -179,7 +179,7 @@
       summary: '主持长春围困并促成守军起义，新中国首任海军司令员。',
       stats: [90, 84, 82, 88, 92],
       spirits: ['★ 围城劝降与跨海登陆专家'],
-      launch: () => window.ZhantuEntry?.startCivil('ccp', 'changchun'),
+      launch: () => window.ZhantuEntry?.startCivil('ccp', 'changchun', '萧劲光'),
     },
 
     // ── 国军名将与各战区司令 ──
@@ -190,7 +190,7 @@
       summary: '素有“小诸葛”之称，统率桂系精锐与华中主力，精通大兵团机动与防御反击。',
       stats: [92, 86, 90, 82, 82],
       spirits: ['✦ 华中机动指挥（部队反应与行军加成）'],
-      launch: () => window.ZhantuEntry?.startCivil('roc', 'war1946'),
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'war1946', '白崇禧'),
     },
     {
       id: 'weiliuhuang', group: 'roc', name: '卫立煌', nation: '东北剿总司令 · 上将',
@@ -199,7 +199,7 @@
       summary: '曾率中国远征军反攻滇西，1948 年出任东北剿总司令。',
       stats: [86, 88, 76, 84, 78],
       spirits: ['✦ 重装要点防御加成'],
-      launch: () => window.ZhantuEntry?.startCivil('roc', 'liaoshen'),
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'liaoshen', '卫立煌'),
     },
     {
       id: 'duyuming', group: 'roc', name: '杜聿明', nation: '徐州剿总副总司令 · 中将',
@@ -208,7 +208,7 @@
       summary: '中国机械化装甲兵先驱，曾指挥昆仑关大捷与远征军，转战东北与淮海。',
       stats: [88, 90, 86, 82, 78],
       spirits: ['✦ 装甲与机械化集群指挥'],
-      launch: () => window.ZhantuEntry?.startCivil('roc', 'huaihai'),
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'huaihai', '杜聿明'),
     },
     {
       id: 'fuzuoyi', group: 'roc', name: '傅作义', nation: '华北剿总司令 · 上将',
@@ -217,7 +217,7 @@
       summary: '抗日名将（五原大捷），1948 年统率华北重兵，最终促成北平和平解放。',
       stats: [90, 84, 86, 84, 84],
       spirits: ['✦ 华北骑兵与要点守备'],
-      launch: () => window.ZhantuEntry?.startCivil('roc', 'pingjin'),
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'pingjin', '傅作义'),
     },
     {
       id: 'sunliren', group: 'roc', name: '孙立人', nation: '新一军军长 · 上将',
@@ -226,7 +226,7 @@
       summary: '印缅远征军名将（仁安羌大捷），统率全美械新一军转战东北。',
       stats: [90, 92, 88, 86, 86],
       spirits: ['✦ 美械步炮协同精锐'],
-      launch: () => window.ZhantuEntry?.startCivil('roc', 'siping'),
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'siping', '孙立人'),
     },
     {
       id: 'xueyue', group: 'roc', name: '薛岳', nation: '湘鄂粤战区司令 · 一级上将',
@@ -235,7 +235,7 @@
       summary: '抗战期间三次长沙会战重创日军，后负责华南与海南防务。',
       stats: [92, 86, 84, 80, 86],
       spirits: ['✦ 纵深防线天炉战法'],
-      launch: () => window.ZhantuEntry?.startCivil('roc', 'war1946'),
+      launch: () => window.ZhantuEntry?.startCivil('roc', 'war1946', '薛岳'),
     },
 
     // ── 二战列强名将与司令 ──
@@ -255,7 +255,7 @@
       summary: '西南太平洋战区总司令，主导“蛙跳战术”反攻菲律宾与日本本土。',
       stats: [90, 90, 92, 92, 88],
       spirits: ['★ 太平洋蛙跳两栖突袭'],
-      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1941-pacific', '富兰克林·罗斯福'),
+      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1941-pacific', '麦克阿瑟'),
     },
     {
       id: 'patton', group: 'ww2', name: '乔治·巴顿', nation: '美第3集团军司令（美国）',
@@ -264,7 +264,7 @@
       summary: '以闪电般高速装甲穿插横扫西欧战场，解放法国并突入德国腹地。',
       stats: [88, 94, 99, 86, 95],
       spirits: ['★ 装甲矛头（坦克突破与行军速度 +25%）'],
-      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1944-dday', '艾森豪威尔'),
+      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1944-dday', '乔治·巴顿'),
     },
     {
       id: 'nimitz', group: 'ww2', name: '尼米兹', nation: '美太平洋舰队总司令 · 海军五星上将',
@@ -273,7 +273,7 @@
       summary: '指挥美国太平洋舰队赢下中途岛、瓜岛与莱特湾海战，掌握整个太平洋制海权。',
       stats: [96, 94, 92, 94, 94],
       spirits: ['⚓ 航母特混舰队海空决战大师'],
-      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1941-pacific', '富兰克林·罗斯福'),
+      launch: () => window.ZhantuEntry?.startWW2('usa', 'ww2-1941-pacific', '尼米兹'),
     },
     {
       id: 'zhukov', group: 'ww2', name: '格奥尔基·朱可夫', nation: '苏联红军副最高统帅 · 元帅',
@@ -282,7 +282,7 @@
       summary: '苏联头号名将，依次扭转列宁格勒、莫斯科、斯大林格勒与库尔斯克战局，最终受降柏林。',
       stats: [98, 98, 94, 92, 96],
       spirits: ['☭ 红军钢铁反攻矛头（重装突破与炮火加成）'],
-      launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2-1941-barbarossa', '约瑟夫·斯大林'),
+      launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2-1941-barbarossa', '格奥尔基·朱可夫'),
     },
     {
       id: 'rokossovsky', group: 'ww2', name: '罗科索夫斯基', nation: '白俄罗斯第1/第2方面军 · 元帅',
@@ -291,7 +291,7 @@
       summary: '主持斯大林格勒天王星围歼与巴格拉季昂大反攻，苏联双元帅勋章得主。',
       stats: [96, 94, 96, 88, 94],
       spirits: ['☭ 大纵深双钳合围专家'],
-      launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2-1941-barbarossa', '约瑟夫·斯大林'),
+      launch: () => window.ZhantuEntry?.startWW2('ussr', 'ww2-1941-barbarossa', '罗科索夫斯基'),
     },
     {
       id: 'montgomery', group: 'ww2', name: '蒙哥马利', nation: '英第8集团军 / 第21集团军群 · 元帅',
@@ -309,7 +309,7 @@
       summary: '主导联合舰队航母航空兵集中使用，对太平洋海战格局产生深远影响。',
       stats: [90, 92, 92, 80, 86],
       spirits: ['⚓ 航空母舰远程突袭编队'],
-      launch: () => window.ZhantuEntry?.startWW2('jpn', 'ww2-1941-pacific', '东条英机'),
+      launch: () => window.ZhantuEntry?.startWW2('jpn', 'ww2-1941-pacific', '山本五十六'),
     },
   ];
 
@@ -628,8 +628,6 @@
             </div>
           </div>
           <div class="zi-lobby-top-actions">
-            <button type="button" class="zi-btn is-active" id="zi-logo-charge" title="预览红军发起冲锋徽标">★ 徽标：冲锋战士</button>
-            <button type="button" class="zi-btn" id="zi-logo-bugler" title="预览红军吹响冲锋号徽标">📯 徽标：吹冲锋号</button>
             <button type="button" class="zi-btn" id="zi-btn-fullscreen">⛶ 全屏 (F11)</button>
             <button type="button" class="zi-btn" id="zi-btn-quit">✕ 退出游戏</button>
           </div>
@@ -644,7 +642,7 @@
             <div class="zi-telemetry">
               <div>战略节点：<strong>711 座实景城镇</strong></div>
               <div>历史档案：<strong>${totalCount} 位历史名将</strong></div>
-              <div>立体兵模：<strong>3D PBR 写实军团</strong></div>
+              <div>立体兵模：<strong>立体写实军团兵模</strong></div>
               <div>跨区推演：<strong>内战 / 二战 / 朝战</strong></div>
             </div>
             <div class="zi-nav-tip">
@@ -685,7 +683,6 @@
       if (dlg && !root.hidden) { try { dlg.close(); } catch {} }
     };
     closeLegacyDialog();
-    const guardTimer = setInterval(closeLegacyDialog, 120);
 
     const splash = root.querySelector('#zi-splash');
     const loading = root.querySelector('#zi-loading');
@@ -702,13 +699,55 @@
     let activeGroup = 'core';
     let queryText = '';
     let selected = ALL_ROSTER[0];
+    let guardTimer = setInterval(closeLegacyDialog, 120);
 
     const resolveLeaderFlag = (l) => {
       const txt = `${l.id || ''} ${l.name || ''} ${l.nation || ''} ${l.theater || ''}`;
       if (/stalin|zhukov|rokossovsky|苏联|苏维埃|科涅夫|华西列夫斯基|戈沃罗夫|阔日杜布/.test(txt)) {
         return { src: '../assets/flags/ussr.svg', label: '苏维埃社会主义共和国联盟' };
       }
+      if (/churchill|montgomery|大英|英国|斯利姆|奥金莱克/.test(txt)) {
+        return { src: '../assets/flags/uk.svg', label: '大英帝国与英联邦' };
+      }
+      if (/roosevelt|eisenhower|macarthur|patton|nimitz|美利坚|美国|马歇尔|李奇微|范佛里特/.test(txt)) {
+        return { src: '../assets/flags/usa.svg', label: '美利坚合众国' };
+      }
+      if (/degaulle|法兰西|法国|勒克莱尔|朱安/.test(txt)) {
+        return { src: '../assets/flags/france.svg', label: '法兰西共和国' };
+      }
+      if (/tojo|yamamoto|日本|山下奉文|栗林忠道/.test(txt)) {
+        return { src: '../assets/flags/japan.svg', label: '大日本帝国' };
+      }
+      if (/古德里安|曼施坦因|隆美尔|伦德施泰特|博克|德国|德军/.test(txt)) {
+        return { src: '../assets/flags/germany.svg', label: '德国' };
+      }
+      if (/联合国军|白善烨/.test(txt)) {
+        return { src: '../assets/flags/un.svg', label: '联合国军' };
+      }
+      if (l.group === 'roc' || /chiang|国民政府|国军|蒋介石/.test(txt)) {
+        return { src: '../assets/flags/roc.svg', label: '中国国民政府' };
+      }
+      if (l.group === 'pla' || /mao|zhude|毛泽东|解放军|志愿军|朝鲜人民军/.test(txt)) {
+        return { src: '../assets/flags/ccp.svg', label: '人民军队 / 中朝联合部队' };
+      }
       return null;
+    };
+
+    const resolveVoiceKey = (l) => {
+      const id = l.id || '';
+      const txt = `${id} ${l.name || ''} ${l.nation || ''} ${l.theater || ''}`;
+      if (/stalin|zhukov|rokossovsky|苏联|苏维埃|科涅夫|华西列夫斯基|戈沃罗夫|阔日杜布/.test(txt)) return 'ww2_ussr';
+      if (/churchill|montgomery|大英|英国|斯利姆|奥金莱克/.test(txt)) return 'ww2_uk';
+      if (/degaulle|法兰西|法国|勒克莱尔|朱安/.test(txt)) return 'ww2_fra';
+      if (/古德里安|曼施坦因|隆美尔|伦德施泰特|博克|德国|德军/.test(txt)) return 'ww2_ger';
+      if (/tojo|yamamoto|日本|山下奉文|栗林忠道/.test(txt)) return 'ww2_jpn';
+      if (/联合国军|李奇微|范佛里特|白善烨/.test(txt)) return 'korea_un';
+      if (/志愿军|秦基伟|洪学智|金日成|抗美援朝/.test(txt) && id !== 'pengdehuai') return 'korea_pva';
+      if (/roosevelt|eisenhower|macarthur|patton|nimitz|美利坚|美国|马歇尔/.test(txt)) return 'ww2_usa';
+      if (id === 'mao' || id === 'zhude') return 'ccp_launch';
+      if (id === 'chiang' || l.group === 'roc') return 'roc_launch';
+      if (l.group === 'pla') return 'pla_bugle_charge';
+      return 'ccp_launch';
     };
 
     const statLabels = ['战略统筹', '火力投送', '机动穿插', '工业动员', '全军士气'];
@@ -752,14 +791,7 @@
         root.hidden = true;
         if (window.WarAudio) {
           window.WarAudio.play('bugleCharge');
-          const id = selected.id || '';
-          const vKey = id === 'mao' || id === 'zhude' ? 'ccp_launch'
-            : id === 'chiang' || selected.group === 'roc' ? 'roc_launch'
-            : id === 'churchill' ? 'ww2_uk'
-            : id === 'roosevelt' ? 'ww2_usa'
-            : id === 'degaulle' ? 'ww2_fra'
-            : selected.group === 'pla' ? 'pla_bugle_charge'
-            : 'ccp_launch';
+          const vKey = resolveVoiceKey(selected);
           window.WarAudio.playVoice(vKey, {
             speaker: selected.name,
             role: selected.nation,
@@ -828,19 +860,6 @@
     renderTabsAndGrid();
     renderDetail();
 
-    // 两款红军徽标切换预览
-    const btnCharge = root.querySelector('#zi-logo-charge');
-    const btnBugler = root.querySelector('#zi-logo-bugler');
-    const lobbyLogo = root.querySelector('#zi-lobby-logo');
-    const setLogoPreview = (which) => {
-      const src = which === 'bugler' ? '../assets/zhantu-logo-bugler.png' : '../assets/zhantu-logo-charge.png';
-      lobbyLogo.src = src;
-      btnCharge.classList.toggle('is-active', which === 'charge');
-      btnBugler.classList.toggle('is-active', which === 'bugler');
-    };
-    btnCharge.onclick = () => setLogoPreview('charge');
-    btnBugler.onclick = () => setLogoPreview('bugler');
-
     root.querySelector('#zi-nav-tutorial').onclick = () => {
       clearInterval(guardTimer);
       stopHolo?.();
@@ -868,6 +887,31 @@
     playIntroFanfare();
 
     let enteredLoading = false;
+    const openLobbyNow = () => {
+      enteredLoading = true;
+      clearInterval(guardTimer);
+      stopSparks?.();
+      splash.style.display = 'none';
+      loading.classList.remove('is-active');
+      lobby.classList.add('is-active');
+      root.hidden = false;
+      const dlg = document.querySelector('dialog[open]');
+      if (dlg) { try { dlg.close(); } catch {} }
+      renderTabsAndGrid();
+      renderDetail();
+      if (!stopHolo) stopHolo = startHoloBackdrop(root.querySelector('#zi-holo-canvas'));
+    };
+
+    window.ZhantuIntro = {
+      openLobby: openLobbyNow,
+      closeLobby() {
+        clearInterval(guardTimer);
+        stopHolo?.();
+        stopHolo = null;
+        root.hidden = true;
+      },
+    };
+
     const goLoading = () => {
       if (enteredLoading) return;
       enteredLoading = true;
@@ -877,7 +921,7 @@
 
       const stages = [
         [30, '正在载入历史剧本与战区铁路路网…', '“知彼知己，百战不殆。”'],
-        [68, '正在校准全部历史元帅、名将与三维兵模…', '“兵贵神速，攻其不备，出其不意。”'],
+        [68, '正在校准全部历史元帅、名将与立体写实兵模…', '“兵贵神速，攻其不备，出其不意。”'],
         [100, '全息战略沙盘就绪，正在进入统帅大厅…', '“运筹帷幄之中，决胜千里之外。”'],
       ];
       stages.forEach(([pct, msg, q], idx) => {
@@ -888,9 +932,11 @@
         }, idx * 380);
       });
       setTimeout(() => {
-        loading.classList.remove('is-active');
-        lobby.classList.add('is-active');
-        stopHolo = startHoloBackdrop(root.querySelector('#zi-holo-canvas'));
+        if (!root.hidden) {
+          loading.classList.remove('is-active');
+          lobby.classList.add('is-active');
+          stopHolo = startHoloBackdrop(root.querySelector('#zi-holo-canvas'));
+        }
       }, 1350);
     };
 

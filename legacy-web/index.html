@@ -51,11 +51,12 @@
         </div>
       </div>
       <div class="top-actions">
-        <button type="button" id="game-settings-btn" class="control" title="调整 3D 兵模大小、密度、字号、音量与射程圈" style="font-size:11.5px;padding:3px 8px;">⚙ 设置</button>
+        <button type="button" id="game-settings-btn" class="control" title="调整立体兵模大小、密度、字号、音量与射程圈" style="font-size:11.5px;padding:3px 8px;">⚙ 设置</button>
         <button type="button" id="global-audio-toggle" class="control" aria-pressed="true" title="开关全战区战争音效（军号/炮火/核爆）" style="font-size:11.5px;padding:3px 8px;">🔊 音效</button>
         <details class="sys-menu" id="sys-menu">
           <summary title="系统菜单：剧本、存档、新开局、战史与说明">⚙ 菜单 ▾</summary>
           <div class="sys-menu-panel">
+            <button type="button" id="open-leader-hall" class="gold" title="返回 111 位历史名将点将大厅">🎖️ 名将点将大厅</button>
             <button type="button" id="mobile-scenarios">战役剧本</button>
             <button type="button" id="save-menu" title="本地存档库：自动存档、手动存档、导出与时间线">存档 / 时间线</button>
             <button type="button" id="new-game" class="gold">新开局（换战区）</button>
@@ -87,7 +88,7 @@
     </nav>
 
     <main class="workspace">
-      <aside class="rail hoi-sidebar" aria-label="HOI4 战区总司令部侧边框">
+      <aside class="rail hoi-sidebar" aria-label="战区总司令部侧边框">
         <section class="hoi-rail-lock">
           <div class="section-title"><h2>🔒 当前战役档案</h2><button class="link-button" type="button" id="all-scenarios" title="退出当前战役并返回大厅重选">🚪 退出重选</button></div>
           <div id="scenario-list" class="hoi-lock-card"></div>
@@ -146,13 +147,13 @@
           </div>
           <div class="view-row dock-body">
             <span class="view-label">叠加</span>
-            <div class="map-layer-toggles"><button type="button" data-overlay="satellite" aria-pressed="true" title="在势力范围与地形底图下叠加真实高清卫星实景底图">卫星底图</button><button type="button" data-overlay="terrainBack" aria-pressed="true" title="在势力范围下显示地形，可独立关闭">地形底图</button><button type="button" data-overlay="rail" aria-pressed="true">铁路</button><button type="button" data-overlay="province" aria-pressed="true" title="现代省界参照">省界</button><button type="button" data-overlay="battle" aria-pressed="true" title="史料中的主要地点和大致方向">战役线</button><button type="button" data-overlay="supply" aria-pressed="false" title="F3 蓝区补给充足、黄区偏紧、红区断粮">补给(F3)</button><button type="button" data-overlay="fort" aria-pressed="true" title="已修筑的工事">工事</button><button type="button" data-overlay="maritime" aria-pressed="false">海路</button><button type="button" data-overlay="models3d" aria-pressed="true" title="显示或隐藏地图上的三维兵模">3D兵模</button><button type="button" data-overlay="globalLayer" aria-pressed="false" title="显示或隐藏全球重大城市港口与全球布兵图">全球布兵</button></div>
+            <div class="map-layer-toggles"><button type="button" data-overlay="satellite" aria-pressed="true" title="在势力范围与地形底图下叠加真实高清卫星实景底图">卫星底图</button><button type="button" data-overlay="terrainBack" aria-pressed="true" title="在势力范围下显示地形，可独立关闭">地形底图</button><button type="button" data-overlay="rail" aria-pressed="true">铁路</button><button type="button" data-overlay="province" aria-pressed="true" title="现代省界参照">省界</button><button type="button" data-overlay="battle" aria-pressed="true" title="史料中的主要地点和大致方向">战役线</button><button type="button" data-overlay="supply" aria-pressed="false" title="F3 蓝区补给充足、黄区偏紧、红区断粮">补给(F3)</button><button type="button" data-overlay="fort" aria-pressed="true" title="已修筑的工事">工事</button><button type="button" data-overlay="maritime" aria-pressed="false">海路</button><button type="button" data-overlay="models3d" aria-pressed="true" title="显示或隐藏地图上的立体兵模">立体兵模</button><button type="button" data-overlay="globalLayer" aria-pressed="false" title="显示或隐藏全球重大城市港口与全球布兵图">全球布兵</button></div>
           </div>
         </div>
         <button type="button" id="view-exit" class="view-exit" hidden title="退出只看地图（Esc）">✕ 退出只看地图</button>
         <section id="battle-hud" class="battle-hud" aria-label="战场指挥" hidden></section>
         <div id="hoi-theaters" class="hoi-theaters" aria-label="战区速览"></div>
-        <div id="hoi-battle-plans" class="hoi-battle-plans" aria-label="HOI4 地图战术指令条"></div>
+        <div id="hoi-battle-plans" class="hoi-battle-plans" aria-label="地图战术指令条"></div>
         <div id="general-dock" class="general-dock" aria-label="集团军将领栏"></div>
         <div class="map-legend"><span><b class="dot ccp"></b>共产党</span><span><b class="dot roc"></b>国民党</span><span><i></i>铁路</span><span><i class="attack-key"></i>进攻路线</span><span><i class="shell-key"></i>炮火</span><span><i class="supply-key"></i>补给缺口</span><span><i class="sea-key"></i>海运</span></div>
         <div id="territory-note" class="territory-note">范围按城镇控制权近似推算，非实测历史边界</div>

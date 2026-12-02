@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100">
+  <defs>
+    <linearGradient id="ccpRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#df1b1b"/>
+      <stop offset="55%" stop-color="#c21010"/>
+      <stop offset="100%" stop-color="#990808"/>
+    </linearGradient>
+    <linearGradient id="ccpGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffef99"/>
+      <stop offset="100%" stop-color="#f2be22"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="100" fill="url(#ccpRed)"/>
+  <polygon points="36,15 41.2,30.6 57.6,30.8 44.4,40.4 49.4,56 36,46.6 22.6,56 27.6,40.4 14.4,30.8 30.8,30.6" fill="url(#ccpGold)"/>
+  <polygon points="68,14 70,19.6 76,19.6 71.2,23 73,28.8 68,25.2 63,28.8 64.8,23 60,19.6 66,19.6" fill="url(#ccpGold)"/>
+  <polygon points="78,28 80,33.6 86,33.6 81.2,37 83,42.8 78,39.2 73,42.8 74.8,37 70,33.6 76,33.6" fill="url(#ccpGold)"/>
+  <polygon points="78,46 80,51.6 86,51.6 81.2,55 83,60.8 78,57.2 73,60.8 74.8,55 70,51.6 76,51.6" fill="url(#ccpGold)"/>
+  <polygon points="68,58 70,63.6 76,63.6 71.2,67 73,72.8 68,69.2 63,72.8 64.8,67 60,63.6 66,63.6" fill="url(#ccpGold)"/>
+</svg>

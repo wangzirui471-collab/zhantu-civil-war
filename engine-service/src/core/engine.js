@@ -308,6 +308,7 @@
     const actualDate = prepDays > 0 ? shiftDays(date, -prepDays) : date;
     const state = {
       date: actualDate, player, scenarioId: chosenScenario?.id ?? null, group: null,
+      theaterMode: data?.theaterMode || 'civil',
       sandboxEndless: Boolean(options.sandboxEndless),
       prepDaysLeft: prepDays,
       warStartDate: date,
@@ -1889,7 +1890,7 @@
     superiority: { name: '争夺制空', support: 1, attrition: 0.004, hint: '稳定争夺制空权，提供常规空中支援。' },
     cas: { name: '近距支援', support: 1.35, attrition: 0.009, hint: '直接支援地面进攻，进攻加成更高，但损失更大。' },
     interdiction: { name: '空中遮断', support: 0.75, attrition: 0.007, hint: '打击敌方运输线，降低对方补给覆盖。' },
-    logistic: { name: '后勤打击', support: 0.55, attrition: 0.008, hint: 'HOI4 专项炸铁路与补给车队：重创敌军补给覆盖并消耗敌方弹药油料。' },
+    logistic: { name: '后勤打击', support: 0.55, attrition: 0.008, hint: '专项轰炸铁路与补给车队：重创敌军补给覆盖并消耗敌方弹药油料。' },
     airdrop: { name: '空投补给', support: 0.4, attrition: 0.006, hint: '向被围城镇空投物资，提高守军补给。' },
   };
   const doctrineCatalog = {
@@ -1921,6 +1922,64 @@
       { id: 'air-force', name: '空军整备', days: 40, requires: ['us-aid'], effect: { air: 12 }, desc: '扩充机队。' },
     ],
   };
+  const theaterFocusTrees = {
+    ww2: {
+      ccp: [
+        { id: 'ww2-wartime-mobilization', name: '战时总动员体制', days: 30, effect: { manpower: 0.14, warSupport: 5 }, desc: '全面动员后备兵员，前线人力与战争意志大幅跃升。' },
+        { id: 'ww2-lend-lease-industry', name: '联合工业生产协议', days: 30, effect: { food: 0.12, arms: 0.18, stock: { infantry: 160 } }, desc: '统筹兵工厂与联合后勤产线，提升前线装备储备。' },
+        { id: 'ww2-deep-operations', name: '大纵深协同作战', days: 35, effect: { org: 8 }, desc: '强化多兵种合成与师团组织度恢复速度。' },
+        { id: 'ww2-heavy-armor-corps', name: '重装坦克集群编组', days: 35, requires: ['ww2-lend-lease-industry'], effect: { arms: 0.22, stock: { artillery: 90, armor: 70 } }, desc: '成建制补充中型/重型坦克与大口径支援火炮。' },
+        { id: 'ww2-air-superiority-net', name: '联合制空与对地遮断', days: 40, requires: ['ww2-deep-operations'], effect: { air: 24, interdiction: 0.16 }, desc: '扩编前线航空兵联队，削弱敌军铁路补给。' },
+        { id: 'ww2-amphibious-overlord', name: '两栖登陆作战预案', days: 40, requires: ['ww2-wartime-mobilization'], effect: { transports: 10, naval: 1, river: 1 }, desc: '集中大型登陆舰与护航舰艇，增强跨海抢滩攻坚能力。' },
+      ],
+      roc: [
+        { id: 'ww2-axis-total-war', name: '总体战军工动员', days: 30, effect: { treasury: 0.16, stock: { infantry: 160, artillery: 70 } }, desc: '战时配给统筹全国工厂，加速轻重武器交付。' },
+        { id: 'ww2-panzer-spearhead', name: '装甲闪电突击群', days: 30, effect: { org: 7, stock: { armor: 80 } }, desc: '优先配齐装甲机械化兵团，提高战场突击与组织恢复。' },
+        { id: 'ww2-synthetic-fuel', name: '战时能源与补给统制', days: 35, effect: { arms: 0.18, food: 0.1 }, desc: '扩建合成油料与交通修护体系，稳固多线战局供应。' },
+        { id: 'ww2-fortress-wall', name: '大陆沿岸纵深要塞', days: 40, requires: ['ww2-panzer-spearhead'], effect: { forts: 3 }, desc: '在核心海港与前线枢纽抢修强化永备工事。' },
+        { id: 'ww2-jet-and-rockets', name: '喷气航空与重炮突击', days: 40, requires: ['ww2-axis-total-war'], effect: { air: 22, stock: { artillery: 90 } }, desc: '列装新型截击机群与远程火炮，加强防空与攻坚。' },
+        { id: 'ww2-taskforce-raid', name: '海上特混破交舰队', days: 35, requires: ['ww2-synthetic-fuel'], effect: { transports: 8, naval: 1 }, desc: '加强航母舰队与潜艇狼群，争夺外海控制权。' },
+      ],
+    },
+    korea: {
+      ccp: [
+        { id: 'kw-resist-america', name: '抗美援朝总动员', days: 30, effect: { manpower: 0.15, warSupport: 6 }, desc: '动员全国捐献与预备兵团轮战入朝，士气高涨。' },
+        { id: 'kw-steel-supply-line', name: '打不断炸不烂的运输线', days: 30, effect: { food: 0.18, arms: 0.15, stock: { infantry: 140 } }, desc: '组织防空抢修兵站与夜间车队，稳定前线粮弹。' },
+        { id: 'kw-night-infiltration', name: '三三制夜战穿插', days: 35, effect: { org: 8 }, desc: '强化近战夜战与迂回分割战术，部队组织度恢复加快。' },
+        { id: 'kw-tunnel-defense', name: '坑道工事与反斜面阵地', days: 35, requires: ['kw-night-infiltration'], effect: { forts: 3, interdiction: 0.12 }, desc: '构筑连片坑道体系，大幅降低敌军重炮空袭杀伤。' },
+        { id: 'kw-katyusha-corps', name: '炮兵与装甲兵入朝换装', days: 35, requires: ['kw-steel-supply-line'], effect: { stock: { artillery: 120, armor: 40 } }, desc: '增编喀秋莎火箭炮师与坦克团，增强攻坚拔点能力。' },
+        { id: 'kw-mig-alley', name: '米格走廊制空支援', days: 40, requires: ['kw-resist-america'], effect: { air: 24 }, desc: '前线机场集群起飞护航交通枢纽与清川江防线。' },
+      ],
+      roc: [
+        { id: 'kw-un-command', name: '远东多国部队联合调度', days: 30, effect: { stock: { infantry: 170, artillery: 80 }, treasury: 0.12 }, desc: '调拨远东军械库物资与补给船队支援半岛战线。' },
+        { id: 'kw-amphibious-flex', name: '半岛两栖侧翼登陆筹划', days: 30, effect: { transports: 8, naval: 1, river: 1 }, desc: '利用制海权对敌军翼侧港口保持两栖登陆威慑。' },
+        { id: 'kw-firepower-wall', name: '范佛里特重炮火力压制', days: 35, effect: { org: 6, stock: { artillery: 110 } }, desc: '以前线密集炮火与战车营轮番抵近固守高地。' },
+        { id: 'kw-strategic-interdiction', name: '空中遮断与绞杀行动', days: 40, requires: ['kw-un-command'], effect: { air: 26, interdiction: 0.18 }, desc: '出动远程轰炸机与舰载机昼夜封锁北方交通枢纽。' },
+        { id: 'kw-rotation-morale', name: '前线部队轮休整补制度', days: 35, requires: ['kw-firepower-wall'], effect: { warSupport: 5, forts: 2 }, desc: '完善二线休整轮换与高地防御工事。' },
+        { id: 'kw-fleet-bombardment', name: '东西海岸舰炮支援网', days: 35, requires: ['kw-amphibious-flex'], effect: { naval: 1, stock: { infantry: 100 } }, desc: '巡洋舰与驱逐舰编队沿岸提供持续重炮掩护。' },
+      ],
+    },
+  };
+  theaterFocusTrees.grand = theaterFocusTrees.ww2;
+
+  function getFocusTree(data, side) {
+    const mode = data?.theaterMode || 'civil';
+    return theaterFocusTrees[mode]?.[side] || focusTrees[side] || [];
+  }
+
+  function findFocusDefinition(side, focusId, data = null) {
+    if (data) {
+      const hit = getFocusTree(data, side).find(item => item.id === focusId);
+      if (hit) return hit;
+    }
+    const localHit = (focusTrees[side] ?? []).find(item => item.id === focusId);
+    if (localHit) return localHit;
+    for (const mode of Object.keys(theaterFocusTrees)) {
+      const hit = (theaterFocusTrees[mode]?.[side] ?? []).find(item => item.id === focusId);
+      if (hit) return hit;
+    }
+    return null;
+  }
   const commandAbilities = {
     forcedMarch: { name: '强行军', cost: 20, cooldown: 8, hint: '指定部队 7 天内行军更快。', days: 7 },
     lastStand: { name: '死守', cost: 25, cooldown: 10, hint: '指定部队 7 天内防守更强。', days: 7 },
@@ -3843,19 +3902,49 @@
     };
     state.doctrine ??= { ccp: 'mobile', roc: 'firepower' };
     state.motorization ??= { ccp: 'horse', roc: 'horse' };
+    state.theaterMode ??= undefined;
     if (!state.spirits) {
-      state.spirits = {
-        ccp: [
-          { id: 'land_reform_zeal', name: '土地改革动员', tier: 1, maxTier: 1, good: true, desc: '人力动员与组织度恢复 +10%' },
-          { id: 'people_guerrilla', name: '人民游击与穿插', tier: 1, maxTier: 1, good: true, desc: '防守挖壕与侦察 +8%' },
-          { id: 'weak_heavy_industry', name: '重工业薄弱', tier: 2, maxTier: 2, good: false, costType: 'pp', cost: 60, desc: '每级压低重装备产能 6%，可消耗政治点改革消除' },
-        ],
-        roc: [
-          { id: 'army_corruption', name: '陆军派系与腐败', tier: 3, maxTier: 5, good: false, costType: 'xp', cost: 50, desc: '每级降低部队攻防 5%，消耗 50 陆军经验点击「改革陆军」逐级消除' },
-          { id: 'inflation', name: '法币通胀', tier: 2, maxTier: 3, good: false, costType: 'pp', cost: 60, desc: '每级降低工业与补给效率 6%，可消耗政治点整顿消除' },
-          { id: 'us_aid_channel', name: '美援装备渠道', tier: 1, maxTier: 1, good: true, desc: '定期获得美械步枪与空军补给' },
-        ],
-      };
+      const tm = state.theaterMode || 'civil';
+      if (tm === 'ww2' || tm === 'grand') {
+        state.spirits = {
+          ccp: [
+            { id: 'ww2_allies_arsenal', name: '反法西斯总动员', tier: 1, maxTier: 1, good: true, desc: '战时兵员动员与多线组织度恢复 +10%' },
+            { id: 'ww2_allies_logistics', name: '租借与联合作战体系', tier: 1, maxTier: 1, good: true, desc: '海空支援与铁路前运效率 +8%' },
+            { id: 'ww2_allies_overstretch', name: '多线作战协同磨合', tier: 2, maxTier: 2, good: false, costType: 'pp', cost: 55, desc: '每级压低装备产能 5%，可消耗政治点整顿消除' },
+          ],
+          roc: [
+            { id: 'ww2_axis_blitz', name: '装甲闪电协同', tier: 1, maxTier: 1, good: true, desc: '装甲穿插突破与战术主动性 +10%' },
+            { id: 'ww2_axis_oil_strain', name: '多线油料与工业承压', tier: 2, maxTier: 3, good: false, costType: 'pp', cost: 55, desc: '每级压低补给与产能 6%，可消耗政治点统筹消除' },
+            { id: 'ww2_axis_command_friction', name: '战区多头指挥磨合', tier: 2, maxTier: 4, good: false, costType: 'xp', cost: 45, desc: '每级降低部队攻防 4%，消耗 45 陆军经验改革消除' },
+          ],
+        };
+      } else if (tm === 'korea') {
+        state.spirits = {
+          ccp: [
+            { id: 'kw_pva_spirit', name: '保家卫国志愿军精神', tier: 1, maxTier: 1, good: true, desc: '部队士气底线与组织度恢复 +12%' },
+            { id: 'kw_night_tunnel', name: '夜战近战与坑道防守', tier: 1, maxTier: 1, good: true, desc: '山地固守、挖壕与侦察加成 +10%' },
+            { id: 'kw_air_supply_pressure', name: '后勤防空运输承压', tier: 2, maxTier: 2, good: false, costType: 'pp', cost: 50, desc: '每级压低前线机械化补给 5%，可通过后勤抢修消除' },
+          ],
+          roc: [
+            { id: 'kw_un_firepower', name: '海空重炮联合压制', tier: 1, maxTier: 1, good: true, desc: '炮兵与空中支援效能 +10%' },
+            { id: 'kw_un_multinational_gap', name: '多国联合司令部磨合', tier: 2, maxTier: 3, good: false, costType: 'xp', cost: 45, desc: '每级降低部队协同攻防 4%，可消耗陆军经验整合消除' },
+            { id: 'kw_un_oversea_supply', name: '远洋跨海后勤拉长', tier: 2, maxTier: 2, good: false, costType: 'pp', cost: 50, desc: '每级压低补给上限 5%，可消耗政治点疏通港口消除' },
+          ],
+        };
+      } else {
+        state.spirits = {
+          ccp: [
+            { id: 'land_reform_zeal', name: '土地改革动员', tier: 1, maxTier: 1, good: true, desc: '人力动员与组织度恢复 +10%' },
+            { id: 'people_guerrilla', name: '人民游击与穿插', tier: 1, maxTier: 1, good: true, desc: '防守挖壕与侦察 +8%' },
+            { id: 'weak_heavy_industry', name: '重工业薄弱', tier: 2, maxTier: 2, good: false, costType: 'pp', cost: 60, desc: '每级压低重装备产能 6%，可消耗政治点改革消除' },
+          ],
+          roc: [
+            { id: 'army_corruption', name: '陆军派系与腐败', tier: 3, maxTier: 5, good: false, costType: 'xp', cost: 50, desc: '每级降低部队攻防 5%，消耗 50 陆军经验点击「改革陆军」逐级消除' },
+            { id: 'inflation', name: '法币通胀', tier: 2, maxTier: 3, good: false, costType: 'pp', cost: 60, desc: '每级降低工业与补给效率 6%，可消耗政治点整顿消除' },
+            { id: 'us_aid_channel', name: '美援装备渠道', tier: 1, maxTier: 1, good: true, desc: '定期获得美械步枪与空军补给' },
+          ],
+        };
+      }
     }
     for (const [zone, records] of Object.entries(state.seaZones)) {
       if (!records || typeof records !== 'object') { delete state.seaZones[zone]; continue; }
@@ -4326,7 +4415,7 @@
     for (const side of sides) {
       const focus = state.focus[side];
       if (!focus.current) continue;
-      const definition = (focusTrees[side] ?? []).find(item => item.id === focus.current);
+      const definition = findFocusDefinition(side, focus.current, data);
       if (!definition) { focus.current = null; continue; }
       focus.progress = (focus.progress ?? 0) + 1;
       if (focus.progress < definition.days) continue;
@@ -4342,7 +4431,7 @@
     const side = state.player;
     const focus = state.focus[side];
     if (focus.current) return { ok: false, error: '已有国策正在进行。' };
-    const definition = (focusTrees[side] ?? []).find(item => item.id === focusId);
+    const definition = findFocusDefinition(side, focusId);
     if (!definition) return { ok: false, error: '无法识别的国策。' };
     if (focus.done?.includes(focusId)) return { ok: false, error: '该国有策已完成。' };
     if (definition.requires?.some(id => !focus.done?.includes(id))) {
@@ -4902,11 +4991,112 @@
     },
   ];
 
+  const theaterTimedDecisions = {
+    ww2: [
+      { id: 'ww2_home_mobilize', side: 'ccp', category: 'mobilize', name: '全战区总动员与后备役征召', cost: 40, days: 15, desc: '动员各同盟国预备师团扩充前线编制：完成后兵员储备 +45,000、军心 +6。' },
+      { id: 'ww2_lend_lease_cargo', side: 'ccp', category: 'economy', name: '跨洋护航与军工物资增调', cost: 35, days: 12, desc: '抢运重炮坦克零件与野战口粮：完成后粮食 +38,000、步枪库存 +180。' },
+      { id: 'ww2_axis_volkssturm', side: 'roc', category: 'mobilize', name: '总体战紧急征召令', cost: 40, days: 15, desc: '抽调预备队与后勤部队补齐前线战损：完成后兵员储备 +40,000、军心 +5。' },
+      { id: 'ww2_axis_coalition', side: 'roc', category: 'faction', name: '联合前线统帅部协同整训', cost: 40, days: 12, desc: '协调各战区集团军群联合作战：完成后稳定度 +6、陆军经验 +25。' },
+      { id: 'emergency_conscript', side: 'both', category: 'mobilize', name: '前线战区紧急扩编动员', cost: 35, days: 12, desc: '从战略预备区抽调精锐充实野战兵团：完成后兵员储备 +25,000、步枪库存 +120。' },
+      { id: 'rail_rush', side: 'both', category: 'campaign', name: '铁道工兵昼夜抢修干线', cost: 30, days: 8, desc: '打通前后方战略铁路大动脉：立即清除铁路冷却并补充前线粮弹。' },
+      { id: 'winter_supply', side: 'both', category: 'economy', name: '战时防寒被服与粮弹前送', cost: 25, days: 10, desc: '向大后方调运冬装粮秣保障长期战役：完成后粮食 +30,000。' },
+    ],
+    korea: [
+      { id: 'kw_volunteer_waves', side: 'ccp', category: 'mobilize', name: '志愿军预备兵团轮战入朝', cost: 40, days: 14, desc: '组织生力军跨过鸭绿江接替前沿阵地：完成后兵员储备 +35,000、军心 +6。' },
+      { id: 'kw_anti_air_convoy', side: 'ccp', category: 'economy', name: '建立防空哨与夜间抢运线', cost: 30, days: 10, desc: '以分段接力与防空警戒保证粮弹前运：完成后粮食 +30,000、陆军经验 +20。' },
+      { id: 'kw_un_munitions_surge', side: 'roc', category: 'economy', name: '远东军械库炮弹加倍配发', cost: 40, days: 12, desc: '从海港基地调拨重炮弹药与步兵装备：完成后财政 +35,000、步枪 +180。' },
+      { id: 'kw_un_command_sync', side: 'roc', category: 'faction', name: '多国军团前线防务协调', cost: 40, days: 12, desc: '统一前线兵团换防与舰炮支援口径：完成后稳定度 +6、军心 +4。' },
+      { id: 'rail_rush', side: 'both', category: 'campaign', name: '工兵昼夜抢修铁路与桥梁', cost: 30, days: 8, desc: '连夜架设浮桥恢复铁路运输：立即清除铁路冷却并补充前线弹药。' },
+      { id: 'winter_supply', side: 'both', category: 'economy', name: '前线防寒被服与热食筹措', cost: 25, days: 10, desc: '紧急补充棉衣被服抵御山地严寒：完成后粮食 +30,000。' },
+    ],
+  };
+  theaterTimedDecisions.grand = theaterTimedDecisions.ww2;
+
+  function getTimedDecisions(data, side) {
+    const mode = data?.theaterMode || 'civil';
+    const list = theaterTimedDecisions[mode] || timedDecisionsCatalog;
+    return side ? list.filter(d => d.side === 'both' || d.side === side) : list;
+  }
+
+  function findTimedDecision(decisionId, side) {
+    const localHit = timedDecisionsCatalog.find(d => d.id === decisionId && (d.side === 'both' || d.side === side));
+    if (localHit) return localHit;
+    for (const mode of Object.keys(theaterTimedDecisions)) {
+      const hit = theaterTimedDecisions[mode].find(d => d.id === decisionId && (d.side === 'both' || d.side === side));
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  const theaterInteractiveEvents = {
+    ww2: [
+      {
+        id: 'evt_ww2_moscow_line', side: 'both', date: '1941-10-15',
+        title: '战区特急：莫斯科防御战与乌拉尔军工内迁',
+        body: '东线战事进入白热化阶段，铁路沿线工厂正连夜后撤重建，前线急需定夺是将重型装甲预备队投入一线阻击，还是优先稳固战略防线与工业产能。',
+        photoCaption: '1941年秋 · 东线大纵深防御态势简报',
+        choices: [
+          { label: '动员近卫精锐坚决死守核心防线', effectText: '政治点 +20 · 陆军经验 +25 · 军心 +5', apply: (s) => { s.political[s.player].points += 20; s.armyXp[s.player] += 25; s.warSupport[s.player] = Math.min(100, s.warSupport[s.player] + 5); } },
+          { label: '优先保障坦克火炮与军工转产', effectText: '步枪 +220 · 火炮 +60 · 稳定度 +4', apply: (s) => { s.stock[s.player].infantry += 220; s.stock[s.player].artillery += 60; s.stability[s.player] = Math.min(100, s.stability[s.player] + 4); } },
+        ],
+      },
+      {
+        id: 'evt_ww2_overlord_tide', side: 'both', date: '1944-06-06',
+        title: '联合作战电令：跨海两栖登陆与空中遮断总部署',
+        body: '多国特混舰队与重型轰炸机群已完成集结，大西洋与太平洋岛链同时面临决定性战机。请选择当前最高优先级的战略支点。',
+        photoCaption: '1944年夏 · 联合参谋部跨海登陆总图',
+        choices: [
+          { label: '集中海空火力掩护主力抢滩登陆', effectText: '运输船 +6 · 陆军经验 +30 · 军心 +5', apply: (s) => { s.navy[s.player].transports += 6; s.armyXp[s.player] += 30; s.warSupport[s.player] = Math.min(100, s.warSupport[s.player] + 5); } },
+          { label: '加强前线补给与装甲突击群储备', effectText: '粮食 +40,000 · 火炮 +65 · 稳定度 +5', apply: (s) => { s.economy[s.player].food += 40000; s.stock[s.player].artillery += 65; s.stability[s.player] = Math.min(100, s.stability[s.player] + 5); } },
+        ],
+      },
+    ],
+    korea: [
+      {
+        id: 'evt_kw_chosin_winter', side: 'both', date: '1950-11-27',
+        title: '战地急电：严寒山地包抄与后勤保畅方略',
+        body: '半岛北方迎来零下三十度极寒天气，东西两线主力正准备展开夜间迂回与防线调整，前线来电请示兵力与补给优先方向。',
+        photoCaption: '1950年冬 · 盖马高原及清川江态势图',
+        choices: [
+          { label: '发挥夜战穿插优势，大胆迂回分割敌军', effectText: '陆军经验 +30 · 政治点 +20 · 军心 +6', apply: (s) => { s.armyXp[s.player] += 30; s.political[s.player].points += 20; s.warSupport[s.player] = Math.min(100, s.warSupport[s.player] + 6); } },
+          { label: '抢运冬装弹药并依托舰炮重炮稳扎稳打', effectText: '粮食 +35,000 · 火炮 +50 · 步枪 +180', apply: (s) => { s.economy[s.player].food += 35000; s.stock[s.player].artillery += 50; s.stock[s.player].infantry += 180; } },
+        ],
+      },
+      {
+        id: 'evt_kw_shangganling_tunnel', side: 'both', date: '1952-10-14',
+        title: '前线特急：五圣山高地坑道争夺战部署',
+        body: '双方在中部山地要点投入密集炮火与重兵反复拉锯，坑道防御与前线炮兵压制成为夺回高地的关键。',
+        photoCaption: '1952年秋 · 上甘岭高地阵地攻防态势',
+        choices: [
+          { label: '加固反斜面坑道，夜间反击夺回表面阵地', effectText: '军心 +6 · 稳定度 +5 · 陆军经验 +25', apply: (s) => { s.warSupport[s.player] = Math.min(100, s.warSupport[s.player] + 6); s.stability[s.player] = Math.min(100, s.stability[s.player] + 5); s.armyXp[s.player] += 25; } },
+          { label: '集结炮兵集群实施全线压制火力掩护', effectText: '火炮 +70 · 步枪 +200 · 粮食 +20,000', apply: (s) => { s.stock[s.player].artillery += 70; s.stock[s.player].infantry += 200; s.economy[s.player].food += 20000; } },
+        ],
+      },
+    ],
+  };
+  theaterInteractiveEvents.grand = theaterInteractiveEvents.ww2;
+
+  function getInteractiveEvents(data, side) {
+    const mode = data?.theaterMode || 'civil';
+    const list = theaterInteractiveEvents[mode] || interactiveEventsCatalog;
+    return side ? list.filter(e => e.side === 'both' || e.side === side) : list;
+  }
+
+  function findInteractiveEvent(eventId) {
+    const localHit = interactiveEventsCatalog.find(e => e.id === eventId);
+    if (localHit) return localHit;
+    for (const mode of Object.keys(theaterInteractiveEvents)) {
+      const hit = theaterInteractiveEvents[mode].find(e => e.id === eventId);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
   function launchTimedDecision(state, decisionId) {
     ensureSystems(state);
     ensurePolitics(state);
     const side = state.player;
-    const def = timedDecisionsCatalog.find(d => d.id === decisionId && (d.side === 'both' || d.side === side));
+    const def = findTimedDecision(decisionId, side);
     if (!def) return { ok: false, error: '找不到该项决议。' };
     if (state.activeDecisions[side].some(d => d.id === decisionId)) return { ok: false, error: '该项决议正在执行中。' };
     if (state.political[side].points < def.cost) return { ok: false, error: '政治点不足（需要 ' + def.cost + ' 点）。' };
@@ -4921,7 +5111,7 @@
     ensurePolitics(state);
     state.resolvedChoiceEvents ||= [];
     if (state.resolvedChoiceEvents.includes(eventId)) return { ok: false, error: '该历史抉择已颁布过，无法重复领取。' };
-    const evt = interactiveEventsCatalog.find(e => e.id === eventId);
+    const evt = findInteractiveEvent(eventId);
     if (!evt) return { ok: false, error: '找不到该历史事件。' };
     const choice = evt.choices[Number(choiceIdx) || 0] || evt.choices[0];
     choice.apply(state);
@@ -5127,18 +5317,36 @@
       for (const item of state.activeDecisions?.[side] ?? []) {
         item.remaining -= 1;
         if (item.remaining > 0) { nextActive.push(item); continue; }
-        if (item.id === 'land_reform_dec') {
+        if (item.id === 'land_reform_dec' || item.id === 'kw_volunteer_waves') {
           state.economy[side].manpower += 35000;
           state.warSupport[side] = Math.min(100, state.warSupport[side] + 6);
+        } else if (item.id === 'ww2_home_mobilize') {
+          state.economy[side].manpower += 45000;
+          state.warSupport[side] = Math.min(100, state.warSupport[side] + 6);
+        } else if (item.id === 'ww2_axis_volkssturm') {
+          state.economy[side].manpower += 40000;
+          state.warSupport[side] = Math.min(100, state.warSupport[side] + 5);
         } else if (item.id === 'suku_recruit') {
           state.economy[side].manpower += 22000;
           state.armyXp[side] = Math.min(500, (state.armyXp[side] ?? 0) + 25);
-        } else if (item.id === 'faction_coord') {
+        } else if (item.id === 'ww2_axis_coalition') {
+          state.stability[side] = Math.min(100, state.stability[side] + 6);
+          state.armyXp[side] = Math.min(500, (state.armyXp[side] ?? 0) + 25);
+        } else if (item.id === 'faction_coord' || item.id === 'kw_un_command_sync') {
           state.stability[side] = Math.min(100, state.stability[side] + 6);
           state.warSupport[side] = Math.min(100, state.warSupport[side] + 4);
         } else if (item.id === 'currency_stabilize') {
           state.economy[side].treasury += 40000;
           state.stability[side] = Math.min(100, state.stability[side] + 5);
+        } else if (item.id === 'kw_un_munitions_surge') {
+          state.economy[side].treasury += 35000;
+          state.stock[side].infantry += 180;
+        } else if (item.id === 'ww2_lend_lease_cargo') {
+          state.economy[side].food += 38000;
+          state.stock[side].infantry += 180;
+        } else if (item.id === 'kw_anti_air_convoy') {
+          state.economy[side].food += 30000;
+          state.armyXp[side] = Math.min(500, (state.armyXp[side] ?? 0) + 20);
         } else if (item.id === 'emergency_conscript') {
           state.economy[side].manpower += 25000;
           state.stock[side].infantry += 120;
@@ -5152,9 +5360,11 @@
       }
       if (state.activeDecisions) state.activeDecisions[side] = nextActive;
     }
-    // 历史抉择事件按日期自动触发（仅在正式战役中触发）
-    if (map_has(data, 'jinzhou') && !state.pendingEvent) {
-      const due = interactiveEventsCatalog.find(e => (e.side === 'both' || e.side === state.player)
+    // 历史抉择事件按日期自动触发（仅在对应战区的正式战役中触发）
+    const activeEventCatalog = getInteractiveEvents(data);
+    const hasTheaterHub = map_has(data, 'jinzhou') || data?.theaterMode === 'ww2' || data?.theaterMode === 'korea' || data?.theaterMode === 'grand';
+    if (hasTheaterHub && !state.pendingEvent) {
+      const due = activeEventCatalog.find(e => (e.side === 'both' || e.side === state.player)
         && state.date >= e.date && !state.triggeredChoiceEvents.includes(e.id)
         && (!e.scenario || state.scenarioId === e.scenario));
       if (due) {
@@ -5221,7 +5431,7 @@
       }
       const focus = state.focus[side];
       if (!focus.current) {
-        const available = (focusTrees[side] ?? []).filter(item =>
+        const available = getFocusTree(data, side).filter(item =>
           !focus.done?.includes(item.id) && !(item.requires ?? []).some(id => !focus.done?.includes(id)));
         if (available.length) {
           focus.current = available[hash(side + state.date) % available.length].id;
@@ -5615,7 +5825,7 @@
       else { state.navy[side].warships = (state.navy[side].warships || 0) + 3; h.taskForce.dd += 3; }
     }
     const labels = { infantry: '步兵轻武器兵工局', artillery: '重炮兵工设计局', armor: '装甲车辆设计局', naval_air: '海空造船设计局' };
-    state.log.push({ date: state.date, text: `🏭 【HOI4 军工设计局】${labels[kind]} 升至 Lv.${h.mio[kind]}，装备储备与战力同步强化！` });
+    state.log.push({ date: state.date, text: `🏭 【军工设计局】${labels[kind]} 升至 Lv.${h.mio[kind]}，装备储备与战力同步强化！` });
     return { ok: true, level: h.mio[kind] };
   }
 
@@ -5699,7 +5909,7 @@
       atk: { side, name: atkTF.name, screenPct: atkScr, ...atkTF, lost: { dd: atkLostDD, ca: 0, bb: 0, cv: 0 } },
       def: { side: enemy, name: defTF.name, screenPct: defScr, ...defTF, lost: { dd: defLostDD, ca: defLostCA, bb: 0, cv: 0 } },
     };
-    state.log.push({ date: state.date, text: `🚢 【HOI4 三排海战决战】${atkTF.name} 激战 ${defTF.name}，击沉敌驱逐 ${defLostDD}、巡洋 ${defLostCA}，提供沿岸炮火支援 -${hoi.lastNavalBattle.shoreBombard}%！` });
+    state.log.push({ date: state.date, text: `🚢 【三排海战决战】${atkTF.name} 激战 ${defTF.name}，击沉敌驱逐 ${defLostDD}、巡洋 ${defLostCA}，提供沿岸炮火支援 -${hoi.lastNavalBattle.shoreBombard}%！` });
     return { ok: true, battle: hoi.lastNavalBattle };
   }
 
@@ -5725,12 +5935,12 @@
         const isJapan = reg === 'pacific' || reg === 'china';
         nameMap = isJapan
           ? { tank: '日军独立战车师团', air: '第一航空舰队联队', navy: '联合舰队机动部队', missile: '重炮攻城联队' }
-          : { tank: '德军装甲军 (Panzerkorps)', air: '德国空军第2航空队', navy: '公海破交特混舰队', missile: 'V-2/重型铁道炮兵旅' };
+          : { tank: '德军装甲军', air: '德国空军第2航空队', navy: '公海破交特混舰队', missile: 'V-2/重型铁道炮兵旅' };
       } else {
         const isUssr = reg === 'east';
         nameMap = isUssr
           ? { tank: '苏联近卫坦克集团军', air: '红军近卫强击航空师', navy: '苏联红旗舰队编队', missile: '近卫喀秋莎火箭炮师' }
-          : { tank: '盟军装甲军 (Armored Corps)', air: '盟军战术航空队', navy: '快速航母特混舰队', missile: '155mm长脚汤姆重炮群' };
+          : { tank: '盟军装甲军', air: '盟军战术航空队', navy: '快速航母特混舰队', missile: '155mm长脚汤姆重炮群' };
       }
     } else if (tm === 'korea') {
       nameMap = side === 'ccp'
@@ -5834,7 +6044,7 @@
         }
       }
     }
-    addLog(state, `🔥 【HOI4 自由外交宣战】${sideNames[side]}正式向【${p.name}】宣战！全球战火重燃（${flipped} 座目标重镇进入交战状态）！`, 'event');
+    addLog(state, `🔥 【自由外交宣战】${sideNames[side]}正式向【${p.name}】宣战！全球战火重燃（${flipped} 座目标重镇进入交战状态）！`, 'event');
     return { ok: true, target: targetTag, flipped };
   }
 
@@ -6218,6 +6428,7 @@
       techLines, airMissions, focusTrees, commandAbilities, designBattalions, designSupports,
       designDefaults, intelOps, diplomacyOps, lawNames, lawFactors, advisorCatalog, divisionPresets,
       timedDecisionsCatalog, interactiveEventsCatalog, doctrineCatalog, motorizationLevels,
+      getFocusTree, getTimedDecisions, getInteractiveEvents, findInteractiveEvent,
       designStats: (state, side, design) => designStats(state, side, design),
       battlePeriod,
       canBarrage: (data, state, city, side = state.player) => artilleryAvailable(data, state, side, city),

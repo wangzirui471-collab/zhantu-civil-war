@@ -165,13 +165,34 @@
     const tankByNation = { germany: 'tiger', ussr: 't34', usa: 'sherman', uk: 'churchill', france: 'charb1', japan: 'chiha', china: 'sherman' };
     const soldierByNation = { usa: 'soldier_usa', ussr: 'soldier_ussr', uk: 'soldier_uk', france: 'soldier_france', japan: 'soldier_japan', germany: 'soldier_germany', china: 'soldier_china_ww2' };
 
+    const focusByScenario = {
+      'ww2-1939-poland': 'warsaw',
+      'ww2-1940': 'paris',
+      'ww2-1940-britain': 'london',
+      'ww2-1941-barbarossa': 'moscow',
+      'ww2-1942-stalingrad': 'stalingrad',
+      'ww2-1944-dday': 'london',
+      'ww2-1937-shanghai': 'shanghai',
+      'ww2-1938-china': 'wuhan',
+      'ww2-1940-hundred': 'beiping',
+      'ww2-1944-china': 'chongqing',
+      'ww2-1941-pacific': 'pearl_harbor',
+      'ww2-1942-pacific': 'midway',
+      'ww2-1944-leyte': 'manila',
+      'ww2-1945-okinawa': 'okinawa',
+      'ww2-1941-tobruk': 'tobruk',
+      'ww2-1942-africa': 'el_alamein',
+    };
     const scenarios = (WW2.scenarios || []).map((sc) => {
       const overrides = {};
       for (const c of WW2.cities) {
         const ownerNation = sc.owners?.[c.id] || c.owner || 'usa';
         overrides[c.id] = nationToSide(ownerNation);
       }
-      const focusCity = WW2.cities.find((c) => c.theater === sc.focus) || WW2.cities[0];
+      const mappedFocusId = focusByScenario[sc.id];
+      const focusCity = (mappedFocusId && WW2.cities.find((c) => c.id === mappedFocusId))
+        || WW2.cities.find((c) => c.theater === sc.focus)
+        || WW2.cities[0];
       return {
         id: sc.id,
         title: sc.title,

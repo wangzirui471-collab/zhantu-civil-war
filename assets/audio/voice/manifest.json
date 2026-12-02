@@ -160,5 +160,35 @@
     "speaker": "夏尔·戴高乐",
     "role": "自由法国统帅",
     "text": "La France a perdu une bataille, mais la France n’a pas perdu la guerre!"
+  },
+  "ww2_ussr": {
+    "file": "../assets/audio/voice/ww2_ussr.wav",
+    "speaker": "苏军最高统帅部",
+    "role": "苏维埃社会主义共和国联盟",
+    "text": "为了保卫祖国，绝不后退一步！红军全线发起反攻！"
+  },
+  "ww2_ger": {
+    "file": "../assets/audio/voice/ww2_ger.wav",
+    "speaker": "前线集团军群司令部",
+    "role": "装甲突击集团",
+    "text": "装甲集群全速突破防线，按预定战役计划展开闪电突击！"
+  },
+  "ww2_jpn": {
+    "file": "../assets/audio/voice/ww2_jpn.wav",
+    "speaker": "太平洋作战本部",
+    "role": "联合舰队司令部",
+    "text": "海空联合编队出航，按预定战略方针夺取制海制空权！"
+  },
+  "korea_pva": {
+    "file": "../assets/audio/voice/korea_pva.wav",
+    "speaker": "中国人民志愿军司令部",
+    "role": "抗美援朝前线",
+    "text": "雄赳赳气昂昂跨过鸭绿江！保家卫国，穿插分割打退敌军攻势！"
+  },
+  "korea_un": {
+    "file": "../assets/audio/voice/korea_un.wav",
+    "speaker": "远东联合司令部",
+    "role": "联军前线指挥部",
+    "text": "海空火力全线支援就位，地面主力按目标走廊展开推进！"
   }
 }

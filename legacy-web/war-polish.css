@@ -2,7 +2,7 @@
 
 #war-fx-banner-host {
   position: fixed;
-  top: 66px;
+  top: 108px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -263,14 +263,66 @@ button:active:not(:disabled),
   transform: scale(0.97);
 }
 
-/* ── 玩家体验体检专项排版修复 ── */
-#player-name {
-  max-width: 152px;
+/* ── 顶栏自适应不撞车、不裁切阵营名与国家指标 ── */
+.topbar {
+  gap: 10px !important;
+  padding: 0 12px !important;
+}
+
+.top-status {
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  gap: 6px !important;
+}
+
+#player-name {
+  flex-shrink: 0;
+  max-width: none;
+  overflow: visible;
   white-space: nowrap;
   display: inline-block;
   vertical-align: middle;
+  font-weight: 600;
+}
+
+#scope-label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+#hoi-hud-stats {
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 4px !important;
+  margin-left: 4px !important;
+}
+
+#hoi-hud-stats .hoi-stat-pill {
+  padding: 2px 6px !important;
+  font-size: 11px !important;
+  gap: 2px !important;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1620px) {
+  .brand small { display: none !important; }
+  .brand h1 { font-size: 18px !important; letter-spacing: 0.06em !important; }
+  .brand-logo { width: 32px !important; height: 32px !important; }
+  .topbar { gap: 8px !important; padding: 0 10px !important; }
+  #scope-label { display: none !important; }
+  .top-status .divider { display: none !important; }
+  .hoi-stat-pill .stat-lbl { display: none !important; }
+  #hoi-hud-stats .hoi-stat-pill { padding: 2px 5px !important; font-size: 11px !important; }
+  .clock-block { padding: 3px 8px !important; gap: 5px !important; }
+  #date { font-size: 16px !important; letter-spacing: 0.03em !important; }
+  .speed button { min-width: 24px !important; padding: 0 3px !important; }
+  .top-actions { gap: 5px !important; }
+  #game-settings-btn, #global-audio-toggle { padding: 3px 6px !important; font-size: 11px !important; }
+}
+
+.hoi-deploy-grid button.is-low-pp {
+  opacity: 0.68;
+  border-style: dashed;
 }
 
 /* 底部将领栏真肖像金属相框 */
@@ -337,7 +389,7 @@ button:active:not(:disabled),
 }
 
 #toast {
-  top: 148px !important;
+  top: 166px !important;
   bottom: auto !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
@@ -406,14 +458,22 @@ button:active:not(:disabled),
   100% { opacity: 0.95; transform: scale(1) rotate(-4deg); }
 }
 
-/* ── 前线加密电台通联字幕条（移至左上安全区，告别左下角叠罗汉） ── */
+/* ── 前线加密电台通联字幕条（位于左上战役牌正下方，不遮标题牌、居中提示条或底部将领栏） ── */
 #war-fx-radio-host {
   position: fixed;
-  top: 112px;
-  left: 224px;
+  top: 196px;
   bottom: auto;
+  left: 222px;
   z-index: 9150;
   pointer-events: none;
+}
+
+@media (max-width: 1360px) {
+  #war-fx-radio-host {
+    left: 218px;
+    top: 186px;
+    max-width: 348px;
+  }
 }
 
 .war-fx-radio {
