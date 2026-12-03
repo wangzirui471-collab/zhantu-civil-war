@@ -46,7 +46,7 @@ async function main() {
           '  Object.defineProperty(window, "__smokeState", { get: () => state });\n' + marker));
       }
       const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-        '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' }[path.extname(filename)] || 'application/octet-stream';
+        '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.svg': 'image/svg+xml' }[path.extname(filename)] || 'application/octet-stream';
       response.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store' }); response.end(data);
     } catch { response.writeHead(404); response.end(); }
   });

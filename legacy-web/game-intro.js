@@ -735,16 +735,16 @@
       timers.splice(0).forEach((t) => clearTimeout(t));
       const ac = ensureCtx();
       if (!ac || ac.state !== 'running') return;
-      if (elapsedMs < 2100 && !played.act1) {
+      if (elapsedMs < 2350 && !played.act1) {
         if (elapsedMs < 350) playAct1();
         else timers.push(setTimeout(() => playAct1(), 10));
       }
       if (!played.act2) {
-        const wait2 = Math.max(0, 2320 - elapsedMs);
-        if (elapsedMs < 4300) timers.push(setTimeout(() => playAct2(), wait2));
+        const wait2 = Math.max(0, 2580 - elapsedMs);
+        if (elapsedMs < 4600) timers.push(setTimeout(() => playAct2(), wait2));
       }
       if (!played.act3) {
-        const wait3 = Math.max(0, 5120 - elapsedMs);
+        const wait3 = Math.max(0, 5500 - elapsedMs);
         timers.push(setTimeout(() => playAct3(), wait3));
       }
     }
@@ -848,11 +848,14 @@
 
   function startBerlinIntroCinema(canvas, opts = {}) {
     const ctx = canvas.getContext('2d');
+    const videoEl = opts.videoEl || null;
     let raf = 0;
     let alive = true;
-    const DURATION_MS = 7000;
+    const DURATION_MS = 7600;
     const startedAt = performance.now();
     let completeFired = false;
+    let useFallbackImages = !videoEl;
+    let fallbackScenes = null;
 
     const resize = () => {
       canvas.width = window.innerWidth;
@@ -861,35 +864,61 @@
     resize();
     window.addEventListener('resize', resize);
 
-    const loadScene = (src) => {
-      const img = new Image();
-      const rec = { img, ready: false };
-      img.onload = () => { rec.ready = true; };
-      img.src = src;
-      return rec;
+    const ensureFallbackScenes = () => {
+      if (fallbackScenes) return fallbackScenes;
+      const loadScene = (src) => {
+        const img = new Image();
+        const rec = { img, ready: false };
+        img.onload = () => { rec.ready = true; };
+        img.src = src;
+        return rec;
+      };
+      fallbackScenes = [
+        loadScene('../assets/intro/scene-01-bugler-charge.jpg'),
+        loadScene('../assets/intro/scene-02-commander-charge.jpg'),
+        loadScene('../assets/intro/scene-03-berlin-flag.jpg'),
+      ];
+      return fallbackScenes;
     };
 
-    const scenes = [
-      loadScene('../assets/intro/scene-01-bugler-charge.jpg'),
-      loadScene('../assets/intro/scene-02-commander-charge.jpg'),
-      loadScene('../assets/intro/scene-03-berlin-flag.jpg'),
-    ];
+    const onVideoError = () => {
+      useFallbackImages = true;
+      if (videoEl) videoEl.hidden = true;
+      ensureFallbackScenes();
+    };
+    const onVideoEnded = () => {
+      if (!completeFired && alive) {
+        completeFired = true;
+        opts.onComplete?.();
+      }
+    };
 
-    const sparks = Array.from({ length: 76 }, (_, i) => ({
-      x: (i * 193) % Math.max(1, window.innerWidth),
-      y: (i * 97) % Math.max(1, window.innerHeight),
-      vx: -1.6 - (i % 5) * 0.52,
-      vy: -1.0 - (i % 4) * 0.42,
-      size: 1.2 + (i % 4) * 0.72,
-      alpha: 0.38 + (i % 5) * 0.11,
-    }));
+    if (videoEl) {
+      videoEl.hidden = false;
+      videoEl.muted = true;
+      videoEl.playsInline = true;
+      videoEl.loop = false;
+      videoEl.addEventListener('error', onVideoError);
+      videoEl.addEventListener('ended', onVideoEnded);
+      if (!videoEl.getAttribute('src')) {
+        videoEl.src = '../assets/intro/berlin-intro-cinema.mp4';
+      }
+      try { videoEl.currentTime = 0; } catch {}
+      const playPromise = videoEl.play?.();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    } else {
+      ensureFallbackScenes();
+    }
 
-    const smokeClouds = Array.from({ length: 18 }, (_, i) => ({
-      rx: (i * 0.21) % 1.25 - 0.12,
-      ry: 0.36 + ((i * 0.15) % 0.56),
-      r: 95 + (i % 6) * 34,
-      spd: 0.035 + (i % 4) * 0.015,
-      a: 0.14 + (i % 3) * 0.05,
+    const sparks = Array.from({ length: 40 }, (_, i) => ({
+      x: (i * 211) % Math.max(1, window.innerWidth),
+      y: (i * 113) % Math.max(1, window.innerHeight),
+      vx: -1.4 - (i % 5) * 0.45,
+      vy: -0.9 - (i % 4) * 0.36,
+      size: 1.1 + (i % 3) * 0.65,
+      alpha: 0.32 + (i % 5) * 0.09,
     }));
 
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -913,186 +942,157 @@
 
     const tick = (now) => {
       if (!alive) return;
-      const elapsed = now - startedAt;
+      const wallElapsed = now - startedAt;
+      const videoReady = !useFallbackImages && videoEl && videoEl.readyState >= 2 && !videoEl.error;
+      let elapsed = wallElapsed;
+      if (videoReady) {
+        elapsed = videoEl.currentTime > 0 ? videoEl.currentTime * 1000 : Math.min(wallElapsed, 320);
+      }
+
       const w = canvas.width;
       const h = canvas.height;
       const unitS = Math.min(w / 1280, h / 720);
 
-      // 决定当前处于三幕中的哪一幕
-      const act = elapsed < 2350 ? 1 : elapsed < 4550 ? 2 : 3;
+      const act = elapsed < 2600 ? 1 : elapsed < 4900 ? 2 : 3;
       if (opts.onActChange) opts.onActChange(act, elapsed);
 
       ctx.save();
-      // 镜头炮火/口令/插旗物理微震
-      let shakeAmp = 0;
-      if (elapsed < 2350) shakeAmp = Math.max(0, Math.sin(elapsed * 0.014)) * 1.4;
-      else if (elapsed >= 2350 && elapsed < 3600) shakeAmp = 1.8;
-      else if (elapsed >= 5150 && elapsed < 5720) shakeAmp = (1 - (elapsed - 5150) / 570) * 6.2;
-      if (shakeAmp > 0.1) {
-        ctx.translate((Math.random() - 0.5) * shakeAmp * 2, (Math.random() - 0.5) * shakeAmp * 2);
+      if (videoReady) {
+        ctx.clearRect(0, 0, w, h);
+      } else {
+        const scenes = ensureFallbackScenes();
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#090a0d');
+        bg.addColorStop(0.55, '#2b1210');
+        bg.addColorStop(1, '#100a08');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const p1 = clamp01(elapsed / 2700);
+        const p2 = clamp01((elapsed - 2450) / 2600);
+        const p3 = clamp01((elapsed - 4750) / 2850);
+        if (elapsed < 2750) {
+          drawCoverScene(scenes[0], w, h, 1.02 + p1 * 0.10, -0.35 + p1 * 0.65, 0.15 - p1 * 0.25, 1);
+        }
+        if (elapsed >= 2450 && elapsed < 5100) {
+          const a2 = elapsed < 2750 ? clamp01((elapsed - 2450) / 300) : 1;
+          drawCoverScene(scenes[1], w, h, 1.03 + p2 * 0.10, -0.25 + p2 * 0.45, 0.2 - p2 * 0.45, a2);
+        }
+        if (elapsed >= 4750) {
+          const a3 = elapsed < 5100 ? clamp01((elapsed - 4750) / 350) : 1;
+          drawCoverScene(scenes[2], w, h, 1.14 - p3 * 0.12, 0.1 - p3 * 0.1, -0.26 + p3 * 0.32, a3);
+        }
       }
 
-      // 暗红战火渐变兜底底幕
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#090a0d');
-      bg.addColorStop(0.55, '#2b1210');
-      bg.addColorStop(1, '#100a08');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-
-      // 三幕 60 帧平滑推拉运镜与电影闪光交叉叠化转场
-      const p1 = clamp01(elapsed / 2500);
-      const p2 = clamp01((elapsed - 2200) / 2500);
-      const p3 = clamp01((elapsed - 4350) / 2650);
-
-      if (elapsed < 2520) {
-        drawCoverScene(scenes[0], w, h, 1.02 + p1 * 0.11, -0.35 + p1 * 0.65, 0.15 - p1 * 0.25, 1);
-      }
-      if (elapsed >= 2200 && elapsed < 4720) {
-        const a2 = elapsed < 2520 ? clamp01((elapsed - 2200) / 320) : 1;
-        drawCoverScene(scenes[1], w, h, 1.03 + p2 * 0.11, -0.25 + p2 * 0.45, 0.2 - p2 * 0.45, a2);
-      }
-      if (elapsed >= 4350) {
-        const a3 = elapsed < 4720 ? clamp01((elapsed - 4350) / 370) : 1;
-        drawCoverScene(scenes[2], w, h, 1.15 - p3 * 0.13, 0.1 - p3 * 0.1, -0.28 + p3 * 0.35, a3);
-      }
-
-      // 第一幕军号金红脉冲声波弧与战场枪焰光影
+      // 第一幕军号金红轻柔声波脉冲
       if (act === 1) {
-        const bx = w * 0.14;
-        const by = h * 0.32;
+        const bx = w * 0.135;
+        const by = h * 0.325;
         for (let i = 0; i < 3; i++) {
           const wave = ((elapsed * 0.002 + i * 0.33) % 1);
-          ctx.strokeStyle = `rgba(255, 224, 136, ${(1 - wave) * 0.48})`;
-          ctx.lineWidth = Math.max(1.5, 2.5 * unitS);
+          ctx.strokeStyle = `rgba(255, 224, 144, ${(1 - wave) * 0.38})`;
+          ctx.lineWidth = Math.max(1.4, 2.2 * unitS);
           ctx.beginPath();
-          ctx.arc(bx, by, (26 + wave * 88) * unitS, -0.78 + Math.PI, 0.78 + Math.PI);
+          ctx.arc(bx, by, (24 + wave * 82) * unitS, -0.75 + Math.PI, 0.75 + Math.PI);
           ctx.stroke();
         }
       }
 
-      // 第二幕空中斜穿曳光弹道与喊杀耀斑
+      // 第二幕空中斜穿高速曳光弹道
       if (act === 2) {
-        ctx.strokeStyle = 'rgba(255, 212, 128, 0.72)';
-        ctx.lineWidth = 2.2 * unitS;
-        for (let r = 0; r < 5; r++) {
-          const tx = w * ((0.25 + r * 0.17 + p2 * 0.72) % 1.12);
-          const ty = h * (0.18 + (r % 3) * 0.15);
+        const p2 = clamp01((elapsed - 2550) / 2350);
+        ctx.strokeStyle = 'rgba(255, 214, 134, 0.64)';
+        ctx.lineWidth = 2.0 * unitS;
+        for (let r = 0; r < 4; r++) {
+          const tx = w * ((0.24 + r * 0.21 + p2 * 0.78) % 1.12);
+          const ty = h * (0.19 + (r % 3) * 0.14);
           ctx.beginPath();
-          ctx.moveTo(tx - 62 * unitS, ty + 18 * unitS);
+          ctx.moveTo(tx - 58 * unitS, ty + 16 * unitS);
           ctx.lineTo(tx, ty);
           ctx.stroke();
         }
       }
 
-      // 幕间转场暖红战火光晕过渡
-      const flash1 = elapsed >= 2180 && elapsed <= 2550
-        ? Math.sin(((elapsed - 2180) / 370) * Math.PI) * 0.34
-        : 0;
-      const flash2 = elapsed >= 4350 && elapsed <= 4740
-        ? Math.sin(((elapsed - 4350) / 390) * Math.PI) * 0.32
-        : 0;
-      const flashAlpha = Math.max(flash1, flash2);
-      if (flashAlpha > 0.01) {
-        ctx.fillStyle = `rgba(255, 138, 62, ${flashAlpha})`;
-        ctx.fillRect(0, 0, w, h);
-      }
-
-      // 第三幕：5.15s 重鼓插旗高光冲击环与天际胜利礼炮焰火
-      if (elapsed >= 5150) {
-        const plantElapsed = elapsed - 5150;
-        const shock = Math.max(0, 1 - plantElapsed / 680);
+      // 第三幕：5.5s 起柔和暖金插旗光环与散射礼炮微粒（真实粒子光斑，非硬直辐射线）
+      if (elapsed >= 5500) {
+        const plantElapsed = elapsed - 5500;
+        const shock = Math.max(0, 1 - plantElapsed / 620);
         if (shock > 0) {
-          const rx = w * 0.44;
-          const ry = h * 0.25;
-          const rad = (1 - shock) * 260 * unitS;
-          ctx.strokeStyle = `rgba(255, 224, 132, ${shock * 0.78})`;
-          ctx.lineWidth = Math.max(2, 4 * shock * unitS);
+          const rx = w * 0.43;
+          const ry = h * 0.26;
+          const rad = (1 - shock) * 230 * unitS;
+          ctx.strokeStyle = `rgba(255, 226, 148, ${shock * 0.56})`;
+          ctx.lineWidth = Math.max(1.5, 3.2 * shock * unitS);
           ctx.beginPath();
           ctx.arc(rx, ry, rad, 0, Math.PI * 2);
           ctx.stroke();
         }
         [
           [w * 0.18, h * 0.22, 0],
-          [w * 0.80, h * 0.19, 210],
-          [w * 0.62, h * 0.15, 430],
-        ].forEach(([fx, fy, delayMs]) => {
+          [w * 0.80, h * 0.19, 220],
+          [w * 0.65, h * 0.16, 460],
+        ].forEach(([fx, fy, delayMs], groupIdx) => {
           const ft = plantElapsed - delayMs;
-          if (ft < 0 || ft > 1250) return;
-          const p = ft / 1250;
-          const rad = 18 + p * 98 * unitS;
-          const alpha = Math.max(0, 1 - p) * 0.85;
-          for (let ray = 0; ray < 14; ray++) {
-            const ang = (ray / 14) * Math.PI * 2;
-            ctx.strokeStyle = ray % 2 === 0 ? `rgba(255, 222, 118, ${alpha})` : `rgba(255, 106, 68, ${alpha})`;
-            ctx.lineWidth = 2.4 * unitS;
+          if (ft < 0 || ft > 1300) return;
+          const p = ft / 1300;
+          const ease = 1 - Math.pow(1 - p, 2.2);
+          const alpha = Math.max(0, 1 - p) * 0.78;
+          // 柔和暖辉光核心
+          const coreR = (16 + ease * 58) * unitS;
+          const halo = ctx.createRadialGradient(fx, fy, 1, fx, fy, coreR);
+          halo.addColorStop(0, `rgba(255, 238, 178, ${alpha * 0.34})`);
+          halo.addColorStop(0.55, `rgba(255, 162, 82, ${alpha * 0.12})`);
+          halo.addColorStop(1, 'rgba(255, 120, 60, 0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(fx, fy, coreR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 22 颗柔和散射下坠余烬微粒
+          for (let k = 0; k < 22; k++) {
+            const seed = groupIdx * 31 + k * 17;
+            const ang = ((k / 22) * Math.PI * 2) + ((seed % 7) - 3) * 0.04;
+            const dist = (10 + ease * (48 + (seed % 5) * 10)) * unitS;
+            const drop = p * p * 16 * unitS;
+            const px = fx + Math.cos(ang) * dist;
+            const py = fy + Math.sin(ang) * dist + drop;
+            const pr = Math.max(1.0, (2.2 - p * 1.1) * unitS);
+            ctx.fillStyle = k % 3 === 0 ? `rgba(255, 146, 86, ${alpha})` : `rgba(255, 228, 142, ${alpha})`;
             ctx.beginPath();
-            ctx.moveTo(fx + Math.cos(ang) * rad * 0.35, fy + Math.sin(ang) * rad * 0.35);
-            ctx.lineTo(fx + Math.cos(ang) * rad, fy + Math.sin(ang) * rad);
-            ctx.stroke();
+            ctx.arc(px, py, pr, 0, Math.PI * 2);
+            ctx.fill();
           }
         });
       }
 
-      // 动态轻盈探照光束与滚滚硝烟层、灼热飞溅火星
-      [0.18, 0.78].forEach((bx, idx) => {
-        const ang = -0.28 + Math.sin(elapsed * 0.0009 + idx * 1.9) * 0.28;
-        ctx.save();
-        ctx.translate(w * bx, h * 0.95);
-        ctx.rotate(ang);
-        const beam = ctx.createLinearGradient(0, 0, 0, -h * 1.15);
-        beam.addColorStop(0, 'rgba(255, 232, 186, 0.12)');
-        beam.addColorStop(1, 'rgba(255, 232, 186, 0)');
-        ctx.fillStyle = beam;
-        ctx.beginPath();
-        ctx.moveTo(-14, 0);
-        ctx.lineTo(-92, -h * 1.15);
-        ctx.lineTo(92, -h * 1.15);
-        ctx.lineTo(14, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      });
-
-      smokeClouds.forEach((sm) => {
-        const sx = (((sm.rx + elapsed * 0.00005 * sm.spd * 12) % 1.3) - 0.15) * w;
-        const sy = sm.ry * h;
-        const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, sm.r * unitS);
-        g.addColorStop(0, `rgba(24, 18, 16, ${sm.a})`);
-        g.addColorStop(1, 'rgba(24, 18, 16, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(sx, sy, sm.r * unitS, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
+      // 飘浮灼热火星微粒
       sparks.forEach((sp) => {
-        sp.x += sp.vx * unitS * 1.4;
-        sp.y += sp.vy * unitS * 1.25;
+        sp.x += sp.vx * unitS * 1.3;
+        sp.y += sp.vy * unitS * 1.2;
         if (sp.x < -10) sp.x = w + 10;
         if (sp.y < -10) sp.y = h + 10;
-        ctx.fillStyle = `rgba(255, 186, 82, ${sp.alpha})`;
+        ctx.fillStyle = `rgba(255, 192, 92, ${sp.alpha})`;
         ctx.beginPath();
         ctx.arc(sp.x, sp.y, sp.size * unitS, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // 映画胶片暗角压边烘托主角与文字对比
-      const vig = ctx.createRadialGradient(w * 0.5, h * 0.48, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      // 电影胶片轻柔压角暗晕
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.48, Math.min(w, h) * 0.32, w * 0.5, h * 0.5, Math.max(w, h) * 0.74);
       vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      vig.addColorStop(1, 'rgba(4, 5, 8, 0.58)');
+      vig.addColorStop(1, 'rgba(4, 5, 8, 0.42)');
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, w, h);
 
-      // 上下宽银幕黑色胶片遮幅
-      const barH = Math.round(h * 0.068);
+      // 上下 6.5% 宽银幕电影黑边遮幅
+      const barH = Math.round(h * 0.065);
       ctx.fillStyle = '#030406';
       ctx.fillRect(0, 0, w, barH);
       ctx.fillRect(0, h - barH, w, barH);
 
       ctx.restore();
 
-      if (elapsed >= DURATION_MS && !completeFired) {
+      if ((elapsed >= DURATION_MS || wallElapsed >= DURATION_MS + 1800) && !completeFired) {
         completeFired = true;
         opts.onComplete?.();
         return;
@@ -1105,6 +1105,11 @@
       alive = false;
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
+      if (videoEl) {
+        videoEl.removeEventListener('error', onVideoError);
+        videoEl.removeEventListener('ended', onVideoEnded);
+        try { videoEl.pause(); } catch {}
+      }
     };
   }
 
@@ -1113,6 +1118,7 @@
     root.id = 'zhantu-intro-root';
     root.innerHTML = `
       <section class="zi-splash" id="zi-splash">
+        <video id="zi-cinema-video" class="zi-cinema-video" muted playsinline autoplay preload="auto" poster="../assets/intro/scene-01-bugler-charge.jpg"></video>
         <canvas id="zi-sparks-canvas"></canvas>
         <button type="button" class="zi-cinema-sound-btn" id="zi-cinema-sound-btn" hidden>🔊 点击开启开场原声</button>
         <div class="zi-splash-center" id="zi-splash-center">
@@ -1501,8 +1507,11 @@
       audioCtrl.start();
 
       let lastAct = 0;
+      let cinemaElapsedMs = 0;
       stopCinema = startBerlinIntroCinema(root.querySelector('#zi-sparks-canvas'), {
+        videoEl: root.querySelector('#zi-cinema-video'),
         onActChange(act, elapsed) {
+          cinemaElapsedMs = elapsed;
           if (act !== lastAct) {
             lastAct = act;
             if (act === 1) {
@@ -1516,7 +1525,7 @@
               subZh.textContent = '红旗直插柏林国会大厦屋顶 · 胜利之旗迎风招展';
             }
           }
-          if (elapsed >= 5750 && !splashCenter.classList.contains('is-visible')) {
+          if (elapsed >= 6150 && !splashCenter.classList.contains('is-visible')) {
             splashCenter.classList.add('is-visible');
           }
         },
@@ -1527,7 +1536,7 @@
 
       soundBtn.onclick = (e) => {
         e.stopPropagation();
-        audioCtrl.unlockAt(performance.now() - cinemaStartMs);
+        audioCtrl.unlockAt(cinemaElapsedMs || (performance.now() - cinemaStartMs));
       };
     };
 

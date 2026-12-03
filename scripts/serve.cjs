@@ -25,6 +25,9 @@ const types = {
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
   '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.gif': 'image/gif',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.mp3': 'audio/mpeg',
@@ -87,13 +90,47 @@ function sendFile(response, request, file) {
         return;
       }
       const type = types[path.extname(file).toLowerCase()] || 'application/octet-stream';
-      const headers = {
+      const baseHeaders = {
         'Content-Type': type,
-        'Content-Length': stat.size,
+        'Accept-Ranges': 'bytes',
         'Cache-Control': type.startsWith('text/html') ? 'no-cache' : 'public, max-age=3600',
         'X-Content-Type-Options': 'nosniff',
       };
-      response.writeHead(200, headers);
+      const rangeHeader = request.headers.range;
+      if (rangeHeader) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(String(rangeHeader).trim());
+        if (!match || stat.size === 0 || (!match[1] && !match[2])) {
+          response.writeHead(416, { 'Content-Range': 'bytes */' + stat.size });
+          response.end();
+          return;
+        }
+        let start = match[1] ? Number(match[1]) : 0;
+        let end = match[2] ? Number(match[2]) : stat.size - 1;
+        if (!match[1] && match[2]) {
+          start = Math.max(0, stat.size - Number(match[2]));
+          end = stat.size - 1;
+        }
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start > end || end >= stat.size) {
+          response.writeHead(416, { 'Content-Range': 'bytes */' + stat.size });
+          response.end();
+          return;
+        }
+        response.writeHead(206, {
+          ...baseHeaders,
+          'Content-Range': 'bytes ' + start + '-' + end + '/' + stat.size,
+          'Content-Length': end - start + 1,
+        });
+        if (request.method === 'HEAD') {
+          response.end();
+          return;
+        }
+        fs.createReadStream(file, { start, end }).on('error', () => response.destroy()).pipe(response);
+        return;
+      }
+      response.writeHead(200, {
+        ...baseHeaders,
+        'Content-Length': stat.size,
+      });
       if (request.method === 'HEAD') {
         response.end();
         return;

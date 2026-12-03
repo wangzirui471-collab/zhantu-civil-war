@@ -20,6 +20,9 @@ async function main() {
     '.json': 'application/json; charset=utf-8',
     '.png': 'image/png',
     '.jpg': 'image/jpeg',
+    '.webp': 'image/webp',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm',
     '.svg': 'image/svg+xml',
     '.ico': 'image/x-icon',
     '.mp3': 'audio/mpeg',
@@ -30,7 +33,30 @@ async function main() {
       const rel = decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/^\/+/, '') || 'legacy-web/index.html';
       const file = path.resolve(ROOT, rel);
       const data = await fs.readFile(file);
-      res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      const ctype = mime[path.extname(file)] || 'application/octet-stream';
+      const range = req.headers.range;
+      if (range && /^bytes=(\d*)-(\d*)$/.test(range)) {
+        const [, sRaw, eRaw] = range.match(/^bytes=(\d*)-(\d*)$/);
+        let start = sRaw ? Number(sRaw) : 0;
+        let end = eRaw ? Number(eRaw) : data.length - 1;
+        if (!sRaw && eRaw) {
+          start = Math.max(0, data.length - Number(eRaw));
+          end = data.length - 1;
+        }
+        if (start <= end && end < data.length) {
+          const slice = data.subarray(start, end + 1);
+          res.writeHead(206, {
+            'Content-Type': ctype,
+            'Accept-Ranges': 'bytes',
+            'Content-Range': `bytes ${start}-${end}/${data.length}`,
+            'Content-Length': slice.length,
+            'Cache-Control': 'no-store',
+          });
+          res.end(slice);
+          return;
+        }
+      }
+      res.writeHead(200, { 'Content-Type': ctype, 'Accept-Ranges': 'bytes', 'Content-Length': data.length, 'Cache-Control': 'no-store' });
       res.end(data);
     } catch {
       res.writeHead(404); res.end();
