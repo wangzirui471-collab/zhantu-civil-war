@@ -3,7 +3,7 @@
 
   const sideColors = { ccp: '#a54f40', roc: '#406e82' };
   const sideNames = { ccp: '共产党', roc: '国民党' };
-  const profileLabels = { infantry: '步', artillery: '炮', mobile: '机', mixed: '混' };
+  const profileLabels = { infantry: '步', artillery: '炮', mobile: '机', mixed: '混', navy: '海', air: '空', armor: '装' };
   const regionNames = { northeast: '东北', north: '华北', east: '华东', central: '中原',
     south: '华南', southwest: '西南', northwest: '西北', taiwan: '台湾' };
   const orderStyles = {
@@ -106,12 +106,47 @@
   }
 
   function shortUnitName(unit) {
-    const type = unit.name.match(/第[一二三四五六七八九十百〇0-9]+(?:纵队|兵团|集团军|军|师|旅|团)/g);
+    const raw = String(unit.name || '');
+    const type = raw.match(/第[一二三四五六七八九十百〇0-9]+(?:纵队|兵团|集团军群?|装甲集团军|装甲军|军|师|旅|团)/g);
     if (unit.parent) {
-      const child = unit.name.match(/[· ]([一二三四五六七八九十0-9]+(?:师|团))/g);
+      const child = raw.match(/[· ]([一二三四五六七八九十0-9]+(?:师|团))/g);
       if (child) return child.map((part) => part.trim()).join(' · ');
     }
-    return type?.at(-1) || unit.name.replace(/总司令部|指挥所/g, '部');
+    if (type?.at(-1)) {
+      const matched = type.at(-1);
+      if (matched.length <= 6) return matched;
+      return matched
+        .replace(/装甲集团军$/, '装甲军')
+        .replace(/集团军群$/, '集军群')
+        .replace(/集团军$/, '集军');
+    }
+    const compact = raw
+      .replace(/^(?:美国|英国|德国|日本|苏联|法国|意大利|美军|英军|德军|日军|苏军|法军|意军)·?/g, '')
+      .replace(/^(?:美国|英国|德国|日本|苏联|法国|意大利|美军|英军|德军|日军|苏军|法军|意军)·?/g, '')
+      .replace(/[（(][^）)]*[）)]/g, '')
+      .replace(/太平洋第?38\/58快速航母特混舰队/g, '第58航母特混')
+      .replace(/美?太平洋战区?陆战(?:队|军)/g, '太平洋陆战')
+      .replace(/西南太平洋战区/g, '西南太军')
+      .replace(/太平洋战区舰队/g, '太平洋舰')
+      .replace(/地中海与西西里.*/g, '地中海守军')
+      .replace(/突尼斯防线.*/g, '突尼斯防线')
+      .replace(/突尼斯第.*/g, '突尼斯守军')
+      .replace(/本土罗马.*/g, '罗马守备军')
+      .replace(/法属北非.*/g, '法属北非军')
+      .replace(/快速航母特混舰队|航母特混舰队/g, '航母特混')
+      .replace(/机动航空舰队/g, '机动舰队')
+      .replace(/防卫集团军/g, '防卫军')
+      .replace(/装甲集团军/g, '装甲军')
+      .replace(/摩托化军团/g, '摩步军')
+      .replace(/非洲装甲军/g, '非洲军')
+      .replace(/沙漠集团军/g, '沙漠军')
+      .replace(/远东方面军/g, '远东军')
+      .replace(/中央方面军/g, '中央军')
+      .replace(/乌克兰方面军/g, '乌方面军')
+      .replace(/总司令部|指挥所/g, '部')
+      .replace(/^·+|·+$/g, '')
+      .trim();
+    return compact.length > 7 ? compact.slice(0, 7) : (compact || raw);
   }
 
   function mount(canvas, data, handlers) {
@@ -485,7 +520,7 @@
     // ── 🛰️ 多源全球高清地图瓦片引擎（卫星 / 国家地理地形 / 3D立体晕渲 / OpenTopoMap等高线，三战区通用、360°无限循环、零偏差重投影、离线无缝降级）──
     const TILE_PROVIDERS = {
       satellite: {
-        maxZ: 12,
+        maxZ: 10,
         dark: true,
         url: (z, x, y) => 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x,
       },
@@ -509,6 +544,7 @@
       },
     };
     const satTileCache = new Map();
+    const satBaseCache = new Map();
     const SAT_TILE_MAX = 420;
     const tileLat = (ty, n) => Math.atan(Math.sinh(Math.PI * (1 - (2 * ty) / n))) * 180 / Math.PI;
     const latToTileY = (lat, n) => {
@@ -522,10 +558,12 @@
       const wx = ((tx % n) + n) % n;
       if (ty < 0 || ty >= n) return null;
       const key = styleId + ':' + z + '/' + wx + '/' + ty;
-      let entry = satTileCache.get(key);
+      let entry = satTileCache.get(key) || satBaseCache.get(key);
       if (entry) {
-        satTileCache.delete(key);
-        satTileCache.set(key, entry);
+        if (satTileCache.has(key)) {
+          satTileCache.delete(key);
+          satTileCache.set(key, entry);
+        }
         return entry;
       }
       if (satTileCache.size >= SAT_TILE_MAX) {
@@ -536,6 +574,7 @@
       img.crossOrigin = 'anonymous';
       entry = { img, ready: false, failed: false, z, wx, ty };
       satTileCache.set(key, entry);
+      if (z <= 7) satBaseCache.set(key, entry);
       img.onload = () => {
         entry.ready = true;
         backgroundKey = undefined;
@@ -576,13 +615,14 @@
             ctx.drawImage(tile.img, x0 - 0.8, y0 - 0.8, dw + 1.6, dh + 1.6);
             drawnAny = true;
           } else {
+            let drewParent = false;
             for (let pz = targetZ - 1; pz >= 2; pz--) {
               const shift = targetZ - pz;
               const ptx = Math.floor(tx / (1 << shift));
               const pty = ty >> shift;
               const pn = 1 << pz;
               const pKey = styleId + ':' + pz + '/' + (((ptx % pn) + pn) % pn) + '/' + pty;
-              const pEntry = satTileCache.get(pKey);
+              const pEntry = satTileCache.get(pKey) || satBaseCache.get(pKey);
               if (pEntry?.ready) {
                 const pLonW = (ptx / pn) * 360 - 180;
                 const pLonE = ((ptx + 1) / pn) * 360 - 180;
@@ -594,8 +634,14 @@
                 const sh = ((latN - latS) / (pLatN - pLatS)) * pEntry.img.height;
                 ctx.drawImage(pEntry.img, sx, sy, sw, sh, x0 - 0.5, y0 - 0.5, dw + 1, dh + 1);
                 drawnAny = true;
+                drewParent = true;
                 break;
               }
+            }
+            if (!drewParent && targetZ > 3) {
+              const baseZ = Math.max(3, targetZ - 3);
+              const baseShift = targetZ - baseZ;
+              getOnlineTile(styleId, baseZ, Math.floor(tx / (1 << baseShift)), ty >> baseShift);
             }
           }
         }
@@ -2464,26 +2510,43 @@
           // 每支纵队有自己的兵模和可点击区域；小人数量按该驻地的实际基层兵力计算。
           const localCount = localStrength.get(unit.id + '|' + unit.city) ?? (parentIds.has(unit.id) ? 0 : unit.strength);
           const strength = Math.max(0, (groupStrength || localCount) - (shownChildren.get(unit.id + '|' + unit.city) || 0));
-          const gridKey = Math.round(ux / 54) + ',' + Math.round(uy / 54);
-          if (show3D && strength > 0 && idx === 0 && (focused || camera.zoom >= 52 || !spriteGrid.has(gridKey))) {
+          const isAirUnit = unit.category === 'air' || unit.branch === 'air';
+          const isNavyUnit = unit.category === 'navy' || unit.branch === 'navy';
+          const spriteUx = isNavyUnit && !(unit.camp?.distKm > 0)
+            ? clamp(ux + 28, 42, Math.max(42, width - 80))
+            : isAirUnit && !(unit.camp?.distKm > 0)
+              ? clamp(ux - 18, 42, Math.max(42, width - 80))
+              : ux;
+          const spriteUy = isNavyUnit && !(unit.camp?.distKm > 0)
+            ? uy - 10
+            : isAirUnit && !(unit.camp?.distKm > 0)
+              ? uy - 24
+              : uy;
+          const gridChannel = isNavyUnit ? 'sea|' : isAirUnit ? 'air|' : 'land|';
+          const gridKey = gridChannel + Math.round(spriteUx / 54) + ',' + Math.round(spriteUy / 54);
+          const allowSprite = idx === 0 || isNavyUnit || isAirUnit || focused;
+          if (show3D && strength > 0 && allowSprite && (focused || camera.zoom >= 52 || !spriteGrid.has(gridKey))) {
             spriteGrid.add(gridKey);
             const battle = state.battles?.[unit.order?.target] || state.battles?.[unit.city];
             const action = globalThis.CivilWarHuman3D.orderAction(unit, Boolean(battle), nightMode);
             const gSet = globalThis.GameSettings || { modelScale: 1, maxModelsMacro: 4 };
-            const size = Math.round((national ? 22 : zoomLevel() === 'detail' ? 44 : 34) * (gSet.modelScale || 1));
+            const baseSize = Math.round((national ? 22 : zoomLevel() === 'detail' ? 44 : 34) * (gSet.modelScale || 1));
+            const size = isNavyUnit ? Math.round(baseSize * 1.48) : isAirUnit ? Math.round(baseSize * 1.28) : baseSize;
             const rawCount = globalThis.CivilWarHuman3D.iconCount(strength);
             // 宏观与中景视角严格限制单队兵模上限，杜绝低地国家/三八线堆出几十排兵模高墙；局部放大后再逐步展开阵型
             const macroCap = Math.max(1, gSet.maxModelsMacro || 4);
-            const count = camera.zoom < 26
-              ? Math.min(rawCount, 2)
-              : camera.zoom < 62
-                ? Math.min(rawCount, macroCap)
-                : camera.zoom < 105
-                  ? Math.min(rawCount, Math.min(macroCap, 4))
-                  : Math.min(rawCount, 8);
+            const count = isNavyUnit
+              ? (strength >= 100000 ? 2 : 1)
+              : isAirUnit
+                ? Math.min(3, Math.max(1, Math.ceil(strength / 45000)))
+                : camera.zoom < 26
+                  ? Math.min(rawCount, 2)
+                  : camera.zoom < 62
+                    ? Math.min(rawCount, macroCap)
+                    : camera.zoom < 105
+                      ? Math.min(rawCount, Math.min(macroCap, 4))
+                      : Math.min(rawCount, 8);
             const columns = Math.min(count, 4);
-            const isAirUnit = unit.category === 'air' || unit.branch === 'air';
-            const isNavyUnit = unit.category === 'navy' || unit.branch === 'navy';
             const soldierKind = isAirUnit
               ? (unit.aircraftModel || unit.modelKind || 'aircraft')
               : isNavyUnit
@@ -2491,17 +2554,29 @@
                 : (unit.nationModel || 'human');
             const sprite = humanRenderer.frame(unit.side, !['idle', 'hold', 'sleep'].includes(action), now, soldierKind, action, unit.group || '');
             for (let n = 0; n < count; n++) {
-              const px = ux + (n % columns - (columns - 1) / 2) * size * .58;
-              const py = uy - size - 12 - Math.floor(n / columns) * size * .54;
-              // 柔和椭圆形地面接触阴影，杜绝浮空与前后排视觉粘连
+              const stepX = isNavyUnit ? size * 0.62 : size * 0.58;
+              const px = spriteUx + (n % columns - (columns - 1) / 2) * stepX;
+              const py = spriteUy - size - (isNavyUnit ? 4 : isAirUnit ? 14 : 12) - Math.floor(n / columns) * size * .54;
+              // 柔和椭圆形地面或海面接触阴影，杜绝浮空与前后排视觉粘连
               brush.save();
-              brush.fillStyle = 'rgba(0, 0, 0, 0.28)';
+              brush.fillStyle = isNavyUnit ? 'rgba(8, 28, 44, 0.34)' : isAirUnit ? 'rgba(0, 0, 0, 0.18)' : 'rgba(0, 0, 0, 0.28)';
               brush.beginPath();
-              brush.ellipse(px, py + size * 0.90, size * 0.24, size * 0.08, 0, 0, Math.PI * 2);
+              brush.ellipse(
+                px,
+                py + size * (isNavyUnit ? 0.80 : isAirUnit ? 0.94 : 0.90),
+                size * (isNavyUnit ? 0.34 : isAirUnit ? 0.28 : 0.24),
+                size * 0.08,
+                0, 0, Math.PI * 2
+              );
               brush.fill();
               brush.restore();
-              drawCroppedSprite(sprite, px - size / 2, py, size, size);
-              hitCards.push({ unit, stack: [unit.id], figureHit: true, spriteHit: true, left: px - size * .23, top: py + size * .12, width: size * .46, height: size * .77 });
+              if (isNavyUnit || isAirUnit) {
+                brush.drawImage(sprite, px - size / 2, py, size, size);
+                hitCards.push({ unit, stack: [unit.id], figureHit: true, spriteHit: true, left: px - size * .38, top: py + size * .14, width: size * .76, height: size * .72 });
+              } else {
+                drawCroppedSprite(sprite, px - size / 2, py, size, size);
+                hitCards.push({ unit, stack: [unit.id], figureHit: true, spriteHit: true, left: px - size * .23, top: py + size * .12, width: size * .46, height: size * .77 });
+              }
             }
             // 编制缺少实际车辆数时 unitTanks / unitArtillery 是估算，不能作为逐辆实有数。
             const tanks = (isAirUnit || isNavyUnit) ? 0 : globalThis.CivilWarHuman3D.tankIcons(globalThis.CivilWarHuman3D.unitTanks(unit));
@@ -2555,31 +2630,71 @@
             : clamp(brush.measureText(label).width + 20, status ? 82 : 58, 132);
           const cardHeight = national ? 18 : 28;
 
-          const choices = idx === 0
+          const cardCx = isNavyUnit ? spriteUx : ux;
+          const cardCy = isNavyUnit ? spriteUy : uy;
+          const ringOffsets = isNavyUnit
             ? [
-              [ux - cardWidth / 2, uy + 8], [ux + 12, uy + 6], [ux - cardWidth - 12, uy + 6],
-              [ux - cardWidth / 2, uy + 38], [ux - cardWidth / 2, uy - 36],
-              [ux + 14, uy - 30], [ux - cardWidth - 14, uy - 30],
-              [ux + 14, uy + 38], [ux - cardWidth - 14, uy + 38],
-              [ux - cardWidth / 2, uy + 68], [ux - cardWidth / 2, uy - 66],
+              [14, -10], [18, 12], [-cardWidth / 2, 10], [14, -40], [-cardWidth - 12, -10],
+              [-cardWidth / 2, 40], [18, 42], [-cardWidth / 2, -40], [-cardWidth - 14, 12], [-cardWidth - 14, -40],
+              [cardWidth * 0.45 + 16, -24], [cardWidth * 0.45 + 16, 22], [-cardWidth - 26, 36], [18, -72], [-cardWidth / 2, -72],
+              [-cardWidth / 2, 72], [28, 70], [-cardWidth - 28, -42], [44, 2], [-cardWidth - 44, 2],
+              [24, -102], [-cardWidth / 2, 102], [-cardWidth / 2, -102], [-cardWidth - 40, 68],
             ]
-            : [
-              [ux - cardWidth / 2, uy + 8], [ux - cardWidth / 2, uy + 38], [ux - cardWidth / 2, uy - 36],
-              [ux + 12, uy + 6], [ux - cardWidth - 12, uy + 6],
-              [ux + 14, uy + 38], [ux - cardWidth - 14, uy + 38],
-              [ux + 14, uy - 30], [ux - cardWidth - 14, uy - 30],
-              [ux - cardWidth / 2, uy + 68], [ux - cardWidth / 2, uy - 66],
-            ];
+            : idx === 0
+              ? [
+                [-cardWidth / 2, 8], [14, 6], [-cardWidth - 14, 6],
+                [-cardWidth / 2, 38], [-cardWidth / 2, -36],
+                [16, -32], [-cardWidth - 16, -32],
+                [16, 38], [-cardWidth - 16, 38],
+                [-cardWidth / 2, 68], [-cardWidth / 2, -66],
+                [32, -64], [-cardWidth - 32, -64],
+                [32, 68], [-cardWidth - 32, 68],
+                [48, -14], [-cardWidth - 48, -14],
+                [48, 22], [-cardWidth - 48, 22],
+                [-cardWidth / 2, 98], [-cardWidth / 2, -96],
+                [56, -46], [-cardWidth - 56, -46], [56, 54],
+              ]
+              : [
+                [-cardWidth / 2, 8], [-cardWidth / 2, 38], [-cardWidth / 2, -36],
+                [14, 6], [-cardWidth - 14, 6],
+                [16, 38], [-cardWidth - 16, 38],
+                [16, -32], [-cardWidth - 16, -32],
+                [-cardWidth / 2, 68], [-cardWidth / 2, -66],
+                [32, 68], [-cardWidth - 32, 68],
+                [32, -64], [-cardWidth - 32, -64],
+                [48, 22], [-cardWidth - 48, 22],
+                [48, -14], [-cardWidth - 48, -14],
+                [-cardWidth / 2, 98], [-cardWidth / 2, -96],
+                [56, 54], [-cardWidth - 56, 54], [56, -46],
+              ];
+          const choices = ringOffsets.map(([dx, dy]) => [cardCx + dx, cardCy + dy]);
 
           const collides = ([left, top]) => hitCards.find((rect) => !rect.figureHit
             && left < rect.left + rect.width + 4 && left + cardWidth > rect.left - 4
             && top < rect.top + rect.height + 4 && top + cardHeight > rect.top - 4);
-          const fit = choices.find((pt) => pt[0] > 2 && pt[1] > 4 && pt[0] + cardWidth < width - 2 && pt[1] + cardHeight < height - 4 && !collides(pt));
-          // 无论缩放层级，凡找不到空位（非聚焦牌）一律自动并进最近同阵营主机牌，彻底根除字压字重叠
+          const inBounds = ([left, top]) => left > 2 && top > 4 && left + cardWidth < width - 2 && top + cardHeight < height - 4;
+          const overlapArea = ([left, top]) => {
+            let area = 0;
+            for (const rect of hitCards) {
+              if (rect.figureHit) continue;
+              const ox = Math.max(0, Math.min(left + cardWidth + 4, rect.left + rect.width + 4) - Math.max(left, rect.left));
+              const oy = Math.max(0, Math.min(top + cardHeight + 4, rect.top + rect.height + 4) - Math.max(top, rect.top));
+              if (ox > 0 && oy > 0) area += ox * oy;
+            }
+            return area;
+          };
+          const fit = choices.find((pt) => inBounds(pt) && !collides(pt));
+          const sameDomainHost = (rect) => !rect.figureHit
+            && rect.unit?.side === unit.side
+            && Boolean(rect.unit?.category === 'navy' || rect.unit?.branch === 'navy') === isNavyUnit
+            && Boolean(rect.unit?.category === 'air' || rect.unit?.branch === 'air') === isAirUnit;
+          // 无论缩放层级，凡找不到空位（非聚焦牌）一律自动并进最近同阵营同军种主机牌，彻底根除字压字重叠
           if (!fit && !focused) {
-            const host = collides(choices[0]) || hitCards.find((rect) => !rect.figureHit && rect.unit?.side === unit.side
-              && Math.hypot((rect.left + rect.width / 2) - ux, (rect.top + rect.height / 2) - uy) < 128);
-            if (host && host.unit?.side === unit.side) {
+            const c0 = collides(choices[0]);
+            const host = (c0 && sameDomainHost(c0) ? c0 : null)
+              || hitCards.find((rect) => sameDomainHost(rect)
+                && Math.hypot((rect.left + rect.width / 2) - cardCx, (rect.top + rect.height / 2) - cardCy) < 128);
+            if (host) {
               if (!host.stack.includes(unit.id)) host.stack.push(unit.id);
               const n = host.stack.length;
               brush.save();
@@ -2596,7 +2711,20 @@
               return;
             }
           }
-          const [left, top] = fit || choices[0];
+          let fallbackPt = choices[0];
+          if (!fit) {
+            const validChoices = choices.filter(inBounds);
+            const pool = validChoices.length ? validChoices : choices;
+            let bestArea = Infinity;
+            for (const pt of pool) {
+              const a = overlapArea(pt);
+              if (a < bestArea) {
+                bestArea = a;
+                fallbackPt = pt;
+              }
+            }
+          }
+          const [left, top] = fit || fallbackPt;
 
           brush.beginPath();
           brush.moveTo(cx, cy);
@@ -2631,9 +2759,9 @@
           }
 
           if (!national) {
-            brush.font = '500 9px "Microsoft YaHei UI", sans-serif';
+            brush.font = '500 10px "Microsoft YaHei UI", sans-serif';
             const believed = unit.side === state.player ? groupStrength : Math.round(groupStrength / 100) * 100;
-            const badge = profileLabels[unit.profile || unit.branch] || '步';
+            const badge = profileLabels[unit.category || unit.profile || unit.branch] || '步';
             brush.fillStyle = '#e6e0c8';
             brush.fillText((status || badge) + ' · ' + (unit.side === state.player ? '' : '约') + round.format(believed), left + 5, top + 20.5, cardWidth - 10);
             const org = Number.isFinite(unit.org) ? Math.max(0, Math.min(100, unit.org)) : 100;
@@ -3802,6 +3930,8 @@
       }
     }, { passive: false });
     let drawFrontMode = false;
+    let hoveredBubbleCity = '';
+    let lastHoverRedraw = null;
     canvas.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
       const where = coordinates(event);
@@ -3829,19 +3959,19 @@
           pointer.end = xy;
           hoverPoint = xy;
           highlightedCity = nearest(...xy, 36)?.id;
-          draw();
+          scheduleDraw();
           return;
         }
         if (pointer.marquee) {
           pointer.end = xy;
-          draw();
+          scheduleDraw();
           return;
         }
         if (pointer.unit) {
           pointer.end = xy;
           hoverPoint = xy;
           highlightedCity = nearest(...xy, 23)?.id;
-          draw();
+          scheduleDraw();
           return;
         }
         camera.lon = normalizeLon(pointer.lon - dx / camera.zoom / .76);
@@ -3856,7 +3986,14 @@
       hoverPoint = xy;
       canvas.title = bubble ? (city?.name || '') + ' 交战中（悬停查看修正）'
         : unit ? unit.name + ' · ' + (sideNames[unit.side] || '') + ' · ' + city?.name : city?.name || '';
-      if (highlightedCity !== city?.id || city && (selection.unit || bubble)) { highlightedCity = city?.id; draw(); }
+      const nextBubbleCity = bubble?.cityId || '';
+      const hoverMovedEnough = !lastHoverRedraw || Math.hypot(xy[0] - lastHoverRedraw[0], xy[1] - lastHoverRedraw[1]) > 8;
+      if (highlightedCity !== city?.id || hoveredBubbleCity !== nextBubbleCity || (city && (selection.unit || bubble) && hoverMovedEnough)) {
+        highlightedCity = city?.id;
+        hoveredBubbleCity = nextBubbleCity;
+        lastHoverRedraw = xy;
+        scheduleDraw();
+      }
     });
     canvas.addEventListener('pointerup', (event) => {
       if (!pointer) return;

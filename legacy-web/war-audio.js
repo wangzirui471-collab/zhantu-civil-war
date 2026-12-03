@@ -480,9 +480,36 @@
     document.addEventListener('pointerdown', unlockOnce, true);
     document.addEventListener('keydown', unlockOnce, true);
 
+    let lastPointerBtn = null;
+    let lastPointerAt = 0;
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const btn = e.target?.closest?.(
+          'button, [role="button"], summary, .zi-leader-card, .zi-tab, .zi-action-btn, .unit-row, .city-row, .tab-btn, .nav-btn, .speed-btn, .cmd-btn, .link-button'
+        );
+        if (!btn) return;
+        const kind = classifyElement(btn);
+        if (kind) {
+          lastPointerBtn = btn;
+          lastPointerAt = performance.now();
+          play(kind);
+        }
+      },
+      true
+    );
+
     document.addEventListener(
       'click',
       (e) => {
+        const btn = e.target?.closest?.(
+          'button, [role="button"], select, input[type="checkbox"], input[type="radio"], input[type="range"], summary, .zi-leader-card, .zi-tab, .zi-action-btn, .unit-row, .city-row, .tab-btn, .nav-btn, .speed-btn, .cmd-btn, .link-button'
+        );
+        if (e.detail > 0 && btn && btn === lastPointerBtn && performance.now() - lastPointerAt < 260) {
+          lastPointerBtn = null;
+          return;
+        }
         const kind = classifyElement(e.target);
         if (kind) play(kind);
       },

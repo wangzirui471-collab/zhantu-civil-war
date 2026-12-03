@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
+require('../legacy-web/models-3d.js');
 const Human3D = require('../legacy-web/human-3d.js');
 
 test('兵力与重装备按统帅指定比例换算：5000人/兵、5坦克/标、3飞机/标、1舰/标', () => {
@@ -127,7 +128,7 @@ test('新增 12 款非洲与太平洋战区单兵及海陆空三维兵模网格�
   for (const kind of newSoldiers) {
     for (const act of ['idle', 'march', 'fire']) {
       const built = Human3D.buildKindScene(kind, kind.includes('uk') || kind.includes('usa') ? 'ccp' : 'roc', act, 1.1, '');
-      assert.ok(built.tris >= 400, `${kind}/${act} 三角面应 >= 400`);
+      assert.ok(built.tris >= 9000, `${kind}/${act} 三角面应 >= 9000，当前 ${built.tris}`);
       let minY = Infinity;
       for (let i = 0; i < built.data.length; i += 11) {
         assert.ok(Number.isFinite(built.data[i]) && Number.isFinite(built.data[i + 1]) && Number.isFinite(built.data[i + 2]));
@@ -136,14 +137,57 @@ test('新增 12 款非洲与太平洋战区单兵及海陆空三维兵模网格�
       assert.ok(minY >= -0.025, `${kind}/${act} 不得穿入地面`);
     }
   }
-  const newVehicles = ['tiger_desert', 'crusader', 'm13_40', 'lvt_amtrac', 'sherman_pacific', 'hellcat', 'essex_cv'];
-  for (const kind of newVehicles) {
+  const newVehicles = [
+    ['tiger_desert', 1000], ['crusader', 1000], ['m13_40', 1000],
+    ['lvt_amtrac', 1000], ['sherman_pacific', 1000], ['hellcat', 1000],
+    ['essex_cv', 1200], ['uboat', 400],
+    ['churchill', 1000], ['chiha', 1000], ['stuka', 1000], ['il2', 1000], ['p40', 1000],
+  ];
+  for (const [kind, minTris] of newVehicles) {
     for (const act of ['idle', 'attack']) {
-      const built = Human3D.buildKindScene(kind, kind === 'tiger_desert' || kind === 'm13_40' ? 'roc' : 'ccp', act, 0.8, '');
-      assert.ok(built.tris >= 120, `${kind}/${act} 三角面应 >= 120，当前 ${built.tris}`);
+      const built = Human3D.buildKindScene(kind, kind === 'tiger_desert' || kind === 'm13_40' || kind === 'uboat' ? 'roc' : 'ccp', act, 0.8, '');
+      assert.ok(built.tris >= minTris, `${kind}/${act} 三角面应 >= ${minTris}，当前 ${built.tris}`);
+      let minY = Infinity;
       for (let i = 0; i < built.data.length; i += 11) {
         assert.ok(Number.isFinite(built.data[i]) && Number.isFinite(built.data[i + 1]) && Number.isFinite(built.data[i + 2]));
+        if (built.data[i + 1] < minY) minY = built.data[i + 1];
       }
+      assert.ok(minY >= -0.025, `${kind}/${act} 不得穿入地面`);
+    }
+  }
+});
+
+test('15 套写实重装模型库与多国历史枪械单兵网格完整无坏值无穿地', () => {
+  const externalKinds = [
+    'tank', 'light_tank', 'heavy_tank', 'amphibious_tank', 'armored_scout',
+    'artillery', 'rocket', 'self_propelled_artillery', 'self_propelled_at', 'self_propelled_aa',
+    'mechanized', 'motorized', 'armored_train', 'aircraft', 'warship',
+  ];
+  for (const kind of externalKinds) {
+    assert.ok(globalThis.CivilWarModels3D?.[kind], `外部写实模型库应包含 ${kind}`);
+    const built = Human3D.buildKindScene(kind, 'ccp', 'idle', 0.9, '');
+    assert.ok(built.tris >= 900, `${kind} 写实外部建模三角面应 >= 900，当前 ${built.tris}`);
+    let minY = Infinity;
+    for (let i = 0; i < built.data.length; i += 11) {
+      assert.ok(Number.isFinite(built.data[i]) && Number.isFinite(built.data[i + 1]) && Number.isFinite(built.data[i + 2]));
+      if (built.data[i + 1] < minY) minY = built.data[i + 1];
+    }
+    assert.ok(minY >= -0.025, `${kind} 不得穿入地面以下，实际 minY=${minY}`);
+  }
+  const gunVariants = [
+    ['ccp', 'usa'], ['ccp', 'usa_usmc'], ['ccp', 'ussr'],
+    ['ccp', 'uk_desert'], ['roc', 'ger_dak'], ['roc', 'ita_africa'], ['ccp', 'kpa'],
+  ];
+  for (const [side, variant] of gunVariants) {
+    for (const act of ['idle', 'march', 'fire']) {
+      const built = Human3D.buildKindScene('human', side, act, 1.0, variant);
+      assert.ok(built.tris >= 9000, `${variant}/${act} 多国历史枪械单兵三角面充足`);
+      let minY = Infinity;
+      for (let i = 0; i < built.data.length; i += 11) {
+        assert.ok(Number.isFinite(built.data[i]) && Number.isFinite(built.data[i + 1]) && Number.isFinite(built.data[i + 2]));
+        if (built.data[i + 1] < minY) minY = built.data[i + 1];
+      }
+      assert.ok(minY >= -0.025, `${variant}/${act} 不得穿入地面以下，实际 minY=${minY}`);
     }
   }
 });

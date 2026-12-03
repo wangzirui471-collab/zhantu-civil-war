@@ -513,50 +513,270 @@
     return list;
   }
 
-  function playIntroFanfare() {
-    if (window.WarAudio) {
-      window.WarAudio.play('splash');
+  function createIntroAudioController(onNeedGesture) {
+    const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+    let ctx = null;
+    let master = null;
+    let voiceEl = null;
+    let disposed = false;
+    let needGesture = false;
+    const played = { act1: false, act2: false, act3: false };
+    const timers = [];
+
+    function ensureCtx() {
+      if (disposed || !AC) return null;
+      if (!ctx) {
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = 0.92;
+        master.connect(ctx.destination);
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(() => {
+          if (!disposed && ctx && ctx.state === 'running' && needGesture) {
+            needGesture = false;
+            onNeedGesture?.(false);
+          }
+        }).catch(() => {});
+      }
+      if (ctx.state === 'suspended') {
+        if (!needGesture) {
+          needGesture = true;
+          onNeedGesture?.(true);
+        }
+      } else if (needGesture) {
+        needGesture = false;
+        onNeedGesture?.(false);
+      }
+      return ctx;
     }
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ctx = new AC();
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      const now = ctx.currentTime + 0.05;
 
-      // 战鼓三连重击
-      [0, 0.44, 0.92].forEach((offset, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(idx === 2 ? 108 : 88, now + offset);
-        osc.frequency.exponentialRampToValueAtTime(32, now + offset + 0.38);
-        gain.gain.setValueAtTime(0.45, now + offset);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.42);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(now + offset);
-        osc.stop(now + offset + 0.45);
-      });
+    // 预先缓存加载俄语冲锋口令音频，确保第二幕卡点零延迟触发且立即产生有效请求
+    const preloadedVoice = (() => {
+      try {
+        const a = new Audio('../assets/audio/voice/intro_comrades_forward_ru.mp3');
+        a.preload = 'auto';
+        return a;
+      } catch {
+        return null;
+      }
+    })();
 
-      // 冲锋军号铜管三音主旋律 + 宏大底音和弦
-      [146.83, 220.0, 293.66, 369.99, 440.0].forEach((freq) => {
-        const osc = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, now + 0.96);
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(420, now + 0.96);
-        filter.frequency.linearRampToValueAtTime(1850, now + 1.75);
-        filter.frequency.linearRampToValueAtTime(920, now + 3.15);
-        gain.gain.setValueAtTime(0.001, now + 0.96);
-        gain.gain.linearRampToValueAtTime(0.055, now + 1.38);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 3.25);
-        osc.connect(filter).connect(gain).connect(ctx.destination);
-        osc.start(now + 0.96);
-        osc.stop(now + 3.3);
+    function addTone(freq, endFreq, dur, type, vol, delay = 0) {
+      const ac = ensureCtx();
+      if (!ac || !master || ac.state !== 'running' || disposed) return;
+      const t = ac.currentTime + delay;
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = type || 'sawtooth';
+      osc.frequency.setValueAtTime(Math.max(25, freq), t);
+      if (endFreq && endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(25, endFreq), t + dur);
+      }
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + Math.min(0.015, dur * 0.2));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g).connect(master);
+      osc.start(t);
+      osc.stop(t + dur + 0.03);
+    }
+
+    function addNoise(dur, filterType, fStart, fEnd, vol, delay = 0, q = 1.4) {
+      const ac = ensureCtx();
+      if (!ac || !master || ac.state !== 'running' || disposed) return;
+      const len = Math.max(256, Math.floor(ac.sampleRate * dur));
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      const flt = ac.createBiquadFilter();
+      flt.type = filterType || 'bandpass';
+      const t = ac.currentTime + delay;
+      flt.frequency.setValueAtTime(Math.max(40, fStart), t);
+      if (fEnd && fEnd !== fStart) flt.frequency.exponentialRampToValueAtTime(Math.max(40, fEnd), t + dur);
+      flt.Q.value = q;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol, t + Math.min(0.02, dur * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(flt).connect(g).connect(master);
+      src.start(t);
+      src.stop(t + dur + 0.03);
+    }
+
+    function playAct1() {
+      if (played.act1 || disposed) return;
+      const ac = ensureCtx();
+      if (!ac || ac.state !== 'running') return;
+      played.act1 = true;
+      // 战鼓重击
+      [0, 0.36, 0.72].forEach((d, idx) => {
+        addTone(idx === 2 ? 105 : 86, 32, 0.36, 'sine', 0.36, d);
+        addNoise(0.18, 'lowpass', 360, 90, 0.22, d);
       });
-    } catch {}
+      // 苏式高亮铜管冲锋军号
+      const bugle = [
+        [329.63, 0.06, 0.16],
+        [440.0, 0.24, 0.16],
+        [523.25, 0.42, 0.16],
+        [659.25, 0.60, 0.26],
+        [587.33, 0.88, 0.14],
+        [659.25, 1.04, 0.48],
+        [440.0, 1.56, 0.18],
+        [659.25, 1.76, 0.44],
+      ];
+      for (const [f, d, dur] of bugle) {
+        addTone(f, f * 1.006, dur, 'sawtooth', 0.115, d);
+        addTone(f * 0.5, f * 0.5, dur, 'triangle', 0.075, d);
+      }
+      // 密集军靴奔跑节奏 + 枪炮火线齐射
+      for (let i = 0; i < 8; i++) {
+        addNoise(0.05, 'lowpass', 420, 140, 0.11, 0.25 + i * 0.22);
+      }
+      addNoise(0.06, 'bandpass', 2100, 820, 0.14, 0.95);
+      addNoise(0.06, 'bandpass', 1950, 760, 0.13, 1.32);
+      addTone(96, 30, 0.42, 'sine', 0.24, 1.55);
+      addNoise(0.32, 'lowpass', 620, 110, 0.18, 1.55);
+    }
+
+    function playAct2() {
+      if (played.act2 || disposed) return;
+      played.act2 = true;
+      const ac = ensureCtx();
+      if (ac && ac.state === 'running') {
+        addTone(92, 34, 0.38, 'sine', 0.22, 0.05);
+        addNoise(0.45, 'lowpass', 580, 130, 0.14, 0.05);
+      }
+      try {
+        if (voiceEl) { voiceEl.pause(); voiceEl.currentTime = 0; }
+        const audio = preloadedVoice || new Audio('../assets/audio/voice/intro_comrades_forward_ru.mp3');
+        audio.currentTime = 0;
+        audio.preservesPitch = false;
+        audio.mozPreservesPitch = false;
+        audio.webkitPreservesPitch = false;
+        audio.playbackRate = 0.85;
+        audio.volume = 0.96;
+        voiceEl = audio;
+        if (ac && master && !audio.dataset?.wiredCtx) {
+          try {
+            const src = ac.createMediaElementSource(audio);
+            const hp = ac.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.value = 180;
+            const bass = ac.createBiquadFilter();
+            bass.type = 'peaking';
+            bass.frequency.value = 260;
+            bass.gain.value = 5.0;
+            const mid = ac.createBiquadFilter();
+            mid.type = 'peaking';
+            mid.frequency.value = 1350;
+            mid.gain.value = 4.0;
+            const lp = ac.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 3600;
+            const dry = ac.createGain();
+            dry.gain.value = 1.0;
+            const delay = ac.createDelay(0.4);
+            delay.delayTime.value = 0.09;
+            const wet = ac.createGain();
+            wet.gain.value = 0.24;
+            src.connect(hp);
+            hp.connect(bass);
+            bass.connect(mid);
+            mid.connect(lp);
+            lp.connect(dry).connect(master);
+            lp.connect(delay);
+            delay.connect(wet).connect(master);
+            if (audio.dataset) audio.dataset.wiredCtx = '1';
+          } catch {}
+        }
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (!disposed) {
+              needGesture = true;
+              onNeedGesture?.(true);
+            }
+          });
+        }
+      } catch {}
+      if (ac && ac.state === 'running') {
+        addNoise(0.9, 'bandpass', 620, 1280, 0.11, 1.05, 0.9);
+        addNoise(0.08, 'bandpass', 2200, 900, 0.12, 1.25);
+        addNoise(0.08, 'bandpass', 1900, 820, 0.12, 1.52);
+      }
+    }
+
+    function playAct3() {
+      if (played.act3 || disposed) return;
+      const ac = ensureCtx();
+      if (!ac || ac.state !== 'running') return;
+      played.act3 = true;
+      // 旗杆猛力插进石台定音鼓击 + 礼炮三响
+      addTone(98, 28, 0.56, 'sine', 0.4, 0.04);
+      addNoise(0.28, 'lowpass', 520, 95, 0.26, 0.04);
+      addTone(680, 320, 0.12, 'triangle', 0.12, 0.04);
+      // 辉煌胜利铜管大三和弦凯旋长音
+      const chord = [261.63, 392.0, 523.25, 659.25, 783.99];
+      chord.forEach((f, idx) => {
+        addTone(f, f * 1.003, 1.38, idx < 2 ? 'sawtooth' : 'triangle', 0.072, 0.12);
+      });
+      // 三声胜利礼炮与猎猎风声
+      [0.22, 0.54, 0.90].forEach((d) => {
+        addTone(116, 36, 0.34, 'sine', 0.22, d);
+        addNoise(0.28, 'lowpass', 880, 120, 0.18, d);
+      });
+      addNoise(1.25, 'bandpass', 380, 740, 0.085, 0.2, 0.7);
+    }
+
+    function scheduleFrom(elapsedMs) {
+      if (disposed) return;
+      timers.splice(0).forEach((t) => clearTimeout(t));
+      const ac = ensureCtx();
+      if (!ac || ac.state !== 'running') return;
+      if (elapsedMs < 2100 && !played.act1) {
+        if (elapsedMs < 350) playAct1();
+        else timers.push(setTimeout(() => playAct1(), 10));
+      }
+      if (!played.act2) {
+        const wait2 = Math.max(0, 2320 - elapsedMs);
+        if (elapsedMs < 4300) timers.push(setTimeout(() => playAct2(), wait2));
+      }
+      if (!played.act3) {
+        const wait3 = Math.max(0, 5120 - elapsedMs);
+        timers.push(setTimeout(() => playAct3(), wait3));
+      }
+    }
+
+    return {
+      start() {
+        scheduleFrom(0);
+      },
+      unlockAt(elapsedMs) {
+        const ac = ensureCtx();
+        if (!ac) return;
+        ac.resume().then(() => {
+          if (disposed) return;
+          needGesture = false;
+          onNeedGesture?.(false);
+          scheduleFrom(elapsedMs);
+        }).catch(() => {});
+      },
+      stop() {
+        disposed = true;
+        timers.splice(0).forEach((t) => clearTimeout(t));
+        if (voiceEl) {
+          try { voiceEl.pause(); voiceEl.currentTime = 0; } catch {}
+          voiceEl = null;
+        }
+        if (ctx) {
+          try { if (master) master.gain.setValueAtTime(0, ctx.currentTime); } catch {}
+          ctx.close().catch(() => {});
+          ctx = null;
+        }
+      },
+    };
   }
 
   function startHoloBackdrop(canvas) {
@@ -577,7 +797,6 @@
       const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      // 1. 精密战略坐标暗网格
       ctx.strokeStyle = 'rgba(148, 178, 152, 0.06)';
       ctx.lineWidth = 1;
       const step = 64;
@@ -588,7 +807,6 @@
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
       }
 
-      // 2. 右下/中央全息旋转战略地球经纬圈 + 雷达扫描光束
       const cx = w * 0.56, cy = h * 0.54;
       const R = Math.min(w, h) * 0.42;
 
@@ -599,7 +817,6 @@
         ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, Math.PI * 2); ctx.stroke();
       }
 
-      // 经线椭圆
       for (let i = 0; i < 6; i++) {
         const rx = Math.abs(Math.cos(angle + (i * Math.PI) / 6)) * R;
         ctx.beginPath();
@@ -608,7 +825,6 @@
         ctx.stroke();
       }
 
-      // 雷达扫描扇形
       const sweep = angle * 2.2;
       const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
       grad.addColorStop(0, 'rgba(224, 182, 92, 0.02)');
@@ -630,11 +846,14 @@
     };
   }
 
-  function startSparkAnimation(canvas) {
+  function startBerlinIntroCinema(canvas, opts = {}) {
     const ctx = canvas.getContext('2d');
     let raf = 0;
     let alive = true;
-    const sparks = [];
+    const DURATION_MS = 6800;
+    const startedAt = performance.now();
+    let completeFired = false;
+
     const resize = () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
@@ -642,36 +861,986 @@
     resize();
     window.addEventListener('resize', resize);
 
-    for (let i = 0; i < 64; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const spd = 1.0 + Math.random() * 4.0;
-      sparks.push({
-        x: canvas.width * 0.5, y: canvas.height * 0.44,
-        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.8,
-        life: Math.random(), size: 1.4 + Math.random() * 2.4, warm: Math.random() > 0.3,
-      });
+    const sparks = Array.from({ length: 78 }, (_, i) => ({
+      x: (i * 193) % Math.max(1, window.innerWidth),
+      y: (i * 97) % Math.max(1, window.innerHeight),
+      vx: -1.4 - (i % 5) * 0.55,
+      vy: -0.9 - (i % 4) * 0.45,
+      size: 1.2 + (i % 4) * 0.75,
+      alpha: 0.35 + (i % 5) * 0.12,
+    }));
+
+    const smokeClouds = Array.from({ length: 24 }, (_, i) => ({
+      rx: (i * 0.19) % 1.2 - 0.1,
+      ry: 0.35 + ((i * 0.13) % 0.55),
+      r: 70 + (i % 6) * 28,
+      spd: 0.035 + (i % 4) * 0.014,
+      a: 0.11 + (i % 3) * 0.05,
+    }));
+
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+    function drawStar(c, cx, cy, outerR, innerR, color) {
+      c.save();
+      c.fillStyle = color;
+      c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+        const r = i % 2 === 0 ? outerR : innerR;
+        const px = cx + Math.cos(ang) * r;
+        const py = cy + Math.sin(ang) * r;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.closePath();
+      c.fill();
+      c.restore();
     }
 
-    const tick = () => {
+    function drawSovietEmblem(c, x, y, s, rot = 0) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      drawStar(c, s * 0.12, -s * 0.72, s * 0.22, s * 0.09, '#ffd85c');
+      c.strokeStyle = '#ffd85c';
+      c.lineCap = 'round';
+      c.lineWidth = Math.max(1.5, s * 0.16);
+      c.beginPath();
+      c.arc(0, 0, s * 0.46, Math.PI * 0.18, Math.PI * 1.48);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(-s * 0.38, s * 0.42);
+      c.lineTo(-s * 0.56, s * 0.62);
+      c.stroke();
+      c.lineWidth = Math.max(1.6, s * 0.18);
+      c.beginPath();
+      c.moveTo(-s * 0.42, -s * 0.24);
+      c.lineTo(s * 0.42, s * 0.48);
+      c.stroke();
+      c.fillStyle = '#ffd85c';
+      c.save();
+      c.translate(-s * 0.38, -s * 0.22);
+      c.rotate(-0.68);
+      c.fillRect(-s * 0.22, -s * 0.11, s * 0.44, s * 0.22);
+      c.restore();
+      c.restore();
+    }
+
+    function drawT34Silhouette(c, x, y, s, muzzleFlash) {
+      c.save();
+      c.translate(x, y);
+      c.fillStyle = '#181412';
+      c.beginPath();
+      c.roundRect(-34 * s, -6 * s, 68 * s, 14 * s, 5 * s);
+      c.fill();
+      c.fillStyle = '#25211a';
+      c.beginPath();
+      c.moveTo(-30 * s, -6 * s);
+      c.lineTo(-22 * s, -16 * s);
+      c.lineTo(24 * s, -16 * s);
+      c.lineTo(35 * s, -6 * s);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#2f291e';
+      c.beginPath();
+      c.moveTo(-14 * s, -16 * s);
+      c.lineTo(-8 * s, -28 * s);
+      c.lineTo(14 * s, -28 * s);
+      c.lineTo(19 * s, -16 * s);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#332b20';
+      c.lineWidth = Math.max(2, 3.6 * s);
+      c.beginPath();
+      c.moveTo(16 * s, -22 * s);
+      c.lineTo(54 * s, -26 * s);
+      c.stroke();
+      if (muzzleFlash > 0.2) {
+        const g = c.createRadialGradient(57 * s, -26 * s, 1, 57 * s, -26 * s, 26 * s * muzzleFlash);
+        g.addColorStop(0, 'rgba(255, 246, 195, 0.95)');
+        g.addColorStop(0.5, 'rgba(255, 130, 38, 0.72)');
+        g.addColorStop(1, 'rgba(255, 60, 10, 0)');
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(57 * s, -26 * s, 26 * s * muzzleFlash, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    function drawRunningSoldier(c, x, y, s, phase, weaponType, fireFlash) {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      const stride = Math.sin(phase);
+      const bounce = Math.abs(Math.cos(phase)) * 3.5;
+      c.translate(0, -bounce);
+
+      // 迈步后腿与长筒皮靴
+      c.lineCap = 'round';
+      c.lineWidth = 7;
+      c.strokeStyle = '#363221';
+      c.beginPath();
+      c.moveTo(-1, -24);
+      c.lineTo(-7 - stride * 11, -11);
+      c.stroke();
+      c.strokeStyle = '#181512';
+      c.beginPath();
+      c.moveTo(-7 - stride * 11, -11);
+      c.lineTo(-13 - stride * 16, 4);
+      c.lineTo(-9 - stride * 16, 5);
+      c.stroke();
+
+      // 迈步前腿与长筒皮靴
+      c.strokeStyle = '#47422c';
+      c.beginPath();
+      c.moveTo(4, -24);
+      c.lineTo(10 + stride * 11, -11);
+      c.stroke();
+      c.strokeStyle = '#1d1814';
+      c.beginPath();
+      c.moveTo(10 + stride * 11, -11);
+      c.lineTo(13 + stride * 16, 4);
+      c.lineTo(18 + stride * 16, 4);
+      c.stroke();
+
+      // 修身前倾苏式长军大衣（与肩腰合体、随腿摆动的下摆而非悬空三角）
+      c.save();
+      c.rotate(0.22);
+      c.fillStyle = '#4e4830';
+      c.beginPath();
+      c.moveTo(-9, -59);
+      c.lineTo(10, -59);
+      c.lineTo(13, -14);
+      c.lineTo(2, -16);
+      c.lineTo(-16 - stride * 5, -13);
+      c.closePath();
+      c.fill();
+      // 右缘火光反光与腰带铜扣
+      c.strokeStyle = 'rgba(255, 194, 118, 0.25)';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(10, -58);
+      c.lineTo(12.5, -15);
+      c.stroke();
+      c.fillStyle = '#2d1e12';
+      c.fillRect(-10, -37, 22, 4.5);
+      c.fillStyle = '#d4aa52';
+      c.fillRect(5, -36.5, 4, 3.6);
+      // 肩包与背带
+      c.strokeStyle = '#2a1b11';
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(-6, -58);
+      c.lineTo(9, -37);
+      c.stroke();
+
+      // 写实侧脸轮廓与 SSh-40 圆盔
+      c.fillStyle = '#cf9e75';
+      c.beginPath();
+      c.moveTo(-3, -64);
+      c.lineTo(7.5, -64);
+      c.lineTo(10.5, -67);
+      c.lineTo(7.5, -70);
+      c.lineTo(8, -74);
+      c.lineTo(-4, -74);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#3b432b';
+      c.beginPath();
+      c.arc(1, -72, 10.2, Math.PI * 0.94, Math.PI * 2.08);
+      c.lineTo(10.5, -71);
+      c.lineTo(-9, -71);
+      c.closePath();
+      c.fill();
+      drawStar(c, 8.2, -74.5, 2.5, 1.0, '#e33528');
+
+      // 前臂平端冲锋枪或刺刀步枪
+      c.strokeStyle = '#534d33';
+      c.lineWidth = 6;
+      c.beginPath();
+      c.moveTo(-2, -52);
+      c.lineTo(9, -42);
+      c.lineTo(22, -45);
+      c.stroke();
+
+      if (weaponType === 'ppsh') {
+        c.fillStyle = '#3d2817';
+        c.fillRect(8, -47, 16, 4.5);
+        c.fillStyle = '#242628';
+        c.fillRect(22, -48, 22, 3.6);
+        c.beginPath();
+        c.arc(26, -40, 5.8, 0, Math.PI * 2);
+        c.fill();
+      } else {
+        c.fillStyle = '#4a2f1a';
+        c.fillRect(8, -46, 26, 3.6);
+        c.fillStyle = '#2a2d30';
+        c.fillRect(32, -46, 18, 2.4);
+        c.strokeStyle = '#d8dee4';
+        c.lineWidth = 1.7;
+        c.beginPath();
+        c.moveTo(49, -45);
+        c.lineTo(62, -46.5);
+        c.stroke();
+      }
+
+      if (fireFlash > 0.2) {
+        const tipX = weaponType === 'ppsh' ? 45 : 53;
+        const g = c.createRadialGradient(tipX, -46, 1, tipX, -46, 18 * fireFlash);
+        g.addColorStop(0, 'rgba(255,250,205,0.98)');
+        g.addColorStop(0.45, 'rgba(255,148,40,0.8)');
+        g.addColorStop(1, 'rgba(255,70,20,0)');
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(tipX, -46, 18 * fireFlash, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+      c.restore();
+    }
+
+    function drawBuglerHero(c, x, y, s, t) {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 0.022);
+      const stride = Math.sin(t * 0.011);
+      const flap = Math.sin(t * 0.014) * 11;
+
+      // 紧贴双肩顺滑展开的连体战地斗篷与深褶皱
+      const capeGrad = c.createLinearGradient(-120, -140, 10, -30);
+      capeGrad.addColorStop(0, '#292619');
+      capeGrad.addColorStop(0.7, '#413b27');
+      capeGrad.addColorStop(1, '#544c33');
+      c.fillStyle = capeGrad;
+      c.beginPath();
+      c.moveTo(14, -142);
+      c.quadraticCurveTo(-50, -138 + flap * 0.5, -112, -52 + flap);
+      c.quadraticCurveTo(-78, -36, -10, -44);
+      c.lineTo(14, -142);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = 'rgba(255, 178, 86, 0.22)';
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(10, -138);
+      c.quadraticCurveTo(-50, -134 + flap * 0.5, -110, -52 + flap);
+      c.stroke();
+
+      // 双腿跃步蹬坡（卡其裤配黑长筒皮革军靴）
+      c.lineCap = 'round';
+      c.lineWidth = 14;
+      c.strokeStyle = '#383321';
+      c.beginPath();
+      c.moveTo(-5, -52);
+      c.lineTo(-22 - stride * 18, -24);
+      c.stroke();
+      c.strokeStyle = '#171310';
+      c.beginPath();
+      c.moveTo(-22 - stride * 18, -24);
+      c.lineTo(-32 - stride * 22, 6);
+      c.lineTo(-24 - stride * 22, 7);
+      c.stroke();
+
+      c.strokeStyle = '#4e4830';
+      c.beginPath();
+      c.moveTo(9, -52);
+      c.lineTo(24 + stride * 18, -24);
+      c.stroke();
+      c.strokeStyle = '#1d1814';
+      c.beginPath();
+      c.moveTo(24 + stride * 18, -24);
+      c.lineTo(31 + stride * 22, 5);
+      c.lineTo(41 + stride * 22, 5);
+      c.stroke();
+
+      // 身体前倾军大衣躯干
+      c.save();
+      c.rotate(0.26);
+      c.fillStyle = '#5c5439';
+      c.beginPath();
+      c.roundRect(-20, -142, 42, 92, 9);
+      c.fill();
+      // 右肩背光火光描边
+      c.strokeStyle = 'rgba(255, 200, 120, 0.34)';
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.moveTo(21, -136);
+      c.lineTo(21, -55);
+      c.stroke();
+      // 大衣红领章、铜扣、腰带、胸带
+      c.fillStyle = '#d32922';
+      c.fillRect(6, -140, 12, 8);
+      c.fillStyle = '#2a1b10';
+      c.fillRect(-20, -78, 42, 9);
+      c.fillStyle = '#deb559';
+      c.fillRect(8, -77, 9, 7);
+      c.strokeStyle = '#2a1b10';
+      c.lineWidth = 6;
+      c.beginPath();
+      c.moveTo(-14, -138);
+      c.lineTo(18, -78);
+      c.stroke();
+
+      // 写实侧脸仰吹号角与苏军圆钢盔
+      c.fillStyle = '#dba87d';
+      c.beginPath();
+      c.moveTo(-6, -148);
+      c.lineTo(17, -148);
+      c.lineTo(23, -155);
+      c.lineTo(18, -161);
+      c.lineTo(18, -168);
+      c.lineTo(-6, -168);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#3b442a';
+      c.beginPath();
+      c.arc(4, -164, 19.5, Math.PI * 0.92, Math.PI * 2.1);
+      c.lineTo(22, -163);
+      c.lineTo(-14, -163);
+      c.closePath();
+      c.fill();
+      drawStar(c, 18, -169, 4.8, 2.0, '#e53628');
+
+      // 举号臂与持号手
+      c.strokeStyle = '#524b31';
+      c.lineWidth = 11.5;
+      c.beginPath();
+      c.moveTo(5, -126);
+      c.lineTo(28, -138);
+      c.lineTo(39, -154);
+      c.stroke();
+      c.fillStyle = '#dba87d';
+      c.beginPath();
+      c.arc(41, -155, 5.5, 0, Math.PI * 2);
+      c.fill();
+
+      // 黄铜冲锋号角与双飘动红绸
+      c.save();
+      c.translate(21, -157);
+      c.rotate(-0.18 + pulse * 0.04);
+      const brass = c.createLinearGradient(0, -8, 68, 12);
+      brass.addColorStop(0, '#9e6e1d');
+      brass.addColorStop(0.55, '#ffe07f');
+      brass.addColorStop(1, '#c48622');
+      c.fillStyle = brass;
+      c.beginPath();
+      c.moveTo(0, -2.5);
+      c.lineTo(48, -4.5);
+      c.lineTo(68, -16.5);
+      c.lineTo(68, 16.5);
+      c.lineTo(48, 4.5);
+      c.lineTo(0, 2.5);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#d3291f';
+      c.beginPath();
+      c.moveTo(28, 4);
+      c.quadraticCurveTo(14, 24 + Math.sin(t * 0.022) * 5, -2, 26);
+      c.lineTo(13, 6);
+      c.closePath();
+      c.fill();
+      for (let wIdx = 0; wIdx < 3; wIdx++) {
+        const wave = ((t * 0.0022 + wIdx * 0.33) % 1);
+        c.strokeStyle = `rgba(255, 214, 108, ${(1 - wave) * 0.78})`;
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.arc(70 + wave * 44, 0, 14 + wave * 34, -0.58, 0.58);
+        c.stroke();
+      }
+      c.restore();
+      c.restore();
+      c.restore();
+    }
+
+    function drawCommanderCloseUp(c, x, y, s, actProg) {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      const capeWave = Math.sin(actProg * 8) * 10;
+
+      // 从双肩无缝展开的将军大氅斗篷（带火光边缘）
+      const cloakG = c.createLinearGradient(-190, -180, 20, 0);
+      cloakG.addColorStop(0, '#222619');
+      cloakG.addColorStop(1, '#3b412b');
+      c.fillStyle = cloakG;
+      c.beginPath();
+      c.moveTo(-42, -214);
+      c.bezierCurveTo(-125, -196 + capeWave, -196, -100, -214, 12);
+      c.lineTo(-42, 12);
+      c.closePath();
+      c.fill();
+
+      // 军官厚呢大衣躯干与立体阴影折痕
+      c.fillStyle = '#53563a';
+      c.beginPath();
+      c.moveTo(-58, 12);
+      c.lineTo(-50, -206);
+      c.quadraticCurveTo(0, -234, 52, -202);
+      c.lineTo(66, 12);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#3d4129';
+      c.beginPath();
+      c.moveTo(-58, 12);
+      c.lineTo(-50, -206);
+      c.lineTo(-4, -210);
+      c.lineTo(-8, 12);
+      c.closePath();
+      c.fill();
+      // 右侧战火轮廓高光
+      c.strokeStyle = 'rgba(255, 190, 96, 0.42)';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(52, -200);
+      c.lineTo(66, 10);
+      c.stroke();
+
+      // 大衣立翻领、红将校领章、双排金扣与肩章
+      c.fillStyle = '#cf2a22';
+      c.fillRect(-20, -214, 17, 11);
+      c.fillRect(16, -214, 17, 11);
+      c.fillStyle = '#deb559';
+      c.fillRect(-48, -216, 22, 7);
+      c.fillRect(28, -216, 22, 7);
+      for (let b = 0; b < 3; b++) {
+        c.beginPath();
+        c.arc(10, -176 + b * 36, 3.2, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // 武装斜跨带、宽腰带与望远镜皮盒
+      c.strokeStyle = '#26170c';
+      c.lineWidth = 11;
+      c.beginPath();
+      c.moveTo(-36, -212);
+      c.lineTo(44, -72);
+      c.stroke();
+      c.fillStyle = '#24160b';
+      c.fillRect(-56, -74, 120, 14);
+      c.fillStyle = '#dcb254';
+      c.fillRect(2, -73, 14, 12);
+      c.fillStyle = '#1b1c1f';
+      c.fillRect(-16, -152, 36, 26);
+      c.strokeStyle = '#8b6a38';
+      c.lineWidth = 2;
+      c.strokeRect(-16, -152, 36, 26);
+
+      // 硬朗写实 45 度侧面高呼面庞（鼻梁、额眉、下颌光影、张口怒吼）
+      c.fillStyle = '#d7a278';
+      c.beginPath();
+      c.moveTo(-16, -220);
+      c.lineTo(14, -222);
+      c.lineTo(28, -234);
+      c.lineTo(25, -242);
+      c.lineTo(35, -247); // 坚挺鼻尖
+      c.lineTo(26, -256);
+      c.lineTo(25, -267);
+      c.lineTo(-18, -267);
+      c.closePath();
+      c.fill();
+      // 刚毅浓眉与面部侧影
+      c.fillStyle = 'rgba(40, 24, 16, 0.36)';
+      c.beginPath();
+      c.moveTo(-18, -267);
+      c.lineTo(6, -267);
+      c.lineTo(4, -222);
+      c.lineTo(-16, -220);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#2b1a10';
+      c.lineWidth = 2.8;
+      c.beginPath();
+      c.moveTo(12, -257);
+      c.lineTo(25, -256);
+      c.stroke();
+      // 呐喊半张口唇线
+      c.fillStyle = '#4e1d16';
+      c.beginPath();
+      c.ellipse(22, -239, 5.5, 3.6, -0.08, 0, Math.PI * 2);
+      c.fill();
+
+      // 苏军红星大檐军帽
+      c.fillStyle = '#454a30';
+      c.beginPath();
+      c.moveTo(-26, -266);
+      c.lineTo(-32, -295);
+      c.quadraticCurveTo(10, -305, 48, -287);
+      c.lineTo(34, -266);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#92231e';
+      c.fillRect(-24, -272, 60, 8.5);
+      c.fillStyle = '#121315';
+      c.beginPath();
+      c.ellipse(24, -264, 27, 6.2, 0.1, 0, Math.PI * 2);
+      c.fill();
+      drawStar(c, 16, -284, 8.2, 3.5, '#ef3826');
+
+      // 右臂高举写实 TT-33 托卡列夫手枪
+      c.save();
+      c.translate(-44, -192);
+      c.rotate(-0.46);
+      c.strokeStyle = '#474c31';
+      c.lineWidth = 27;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(-22, -60);
+      c.lineTo(-4, -122);
+      c.stroke();
+      // 手掌皮手套握枪
+      c.fillStyle = '#2c2016';
+      c.beginPath();
+      c.arc(-2, -130, 11.5, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#1d2126';
+      c.fillRect(-7, -158, 9, 28);
+      c.fillRect(-9, -162, 39, 9.5);
+      c.fillRect(28, -160, 6, 4.5);
+      c.strokeStyle = '#3f454e';
+      c.lineWidth = 2;
+      c.strokeRect(0, -152, 8, 7);
+      c.restore();
+
+      // 左臂动态大幅前挥（附带挥臂残影弧线）
+      const waveCycle = Math.sin(actProg * Math.PI * 2.2 - 0.8);
+      const armAng = -0.35 + waveCycle * 0.55;
+      for (let tr = 1; tr <= 2; tr++) {
+        c.save();
+        c.translate(44, -196);
+        c.rotate(armAng - tr * 0.16);
+        c.strokeStyle = `rgba(255, 196, 102, ${0.18 / tr})`;
+        c.lineWidth = 14;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(52, -16);
+        c.lineTo(134, -27);
+        c.stroke();
+        c.restore();
+      }
+      c.save();
+      c.translate(44, -196);
+      c.rotate(armAng);
+      c.strokeStyle = '#5c6042';
+      c.lineWidth = 28;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(74, -22);
+      c.lineTo(138, -28);
+      c.stroke();
+      c.fillStyle = '#d7a278';
+      c.beginPath();
+      c.arc(147, -29, 12, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      c.restore();
+    }
+
+    function drawReichstagAndFlag(c, w, h, t, actTime) {
+      const s = Math.min(w / 1280, h / 720);
+      const baseW = 790 * s;
+      const baseH = 315 * s;
+      const cx = w * 0.5;
+      const bottomY = h * 0.92;
+      const roofY = bottomY - baseH * 0.72;
+      const plantElapsed = actTime - 700; // 5200ms 落插瞬间
+      const planted = actTime >= 700;
+      const plantT = clamp01(actTime / 700);
+      const shock = planted ? Math.max(0, 1 - plantElapsed / 650) : 0;
+
+      // 宏伟玻璃钢架中央大穹顶与内部火光
+      const domeY = roofY - 12 * s;
+      const domeR = 108 * s;
+      const domeGrad = c.createRadialGradient(cx - 18 * s, domeY - 40 * s, 8, cx, domeY, domeR * 1.15);
+      domeGrad.addColorStop(0, 'rgba(228, 148, 92, 0.48)');
+      domeGrad.addColorStop(0.55, 'rgba(66, 74, 86, 0.88)');
+      domeGrad.addColorStop(1, 'rgba(22, 26, 32, 0.97)');
+      c.fillStyle = domeGrad;
+      c.beginPath();
+      c.arc(cx, domeY + 8 * s, domeR, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = 'rgba(26, 30, 36, 0.9)';
+      c.lineWidth = Math.max(1.5, 2.5 * s);
+      for (let i = -3; i <= 3; i++) {
+        c.beginPath();
+        c.ellipse(cx, domeY + 8 * s, Math.max(4, Math.abs(i) * 29 * s), domeR, 0, Math.PI, 0);
+        c.stroke();
+      }
+      for (const side of [-1, 1]) {
+        const tx = cx + side * 272 * s;
+        c.fillStyle = '#2d2c29';
+        c.fillRect(tx - 46 * s, roofY - 50 * s, 92 * s, 58 * s);
+        c.fillStyle = '#1e1d1b';
+        c.beginPath();
+        c.moveTo(tx - 50 * s, roofY - 50 * s);
+        c.lineTo(tx, roofY - 84 * s);
+        c.lineTo(tx + 50 * s, roofY - 50 * s);
+        c.closePath();
+        c.fill();
+      }
+
+      // 宫殿主立面石墙体、砌缝纹理与战损火窗
+      c.fillStyle = '#262523';
+      c.fillRect(cx - baseW * 0.5, roofY, baseW, bottomY - roofY);
+      c.strokeStyle = 'rgba(18, 17, 16, 0.42)';
+      c.lineWidth = 1;
+      for (let row = 1; row < 8; row++) {
+        const ry = roofY + row * 28 * s;
+        c.beginPath();
+        c.moveTo(cx - baseW * 0.5, ry);
+        c.lineTo(cx + baseW * 0.5, ry);
+        c.stroke();
+      }
+      for (let col = -7; col <= 7; col++) {
+        if (Math.abs(col) <= 2) continue;
+        const wx = cx + col * 48 * s;
+        c.fillStyle = (col % 3 === 0) ? 'rgba(228, 110, 36, 0.62)' : '#111214';
+        c.fillRect(wx - 10 * s, roofY + 34 * s, 20 * s, 56 * s);
+        c.fillStyle = '#111214';
+        c.fillRect(wx - 10 * s, roofY + 108 * s, 20 * s, 48 * s);
+      }
+
+      // 古典门廊：三角形山墙 + 6 根巨型科林斯立柱
+      const portW = 304 * s;
+      c.fillStyle = '#383430';
+      c.beginPath();
+      c.moveTo(cx - portW * 0.55, roofY + 6 * s);
+      c.lineTo(cx, roofY - 58 * s);
+      c.lineTo(cx + portW * 0.55, roofY + 6 * s);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#625a4e';
+      c.lineWidth = Math.max(1.5, 2.5 * s);
+      c.stroke();
+      c.fillStyle = '#403c37';
+      c.fillRect(cx - portW * 0.54, roofY + 6 * s, portW * 1.08, 22 * s);
+      for (let i = 0; i < 6; i++) {
+        const px = cx - portW * 0.44 + i * (portW * 0.88 / 5);
+        const colG = c.createLinearGradient(px - 10 * s, 0, px + 10 * s, 0);
+        colG.addColorStop(0, '#5c554c');
+        colG.addColorStop(0.5, '#3b3731');
+        colG.addColorStop(1, '#1c1b18');
+        c.fillStyle = colG;
+        c.fillRect(px - 10 * s, roofY + 28 * s, 20 * s, bottomY - roofY - 54 * s);
+      }
+      c.fillStyle = '#1a1918';
+      c.fillRect(cx - baseW * 0.53, bottomY - 26 * s, baseW * 1.06, 26 * s);
+
+      // 主山墙顶端最高石垛平台 + 两名立体红军旗手
+      const pedX = cx - 76 * s;
+      const pedY = roofY - 56 * s;
+      c.fillStyle = '#2d2a26';
+      c.fillRect(pedX - 42 * s, pedY - 12 * s, 84 * s, 18 * s);
+
+      // 两位立体旗手（后方膝跪护杆战士 + 前方高举插旗主力战士）
+      c.fillStyle = '#3a3726';
+      c.beginPath();
+      c.arc(pedX - 18 * s, pedY - 54 * s, 8.5 * s, 0, Math.PI * 2);
+      c.arc(pedX + 20 * s, pedY - 40 * s, 8 * s, 0, Math.PI * 2);
+      c.fill();
+      c.lineCap = 'round';
+      c.strokeStyle = '#48422b';
+      c.lineWidth = 10.5 * s;
+      c.beginPath();
+      c.moveTo(pedX - 28 * s, pedY - 8 * s);
+      c.lineTo(pedX - 19 * s, pedY - 44 * s);
+      c.lineTo(pedX + 2 * s, pedY - 62 * s);
+      c.moveTo(pedX + 24 * s, pedY - 8 * s);
+      c.lineTo(pedX + 18 * s, pedY - 34 * s);
+      c.lineTo(pedX + 2 * s, pedY - 42 * s);
+      c.stroke();
+
+      // 旗杆垂直插进石台与巨幅招展红旗
+      const easeOutBack = planted ? 1 : (1 - Math.pow(1 - plantT, 3));
+      const poleAng = (1 - easeOutBack) * 0.56 - 0.04;
+      const polePush = (1 - easeOutBack) * 28 * s;
+      const poleBaseX = pedX + 2 * s;
+      const poleBaseY = pedY - 8 * s - polePush;
+      const poleLen = 204 * s;
+
+      c.save();
+      c.translate(poleBaseX, poleBaseY);
+      c.rotate(poleAng);
+
+      c.strokeStyle = '#dfd0b0';
+      c.lineWidth = Math.max(2.6, 4.4 * s);
+      c.beginPath();
+      c.moveTo(0, 6 * s);
+      c.lineTo(0, -poleLen);
+      c.stroke();
+      c.fillStyle = '#ffd562';
+      c.beginPath();
+      c.moveTo(-4 * s, -poleLen + 2 * s);
+      c.lineTo(0, -poleLen - 12 * s);
+      c.lineTo(4 * s, -poleLen + 2 * s);
+      c.closePath();
+      c.fill();
+
+      const flagW = 204 * s;
+      const flagH = 110 * s;
+      const strips = 28;
+      const dx = flagW / strips;
+      for (let i = 0; i < strips; i++) {
+        const u0 = i / strips;
+        const u1 = (i + 1) / strips;
+        const wv0 = Math.sin(u0 * 6.5 - t * 0.011) * (10 * u0 + 1.5) * s;
+        const wv1 = Math.sin(u1 * 6.5 - t * 0.011) * (10 * u1 + 1.5) * s;
+        const fold = Math.cos(u0 * 6.5 - t * 0.011);
+        const r = Math.round(190 + fold * 46);
+        const gCol = Math.round(22 + Math.max(0, fold) * 14);
+        const bCol = Math.round(20 + Math.max(0, fold) * 10);
+        c.fillStyle = `rgb(${r},${gCol},${bCol})`;
+        c.beginPath();
+        c.moveTo(i * dx, -poleLen + 8 * s + wv0);
+        c.lineTo((i + 1) * dx + 0.8, -poleLen + 8 * s + wv1);
+        c.lineTo((i + 1) * dx + 0.8, -poleLen + 8 * s + flagH + wv1);
+        c.lineTo(i * dx, -poleLen + 8 * s + flagH + wv0);
+        c.closePath();
+        c.fill();
+      }
+      const emblemWave = Math.sin(1.2 - t * 0.011) * 3.5 * s;
+      drawSovietEmblem(c, 38 * s, -poleLen + 38 * s + emblemWave, 22 * s, emblemWave * 0.012);
+      c.restore();
+
+      if (shock > 0) {
+        const ringR = (1 - shock) * 195 * s;
+        c.strokeStyle = `rgba(255, 224, 128, ${shock * 0.88})`;
+        c.lineWidth = Math.max(2, 4.2 * shock * s);
+        c.beginPath();
+        c.arc(poleBaseX, poleBaseY, ringR, 0, Math.PI * 2);
+        c.stroke();
+      }
+      if (planted) {
+        [
+          [w * 0.22, h * 0.24, 0],
+          [w * 0.78, h * 0.21, 220],
+          [w * 0.56, h * 0.16, 460],
+        ].forEach(([fx, fy, delayMs]) => {
+          const ft = plantElapsed - delayMs;
+          if (ft < 0 || ft > 1200) return;
+          const p = ft / 1200;
+          const rad = 20 + p * 92 * s;
+          const alpha = Math.max(0, 1 - p);
+          for (let ray = 0; ray < 14; ray++) {
+            const ang = (ray / 14) * Math.PI * 2;
+            c.strokeStyle = ray % 2 === 0 ? `rgba(255, 218, 112, ${alpha})` : `rgba(255, 96, 62, ${alpha})`;
+            c.lineWidth = 2.4 * s;
+            c.beginPath();
+            c.moveTo(fx + Math.cos(ang) * rad * 0.35, fy + Math.sin(ang) * rad * 0.35);
+            c.lineTo(fx + Math.cos(ang) * rad, fy + Math.sin(ang) * rad);
+            c.stroke();
+          }
+        });
+      }
+    }
+
+    const tick = (now) => {
       if (!alive) return;
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      for (const p of sparks) {
-        p.x += p.vx; p.y += p.vy; p.vy += 0.032; p.life += 0.012;
-        if (p.life > 1) {
-          const ang = Math.random() * Math.PI * 2, spd = 1.0 + Math.random() * 3.6;
-          p.x = canvas.width * 0.5 + (Math.random() - 0.5) * 24;
-          p.y = canvas.height * 0.44 + (Math.random() - 0.5) * 24;
-          p.vx = Math.cos(ang) * spd; p.vy = Math.sin(ang) * spd - 0.6; p.life = 0;
+      const elapsed = now - startedAt;
+      const w = canvas.width;
+      const h = canvas.height;
+      const unitS = Math.min(w / 1280, h / 720);
+
+      // 决定当前处于三幕中的哪一幕
+      const act = elapsed < 2350 ? 1 : elapsed < 4500 ? 2 : 3;
+      if (opts.onActChange) opts.onActChange(act, elapsed);
+
+      ctx.save();
+      let shakeAmp = 0;
+      if (act === 1) shakeAmp = Math.max(0, Math.sin(elapsed * 0.015)) * 1.4;
+      else if (act === 2) shakeAmp = 1.6;
+      else if (elapsed >= 5200 && elapsed < 5700) shakeAmp = (1 - (elapsed - 5200) / 500) * 6.5;
+      if (shakeAmp > 0.1) {
+        ctx.translate((Math.random() - 0.5) * shakeAmp * 2, (Math.random() - 0.5) * shakeAmp * 2);
+      }
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+      if (act === 3) {
+        skyGrad.addColorStop(0, '#07090e');
+        skyGrad.addColorStop(0.55, '#2b1312');
+        skyGrad.addColorStop(1, '#120b09');
+      } else {
+        skyGrad.addColorStop(0, '#0a090d');
+        skyGrad.addColorStop(0.58, '#3f1511');
+        skyGrad.addColorStop(1, '#160d0a');
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      [0.2, 0.52, 0.8].forEach((bx, idx) => {
+        const ang = -0.35 + Math.sin(elapsed * 0.0008 + idx * 1.7) * 0.34;
+        ctx.save();
+        ctx.translate(w * bx, h * 0.92);
+        ctx.rotate(ang);
+        const beam = ctx.createLinearGradient(0, 0, 0, -h * 1.15);
+        beam.addColorStop(0, 'rgba(255, 224, 178, 0.16)');
+        beam.addColorStop(1, 'rgba(255, 224, 178, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(-96, -h * 1.15);
+        ctx.lineTo(96, -h * 1.15);
+        ctx.lineTo(16, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 真实柏林战损街区建筑断壁剪影（取代尖刺三角）
+      const skylineBlocks = [
+        [0.0, 0.08, 0.24, 1], [0.075, 0.06, 0.18, 0], [0.13, 0.09, 0.29, 1],
+        [0.215, 0.07, 0.21, 0], [0.28, 0.11, 0.32, 1], [0.385, 0.08, 0.20, 0],
+        [0.46, 0.10, 0.27, 1], [0.555, 0.07, 0.22, 0], [0.62, 0.10, 0.31, 1],
+        [0.715, 0.09, 0.19, 0], [0.80, 0.09, 0.28, 1], [0.885, 0.12, 0.24, 0],
+      ];
+      const baseFloor = h * 0.82;
+      skylineBlocks.forEach(([rx, rw, rh, hasGlow], bIdx) => {
+        const bx = rx * w;
+        const bw = rw * w;
+        const bh = rh * h;
+        const by = baseFloor - bh;
+        ctx.fillStyle = '#140e0d';
+        ctx.beginPath();
+        ctx.moveTo(bx, baseFloor);
+        ctx.lineTo(bx, by + (bIdx % 3) * 14 * unitS);
+        ctx.lineTo(bx + bw * 0.38, by);
+        ctx.lineTo(bx + bw * 0.65, by + (bIdx % 2 === 0 ? 18 : 6) * unitS);
+        ctx.lineTo(bx + bw, by + 12 * unitS);
+        ctx.lineTo(bx + bw, baseFloor);
+        ctx.closePath();
+        ctx.fill();
+        if (hasGlow) {
+          ctx.fillStyle = 'rgba(220, 86, 28, 0.35)';
+          ctx.fillRect(bx + bw * 0.28, by + bh * 0.38, bw * 0.16, bh * 0.18);
+          ctx.fillRect(bx + bw * 0.56, by + bh * 0.45, bw * 0.14, bh * 0.15);
         }
-        const a = Math.max(0, 1 - p.life);
-        ctx.fillStyle = p.warm ? `rgba(255, 206, 112, ${a})` : `rgba(226, 78, 48, ${a})`;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // 主舞台三幕逐帧推进
+      if (act === 1) {
+        const groundY = h * 0.80;
+        const p1 = clamp01(elapsed / 2350);
+        // 大地炮火斜坡
+        ctx.fillStyle = '#140f0c';
+        ctx.beginPath();
+        ctx.moveTo(0, groundY + 34 * unitS);
+        ctx.quadraticCurveTo(w * 0.45, groundY - 12 * unitS, w, groundY + 18 * unitS);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // 远景 T-34 坦克突进
+        drawT34Silhouette(ctx, w * (0.56 + p1 * 0.09), groundY - 4 * unitS, 1.3 * unitS, Math.max(0, Math.sin(elapsed * 0.012)));
+        drawT34Silhouette(ctx, w * (0.77 + p1 * 0.08), groundY + 10 * unitS, 1.0 * unitS, Math.max(0, Math.cos(elapsed * 0.01)));
+
+        // 红军冲锋密集兵群
+        const squad = [
+          [0.36, -6, 0.95, 0.0, 'mosin'],
+          [0.44, 4, 1.15, 1.4, 'ppsh'],
+          [0.50, -10, 0.88, 2.3, 'mosin'],
+          [0.57, 10, 1.24, 0.8, 'ppsh'],
+          [0.64, -2, 1.02, 2.9, 'mosin'],
+          [0.71, 16, 1.32, 1.7, 'ppsh'],
+          [0.80, 6, 1.06, 0.4, 'mosin'],
+          [0.88, 18, 1.18, 2.1, 'ppsh'],
+        ];
+        squad.forEach(([rx, dy, sc, phOff, wp], idx) => {
+          const sx = w * (rx + p1 * 0.14);
+          const sy = groundY + dy * unitS;
+          const flash = ((Math.floor(elapsed / 140) + idx * 3) % 7 === 0) ? 1.0 : 0;
+          drawRunningSoldier(ctx, sx, sy, sc * unitS, elapsed * 0.014 + phOff, wp, flash);
+        });
+
+        // 近景吹冲锋号的红军号手
+        drawBuglerHero(ctx, w * (0.21 + p1 * 0.11), groundY + 26 * unitS, 1.68 * unitS, elapsed);
+      } else if (act === 2) {
+        const act2Time = elapsed - 2350;
+        const p2 = clamp01(act2Time / 2150);
+        // 远坡冲锋火线剪影
+        const gY = h * 0.78;
+        ctx.fillStyle = '#150f0c';
+        ctx.fillRect(0, gY, w, h - gY);
+        for (let i = 0; i < 6; i++) {
+          const sx = w * (0.48 + i * 0.085 + p2 * 0.12);
+          const sy = gY + ((i % 2) * 16 - 4) * unitS;
+          const flash = ((Math.floor(elapsed / 120) + i * 2) % 5 === 0) ? 1.0 : 0;
+          drawRunningSoldier(ctx, sx, sy, (1.05 + (i % 3) * 0.15) * unitS, elapsed * 0.016 + i * 1.1, i % 2 === 0 ? 'ppsh' : 'mosin', flash);
+        }
+        // 高大伟岸的指挥官半身近景（挥手并用俄语号令冲锋）
+        drawCommanderCloseUp(ctx, w * 0.25 + p2 * 18 * unitS, h * 0.91, 1.38 * unitS, p2);
+
+        // 曳光弹线斜穿战空
+        ctx.strokeStyle = 'rgba(255, 198, 96, 0.72)';
+        ctx.lineWidth = 2 * unitS;
+        for (let r = 0; r < 5; r++) {
+          const tx = w * ((0.35 + r * 0.14 + p2 * 0.65) % 1.1);
+          const ty = h * (0.22 + (r % 3) * 0.14);
+          ctx.beginPath();
+          ctx.moveTo(tx - 48 * unitS, ty + 14 * unitS);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+        }
+      } else {
+        drawReichstagAndFlag(ctx, w, h, elapsed, elapsed - 4500);
+      }
+
+      // 飘荡硝烟与飞溅火星
+      smokeClouds.forEach((sm) => {
+        const sx = (((sm.rx + elapsed * 0.000045 * sm.spd * 12) % 1.3) - 0.15) * w;
+        const sy = sm.ry * h;
+        const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, sm.r * unitS);
+        g.addColorStop(0, `rgba(28, 22, 20, ${sm.a})`);
+        g.addColorStop(1, 'rgba(28, 22, 20, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sm.r * unitS, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      sparks.forEach((sp) => {
+        sp.x += sp.vx * unitS * 1.4;
+        sp.y += sp.vy * unitS * 1.2;
+        if (sp.x < -10) sp.x = w + 10;
+        if (sp.y < -10) sp.y = h + 10;
+        ctx.fillStyle = `rgba(255, 178, 76, ${sp.alpha})`;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.size * unitS, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 第三幕后半段压暗微光以突出烫金《战图》主标
+      if (elapsed >= 5750) {
+        const dim = clamp01((elapsed - 5750) / 550) * 0.34;
+        ctx.fillStyle = `rgba(4, 5, 7, ${dim})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 上下宽银幕黑色胶片遮幅
+      const barH = Math.round(h * 0.068);
+      ctx.fillStyle = '#030406';
+      ctx.fillRect(0, 0, w, barH);
+      ctx.fillRect(0, h - barH, w, barH);
+
+      ctx.restore();
+
+      if (elapsed >= DURATION_MS && !completeFired) {
+        completeFired = true;
+        opts.onComplete?.();
+        return;
       }
       raf = requestAnimationFrame(tick);
     };
+
     raf = requestAnimationFrame(tick);
-    return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+    };
   }
 
   function buildDom(totalCount) {
@@ -680,17 +1849,25 @@
     root.innerHTML = `
       <section class="zi-splash" id="zi-splash">
         <canvas id="zi-sparks-canvas"></canvas>
-        <div class="zi-splash-center">
+        <button type="button" class="zi-cinema-sound-btn" id="zi-cinema-sound-btn" hidden>🔊 点击开启开场原声</button>
+        <div class="zi-splash-center" id="zi-splash-center">
           <div class="zi-logo-wrap">
             <img class="zi-logo-img" id="zi-splash-logo" src="../assets/zhantu-logo.png" alt="战图徽标">
           </div>
-          <h1 class="zi-splash-title">战 图</h1>
-          <p class="zi-splash-sub">风 云 激 荡 · 统 一 战 区</p>
+          <div>
+            <h1 class="zi-splash-title">战 图</h1>
+            <p class="zi-splash-sub">风 云 激 荡 · 统 一 战 区</p>
+          </div>
+        </div>
+        <div class="zi-cinema-subtitle" id="zi-cinema-subtitle">
+          <div class="zi-sub-ru" id="zi-sub-ru"></div>
+          <div class="zi-sub-zh" id="zi-sub-zh">1945 · 柏林战役外围 · 冲锋号响</div>
         </div>
         <div class="zi-skip-tip" id="zi-skip-tip">点击画面或按任意键跳过片头</div>
+        <button type="button" class="zi-cinema-skip-btn" id="zi-cinema-skip-btn">跳过片头 ⏭</button>
       </section>
 
-      <section class="zi-loading" id="zi-loading">
+      <section class="zi-loading" id="zi-loading" hidden>
         <div class="zi-loading-box">
           <img class="zi-loading-logo" id="zi-loading-logo" src="../assets/zhantu-logo.png" alt="战图徽标">
           <p class="zi-loading-quote" id="zi-loading-quote">“兵者，国之大事，死生之地，存亡之道，不可不察也。”</p>
@@ -710,6 +1887,7 @@
             </div>
           </div>
           <div class="zi-lobby-top-actions">
+            <button type="button" class="zi-btn" id="zi-btn-replay">🎬 重看开场</button>
             <button type="button" class="zi-btn" id="zi-btn-fullscreen">⛶ 全屏切换</button>
             <button type="button" class="zi-btn" id="zi-btn-quit">✕ 退出游戏</button>
           </div>
@@ -769,6 +1947,11 @@
     if (!opts.skipSplash) closeLegacyDialog();
 
     const splash = root.querySelector('#zi-splash');
+    const splashCenter = root.querySelector('#zi-splash-center');
+    const soundBtn = root.querySelector('#zi-cinema-sound-btn');
+    const skipBtn = root.querySelector('#zi-cinema-skip-btn');
+    const subRu = root.querySelector('#zi-sub-ru');
+    const subZh = root.querySelector('#zi-sub-zh');
     const loading = root.querySelector('#zi-loading');
     const lobby = root.querySelector('#zi-lobby');
     const tabsEl = root.querySelector('#zi-tabs');
@@ -776,9 +1959,6 @@
     const countEl = root.querySelector('#zi-roster-count');
     const grid = root.querySelector('#zi-leader-grid');
     const detail = root.querySelector('#zi-detail');
-    const fill = root.querySelector('#zi-progress-fill');
-    const statusText = root.querySelector('#zi-loading-status');
-    const quoteText = root.querySelector('#zi-loading-quote');
 
     let activeGroup = 'core';
     let queryText = '';
@@ -914,6 +2094,8 @@
       `;
       detail.querySelector('#zi-launch-selected').onclick = () => {
         clearInterval(guardTimer);
+        stopCinema?.();
+        stopAudio?.();
         stopHolo?.();
         root.hidden = true;
         if (window.WarAudio) {
@@ -988,17 +2170,120 @@
     renderTabsAndGrid();
     renderDetail();
 
+    let stopHolo = null;
+    let stopCinema = null;
+    let stopAudio = null;
+    let cinemaStartMs = 0;
+    let enteredLobby = Boolean(opts.skipSplash);
+
+    const openLobbyNow = () => {
+      enteredLobby = true;
+      clearInterval(guardTimer);
+      guardTimer = setInterval(closeLegacyDialog, 120);
+      stopCinema?.();
+      stopCinema = null;
+      stopAudio?.();
+      stopAudio = null;
+      splash.style.display = 'none';
+      splash.classList.remove('is-leaving');
+      loading.classList.remove('is-active');
+      lobby.classList.add('is-active');
+      root.hidden = false;
+      const dlg = document.querySelector('dialog[open]');
+      if (dlg) { try { dlg.close(); } catch {} }
+      renderTabsAndGrid();
+      renderDetail();
+      if (!stopHolo) stopHolo = startHoloBackdrop(root.querySelector('#zi-holo-canvas'));
+    };
+
+    const goLobbyFast = () => {
+      if (enteredLobby) return;
+      enteredLobby = true;
+      stopAudio?.();
+      stopAudio = null;
+      splash.classList.add('is-leaving');
+      lobby.classList.add('is-active');
+      if (!stopHolo) stopHolo = startHoloBackdrop(root.querySelector('#zi-holo-canvas'));
+      setTimeout(() => {
+        stopCinema?.();
+        stopCinema = null;
+        splash.style.display = 'none';
+        splash.classList.remove('is-leaving');
+      }, 120);
+    };
+
+    const startIntroSequence = () => {
+      enteredLobby = false;
+      stopCinema?.();
+      stopAudio?.();
+      stopHolo?.();
+      stopHolo = null;
+      root.hidden = false;
+      lobby.classList.remove('is-active');
+      loading.classList.remove('is-active');
+      splash.style.display = '';
+      splash.classList.remove('is-leaving');
+      splashCenter.classList.remove('is-visible');
+      soundBtn.hidden = true;
+      subRu.textContent = '';
+      subZh.textContent = '1945 · 柏林战役外围 · 冲锋号响';
+
+      const audioCtrl = createIntroAudioController((need) => {
+        soundBtn.hidden = !need;
+      });
+      stopAudio = () => audioCtrl.stop();
+      cinemaStartMs = performance.now();
+      audioCtrl.start();
+
+      let lastAct = 0;
+      stopCinema = startBerlinIntroCinema(root.querySelector('#zi-sparks-canvas'), {
+        onActChange(act, elapsed) {
+          if (act !== lastAct) {
+            lastAct = act;
+            if (act === 1) {
+              subRu.textContent = '';
+              subZh.textContent = '1945 · 柏林战役外围 · 冲锋号响';
+            } else if (act === 2) {
+              subRu.textContent = '«Товарищи, вперёд! Ура!»';
+              subZh.textContent = '“同志们，向前冲锋！”';
+            } else if (act === 3) {
+              subRu.textContent = '';
+              subZh.textContent = '红旗直插柏林国会大厦屋顶 · 胜利之旗迎风招展';
+            }
+          }
+          if (elapsed >= 5750 && !splashCenter.classList.contains('is-visible')) {
+            splashCenter.classList.add('is-visible');
+          }
+        },
+        onComplete() {
+          goLobbyFast();
+        },
+      });
+
+      soundBtn.onclick = (e) => {
+        e.stopPropagation();
+        audioCtrl.unlockAt(performance.now() - cinemaStartMs);
+      };
+    };
+
     root.querySelector('#zi-nav-tutorial').onclick = () => {
       clearInterval(guardTimer);
+      stopCinema?.();
+      stopAudio?.();
       stopHolo?.();
       root.hidden = true;
       window.ZhantuEntry?.startTutorial();
     };
     root.querySelector('#zi-nav-continue').onclick = () => {
       clearInterval(guardTimer);
+      stopCinema?.();
+      stopAudio?.();
       stopHolo?.();
       root.hidden = true;
       window.ZhantuEntry?.continueLast();
+    };
+    root.querySelector('#zi-btn-replay').onclick = () => {
+      startIntroSequence();
     };
     root.querySelector('#zi-btn-fullscreen').onclick = () => {
       if (window.chrome?.webview) window.chrome.webview.postMessage('toggle-fullscreen');
@@ -1010,71 +2295,35 @@
       else root.hidden = true;
     };
 
-    let stopHolo = null;
-    const stopSparks = opts.skipSplash ? (() => {}) : startSparkAnimation(root.querySelector('#zi-sparks-canvas'));
-    if (!opts.skipSplash) playIntroFanfare();
-
-    let enteredLoading = Boolean(opts.skipSplash);
-    const openLobbyNow = () => {
-      enteredLoading = true;
-      clearInterval(guardTimer);
-      guardTimer = setInterval(closeLegacyDialog, 120);
-      stopSparks?.();
-      splash.style.display = 'none';
-      loading.classList.remove('is-active');
-      lobby.classList.add('is-active');
-      root.hidden = false;
-      const dlg = document.querySelector('dialog[open]');
-      if (dlg) { try { dlg.close(); } catch {} }
-      renderTabsAndGrid();
-      renderDetail();
-      if (!stopHolo) stopHolo = startHoloBackdrop(root.querySelector('#zi-holo-canvas'));
-    };
-
     window.ZhantuIntro = {
       openLobby: openLobbyNow,
+      replayIntro: startIntroSequence,
       closeLobby() {
         clearInterval(guardTimer);
+        stopCinema?.();
+        stopCinema = null;
+        stopAudio?.();
+        stopAudio = null;
         stopHolo?.();
         stopHolo = null;
         root.hidden = true;
       },
     };
 
-    const goLoading = () => {
-      if (enteredLoading) return;
-      enteredLoading = true;
-      splash.classList.add('is-leaving');
-      loading.classList.add('is-active');
-      setTimeout(() => { stopSparks(); splash.style.display = 'none'; }, 750);
-
-      const stages = [
-        [30, '正在载入历史剧本与战区铁路路网…', '“知彼知己，百战不殆。”'],
-        [68, '正在校准全部历史元帅、名将与立体写实兵模…', '“兵贵神速，攻其不备，出其不意。”'],
-        [100, '全息战略沙盘就绪，正在进入统帅大厅…', '“运筹帷幄之中，决胜千里之外。”'],
-      ];
-      stages.forEach(([pct, msg, q], idx) => {
-        setTimeout(() => {
-          fill.style.width = pct + '%';
-          statusText.textContent = msg;
-          quoteText.textContent = q;
-        }, idx * 380);
-      });
-      setTimeout(() => {
-        if (!root.hidden) {
-          loading.classList.remove('is-active');
-          lobby.classList.add('is-active');
-          stopHolo = startHoloBackdrop(root.querySelector('#zi-holo-canvas'));
-        }
-      }, 1350);
+    skipBtn.onclick = (e) => {
+      e.stopPropagation();
+      goLobbyFast();
     };
+    splash.addEventListener('click', (e) => {
+      if (e.target.closest('#zi-cinema-sound-btn')) return;
+      goLobbyFast();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (!enteredLobby && !e.metaKey && !e.ctrlKey && !e.altKey) goLobbyFast();
+    });
 
     if (!opts.skipSplash) {
-      splash.addEventListener('click', goLoading);
-      window.addEventListener('keydown', (e) => {
-        if (!enteredLoading && !e.metaKey && !e.ctrlKey && !e.altKey) goLoading();
-      }, { once: true });
-      setTimeout(goLoading, 2600);
+      startIntroSequence();
     } else {
       clearInterval(guardTimer);
       splash.style.display = 'none';
@@ -1087,6 +2336,10 @@
       openLobby() {
         initIntro({ skipSplash: true });
         window.ZhantuIntro?.openLobby?.();
+      },
+      replayIntro() {
+        initIntro({ skipSplash: false });
+        window.ZhantuIntro?.replayIntro?.();
       },
       closeLobby() {},
     };

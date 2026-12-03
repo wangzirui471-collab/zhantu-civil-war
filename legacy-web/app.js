@@ -145,6 +145,11 @@
   let recentBrief;
   let fortCity;
   let supplyView;
+  let cachedSupplyKey = '';
+  let cachedSupplyValue = null;
+  let cachedPreviewKey = '';
+  let cachedPreviewValue = {};
+  let inspectorDirty = false;
   const undoStack = [];
   const undoLimit = 24;
   let pausePreferences;
@@ -223,7 +228,7 @@
   const store = loadStore();
   const storeBackend = SaveStore?.create?.();
   let preview3DRenderer = null;
-  try { preview3DRenderer = globalThis.CivilWarHuman3D?.createRenderer?.() || null; } catch { preview3DRenderer = null; }
+  try { preview3DRenderer = globalThis.CivilWarHuman3D?.createRenderer?.({ resolution: 448 }) || null; } catch { preview3DRenderer = null; }
 
   function writeStore(next) {
     // 存档是整份文档（自动档 + 手动槽），局部更新必须合并，否则会丢掉另一部分。
@@ -263,19 +268,27 @@
     };
   }
 
+  function invalidateRenderCache() {
+    cachedSupplyKey = '';
+    cachedPreviewKey = '';
+  }
+
   function saveAuto(force = false, immediate = false) {
     if (!state || !timeline) return false;
-    const now = Date.now();
-    // 强制写入用于关键操作，也要合并 0.6 秒内的连点；日常推进合并到 2.5 秒一次。
-    // 地图状态是整份序列化，频繁写会卡顿，宁可合并也不要每次点击都落盘。
-    const gap = force ? 600 : 2500;
-    if (!immediate && now - lastAutoWriteAt < gap) {
-      if (!autoSaveTimer) autoSaveTimer = setTimeout(() => { autoSaveTimer = 0; saveAuto(true); }, gap);
+    if (!immediate) {
+      if (force && autoSaveTimer) {
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = 0;
+      }
+      if (!autoSaveTimer) {
+        const delay = force ? 120 : 650;
+        autoSaveTimer = setTimeout(() => { autoSaveTimer = 0; saveAuto(force, true); }, delay);
+      }
       return true;
     }
     clearTimeout(autoSaveTimer);
     autoSaveTimer = 0;
-    lastAutoWriteAt = now;
+    lastAutoWriteAt = Date.now();
     let raw;
     try { raw = Timeline.serialize(state, timeline); } catch { return false; }
     const autoMeta = saveFacts();
@@ -1136,11 +1149,18 @@
       + rows(army, 0) + '</tbody></table>';
   }
 
-  let unitPreviewForceSoldier = false;
+  let unitPreviewMode = 'auto';
+  let unitPreviewRaf = 0;
+  let unitPreviewYaw = 0;
+  let unitPreviewManual = false;
+  let unitPreviewUnitId = '';
 
-  function unitPreviewKind(unit, forceMode = 'auto') {
-    if (!unit) return 'human';
-    if (forceMode === 'soldier') return unit.nationModel || 'human';
+  function unitSoldierKind(unit) {
+    return unit?.nationModel || 'human';
+  }
+
+  function unitHeavyKind(unit) {
+    if (!unit) return 'tank';
     if (unit.category === 'air' || unit.branch === 'air') {
       return unit.aircraftModel || (unit.modelKind === 'carrier' ? 'carrier' : (unit.modelKind || 'aircraft'));
     }
@@ -1148,9 +1168,30 @@
       if (unit.tankModel === 'essex_cv') return 'essex_cv';
       return /航母/.test(unit.name || '') ? 'carrier' : (unit.tankModel || 'ship');
     }
-    if (unit.profile === 'artillery' || unit.branch === 'artillery') return 'artillery';
-    if (unit.profile === 'mobile' || unit.branch === 'armor') return unit.tankModel || 'tank';
-    return unit.nationModel || 'human';
+    if (unit.profile === 'artillery' || unit.branch === 'artillery') return unit.tankModel || 'artillery';
+    if (unit.profile === 'mobile' || unit.branch === 'armor' || unit.tankModel) return unit.tankModel || 'tank';
+    if (unit.support?.armor > 0) return 'tank';
+    return 'artillery';
+  }
+
+  function unitDefaultPreviewMode(unit) {
+    if (!unit) return 'soldier';
+    if (
+      unit.category === 'air' || unit.branch === 'air'
+      || unit.category === 'navy' || unit.branch === 'navy'
+      || unit.profile === 'artillery' || unit.branch === 'artillery'
+      || unit.profile === 'mobile' || unit.branch === 'armor'
+      || unit.tankModel || unit.aircraftModel
+    ) {
+      return 'heavy';
+    }
+    return 'soldier';
+  }
+
+  function unitPreviewKind(unit, forceMode = 'auto') {
+    if (!unit) return 'human';
+    const resolved = forceMode === 'auto' ? unitDefaultPreviewMode(unit) : forceMode;
+    return resolved === 'soldier' ? unitSoldierKind(unit) : unitHeavyKind(unit);
   }
 
   function unitInspector(unit) {
@@ -1216,17 +1257,26 @@
       + (typeof Engine.commandAbility === 'function'
         ? '<button type="button" class="link-button" data-defense-command="1">指挥技能</button>' : '')
       + '</div>' : '';
-    const previewKind = unitPreviewKind(unit, unitPreviewForceSoldier ? 'soldier' : 'auto');
+    if (unit.id !== unitPreviewUnitId) {
+      unitPreviewUnitId = unit.id;
+      unitPreviewMode = 'auto';
+      unitPreviewYaw = 0;
+      unitPreviewManual = false;
+    }
+    const activeMode = unitPreviewMode === 'auto' ? unitDefaultPreviewMode(unit) : unitPreviewMode;
+    const previewKind = unitPreviewKind(unit, activeMode);
+    const nextMode = activeMode === 'soldier' ? 'heavy' : 'soldier';
     return '<button class="link-button" type="button" data-back-roster>‹ 返回部队名册</button>'
       + '<div class="card"><div class="city-title"><h3 style="font-size:17px">' + escape(unit.name) + '</h3>'
       + sideTag(unit.side) + '</div><p>' + escape(cityName(unit.city)) + ' · ' + escape(orderLabel)
       + (state.nightMode && (!unit.order || ['hold', 'rest'].includes(unit.order.type)) ? ' · 夜间宿营中' : '') + '</p>'
-      + '<div class="unit-headline">' + portrait + '<div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0;">'
-      + '<canvas id="unit-3d-preview" width="110" height="110" data-side="'
+      + '<div class="unit-headline">' + portrait + '<div class="unit-3d-stage">'
+      + '<canvas id="unit-3d-preview" width="220" height="220" data-side="'
       + escape(unit.side) + '" data-group="' + escape(unit.group || '') + '" data-kind="' + escape(previewKind)
-      + '" style="width:72px;height:72px;border-radius:6px;border:1px solid #4e5e52;background:#1a241f;flex-shrink:0;" title="立体实时兵模预览"></canvas>'
-      + '<button type="button" class="link-button" id="toggle-unit-3d-mode" style="font-size:10px;padding:1px 6px;">'
-      + (unitPreviewForceSoldier ? '切看重装' : '切看单兵') + '</button></div>'
+      + '" data-mode="' + escape(activeMode)
+      + '" style="width:104px;height:104px;cursor:grab;touch-action:none;" title="拖动可360°旋转查看立体兵模"></canvas>'
+      + '<button type="button" class="link-button" id="toggle-unit-3d-mode" data-next-mode="' + escape(nextMode) + '">'
+      + (activeMode === 'soldier' ? '切看重装' : '切看单兵') + '</button></div>'
       + '<div class="unit-readout">' + metersHtml
       + '<div class="unit-meta-pills">'
       + '<span>满编 ' + format(unit.maxStrength) + ' 人（' + format(figureIcons) + ' 兵标' + (tankIcons ? ' / ' + format(tankIcons) + ' 坦标' : '') + '）</span>'
@@ -1279,11 +1329,25 @@
         + (rosterPage === pages - 1 ? ' disabled' : '') + '>下一页</button></div>' : '');
   }
 
-  function renderInspector() {
+  function renderInspector(force = false) {
+    if (unitPreviewRaf) {
+      cancelAnimationFrame(unitPreviewRaf);
+      unitPreviewRaf = 0;
+    }
     const body = $('inspector-body');
     $('tab-city').setAttribute('aria-pressed', pane === 'city');
     $('tab-army').setAttribute('aria-pressed', pane === 'army');
     body.innerHTML = pane === 'army' ? armyInspector() : cityInspector();
+    const drawer = body?.closest('aside');
+    const hiddenDrawer = !force && drawer && (
+      drawer.classList.contains('is-hidden')
+      || (window.innerWidth <= 900 && !drawer.classList.contains('is-open'))
+    );
+    if (hiddenDrawer) {
+      inspectorDirty = true;
+      return;
+    }
+    inspectorDirty = false;
     const previewCanvas = $('unit-3d-preview');
     if (previewCanvas && preview3DRenderer) {
       const pctx = previewCanvas.getContext('2d');
@@ -1291,19 +1355,105 @@
       const kind = previewCanvas.dataset.kind || 'human';
       const group = previewCanvas.dataset.group || '';
       const u = inspectUnit();
-      const act = globalThis.CivilWarHuman3D?.orderAction(u, Boolean(u && state.battles?.[u.city]), Boolean(state.nightMode)) || 'idle';
-      pctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
-      pctx.drawImage(preview3DRenderer.frame(side, true, performance.now(), kind, act === 'bombard' ? 'idle' : act, group, 0), 0, 0, previewCanvas.width, previewCanvas.height);
+      const rawAct = globalThis.CivilWarHuman3D?.orderAction(u, Boolean(u && state.battles?.[u.city]), Boolean(state.nightMode)) || 'idle';
+      const act = rawAct === 'bombard' ? 'idle' : rawAct;
+      const drawFrame = (ts, yaw) => {
+        pctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+        pctx.drawImage(
+          preview3DRenderer.frame(side, true, ts, kind, act, group, yaw),
+          0, 0, previewCanvas.width, previewCanvas.height
+        );
+      };
+      drawFrame(performance.now(), unitPreviewYaw);
+      let dragging = false;
+      let dragStartX = 0;
+      let dragStartYaw = 0;
+      previewCanvas.onpointerdown = (ev) => {
+        dragging = true;
+        unitPreviewManual = true;
+        dragStartX = ev.clientX;
+        dragStartYaw = unitPreviewYaw;
+        previewCanvas.style.cursor = 'grabbing';
+        try { previewCanvas.setPointerCapture(ev.pointerId); } catch {}
+      };
+      previewCanvas.onpointermove = (ev) => {
+        if (!dragging) return;
+        unitPreviewYaw = dragStartYaw + (ev.clientX - dragStartX) * 0.032;
+        drawFrame(performance.now(), unitPreviewYaw);
+      };
+      const endDrag = (ev) => {
+        if (!dragging) return;
+        dragging = false;
+        previewCanvas.style.cursor = 'grab';
+        try { previewCanvas.releasePointerCapture(ev.pointerId); } catch {}
+      };
+      previewCanvas.onpointerup = endDrag;
+      previewCanvas.onpointercancel = endDrag;
+      let lastTs = performance.now();
+      const spinTick = (ts) => {
+        if (!document.body.contains(previewCanvas)) {
+          unitPreviewRaf = 0;
+          return;
+        }
+        const dt = Math.min(0.1, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+        if (!unitPreviewManual && !dragging) {
+          unitPreviewYaw = (unitPreviewYaw + dt * 0.85) % (Math.PI * 2);
+        }
+        drawFrame(ts, unitPreviewYaw);
+        unitPreviewRaf = requestAnimationFrame(spinTick);
+      };
+      unitPreviewRaf = requestAnimationFrame(spinTick);
     }
     const modeBtn = $('toggle-unit-3d-mode');
     if (modeBtn) {
-      modeBtn.onclick = () => { unitPreviewForceSoldier = !unitPreviewForceSoldier; renderInspector(); };
+      modeBtn.onclick = () => {
+        unitPreviewMode = modeBtn.dataset.nextMode || 'soldier';
+        renderInspector(true);
+      };
     }
+  }
+
+  function renderStateFingerprint() {
+    return [
+      state.day ?? 0,
+      state.scenarioId || '',
+      timeline?.cursor ?? 0,
+      state.player || '',
+      state.scope || '',
+      state.area || '',
+      state.group || '',
+      state.nightMode ? 1 : 0,
+      state.log?.length || 0,
+      Object.keys(state.battles || {}).length,
+    ].join('|');
+  }
+
+  function refreshOrderSelectionUI() {
+    setMapHelp();
+    renderCommandDeck();
+    const plans = (state.plans || []).filter((plan) => plan.side === state.player
+      && (plan.status === 'active' || plan.status === 'paused'))
+      .map((plan) => ({
+        ...plan,
+        resolvedLine: typeof meta.resolvePlanLine === 'function'
+          ? meta.resolvePlanLine(Data, state, plan) : plan.line,
+      }));
+    map.update(state, {
+      city: selectedCity, unit: selectedUnit, command: pendingOrder, previews: orderPreviews,
+      units: [...selectedUnits], plans, supply: supplyView,
+      guideUnit: tutorial?.step === 0 ? 'nw3' : undefined,
+    });
   }
 
   function render() {
     if (!state) return;
-    supplyView = typeof Engine.supplyReading === 'function' ? Engine.supplyReading(Data, state) : null;
+    const fp = renderStateFingerprint();
+    if (fp !== cachedSupplyKey) {
+      cachedSupplyValue = typeof Engine.supplyReading === 'function' ? Engine.supplyReading(Data, state) : null;
+      cachedSupplyKey = fp;
+    }
+    supplyView = cachedSupplyValue;
     renderHeader();
     renderLedger();
     renderInspector();
@@ -1338,7 +1488,16 @@
     renderBattlePlansBar();
     renderGeneralDock();
     const unit = inspectUnit();
-    orderPreviews = permitted(unit) ? Engine.previewOrders(Data, state, unit.id) : {};
+    const pKey = fp + '|' + (unit?.id || '') + '|' + (unit?.city || '') + '|' + (unit?.order?.type || '') + '|' + (unit?.order?.target || '');
+    if (!permitted(unit)) {
+      orderPreviews = {};
+    } else if (pKey !== cachedPreviewKey) {
+      cachedPreviewValue = Engine.previewOrders(Data, state, unit.id);
+      cachedPreviewKey = pKey;
+      orderPreviews = cachedPreviewValue;
+    } else {
+      orderPreviews = cachedPreviewValue;
+    }
     const plans = (state.plans || []).filter((plan) => plan.side === state.player
       && (plan.status === 'active' || plan.status === 'paused'))
       .map((plan) => ({
@@ -1510,6 +1669,7 @@
     // 宽屏时抽屉占独立一列（挤压地图而不是盖住图层按钮），窄屏时退回浮层
     panel.closest('.workspace')?.classList.toggle('inspector-open', Boolean(open));
     $('mobile-inspector')?.setAttribute('aria-expanded', String(Boolean(open)));
+    if (open && inspectorDirty) renderInspector(true);
   }
 
   function selectUnit(unitId, jump = true) {
@@ -1779,7 +1939,8 @@
         if (/梅塞/.test(leaderName)) return 'ita-10a';
         if (/巴顿/.test(leaderName)) return 'usa-3a';
         if (/艾森豪威尔/.test(leaderName)) return 'usa-1a';
-        if (/尼米兹|哈尔西|斯普鲁恩斯/.test(leaderName)) return 'usa-pac';
+        if (/哈尔西|斯普鲁恩斯/.test(leaderName)) return 'usa-tf58';
+        if (/尼米兹/.test(leaderName)) return 'usa-pac';
         if (/麦克阿瑟/.test(leaderName)) return 'usa-swp';
         if (/罗斯福|马歇尔/.test(leaderName)) return (sc?.ww2Theater === 'pacific' ? 'usa-pac' : 'usa-1a');
         if (/南云忠一/.test(leaderName)) return 'jpn-kido';
@@ -2110,6 +2271,7 @@
     const result = Timeline.apply(timeline, Engine, Data, state, key, args);
     lastActionResult = result;
     if (result?.ok === false) { notify(result.error); return false; }
+    invalidateRenderCache();
     undoStack.push(before);
     if (undoStack.length > undoLimit) undoStack.shift();
     saveAuto();
@@ -2127,6 +2289,7 @@
     selectedUnits = new Set();
     stack = undefined;
     fortCity = undefined;
+    invalidateRenderCache();
     setMapHelp();
     render();
     saveAuto(true);
@@ -2159,6 +2322,7 @@
         else issued += 1;
       }
       if (!issued) { notify(failures[0] || '所选部队没有可执行的命令。'); return; }
+      invalidateRenderCache();
       undoStack.push(before);
       if (undoStack.length > undoLimit) undoStack.shift();
       lastActionResult = { ok: true, issued, failures };
@@ -2225,8 +2389,7 @@
       return;
     }
     pendingOrder = pendingOrder === type ? undefined : type;
-    setMapHelp();
-    render();
+    refreshOrderSelectionUI();
   }
 
   function renderCommandDeck() {
@@ -2299,6 +2462,7 @@
 
   function setActive(data, history, persist = true) {
     window.WarFX?.clearOverlays?.();
+    invalidateRenderCache();
     state = data;
     timeline = history;
     selectedNationId = (currentTheaterMode === 'ww2' || currentTheaterMode === 'grand')
@@ -2839,9 +3003,11 @@
     const selected = permitted(inspectUnit()) ? inspectUnit() : active[0];
     const choices = selected?.parent ? [selected, ...active] : active;
     const body = showDialog('兵种与军械 · 立体兵模图鉴', choices.length ? '<p>选定纵队、师或团后换装。费用从本阵营的军械和财政中扣除。</p>'
-      + '<div style="display:flex;align-items:center;gap:12px;margin:6px 0 8px;padding:8px;border-radius:6px;border:1px solid #4e5e52;background:#1c2620;">'
-      + '<canvas id="gear-3d-preview" width="140" height="140" style="width:92px;height:92px;border-radius:6px;background:#151d19;border:1px solid #59695a;flex-shrink:0;"></canvas>'
-      + '<div style="font-size:12px;color:var(--dim);line-height:1.5;"><strong style="color:#f5e1b0;display:block;margin-bottom:3px;">高清立体兵模实时预览</strong>地图拉远时自动切换为清爽平面部队牌，在此可随时检视当前部队的步兵、重炮、装甲或海空三维建模细节。</div></div>'
+      + '<div style="display:flex;align-items:center;gap:14px;margin:6px 0 8px;padding:10px;border-radius:6px;border:1px solid #4e5e52;background:#1c2620;">'
+      + '<div class="unit-3d-stage">'
+      + '<canvas id="gear-3d-preview" width="280" height="280" style="width:136px;height:136px;cursor:grab;touch-action:none;" title="拖动可360°旋转查看立体兵模"></canvas>'
+      + '<button type="button" class="link-button" id="toggle-gear-3d-mode">切看单兵</button></div>'
+      + '<div style="font-size:12px;color:var(--dim);line-height:1.55;"><strong style="color:#f5e1b0;display:block;margin-bottom:4px;">高清立体兵模实时预览</strong>地图拉远时自动切换为清爽平面部队牌，在此可随时拖动旋转并切换查看当前部队的单兵、重炮、装甲或海空三维建模细节。</div></div>'
       + '<form><label class="field">换装部队<select name="unit">'
       + choices.map((unit) => option(unit.id, unit.name + ' · ' + cityName(unit.city), selected?.id)).join('')
       + '</select></label><p id="unit-gear-current" class="roster-label"></p><div class="gear-options">'
@@ -2850,24 +3016,80 @@
       + '</div></form>' : '<p>请选择有己方可控部队的战区。</p>');
     const form = body.querySelector('form');
     if (!form) return;
+    let gearMode = 'auto';
+    let gearYaw = 0;
+    let gearManual = false;
+    let gearLastUnitId = '';
     const update = () => {
       if (gearSpinRaf) { cancelAnimationFrame(gearSpinRaf); gearSpinRaf = 0; }
       const unit = state.units.find((item) => item.id === form.elements.unit.value);
       if (!unit) return;
+      if (unit.id !== gearLastUnitId) {
+        gearLastUnitId = unit.id;
+        gearMode = 'auto';
+        gearYaw = 0;
+        gearManual = false;
+      }
       const rawProfile = unit.profile || unit.branch || 'infantry';
       const profileMap = { infantry: 'infantry', artillery: 'artillery', mobile: 'mobile', mixed: 'mixed', mechanized: 'mobile', tank: 'mobile', standard: 'infantry' };
       const resolvedKey = profileMap[rawProfile] || 'infantry';
       const profileEntry = equipmentTypes[resolvedKey] || equipmentTypes.infantry || ['步兵装备', ''];
       $('unit-gear-current').textContent = '现用' + profileEntry[0] + ' · 军械库存 ' + format(state.economy[state.player].arms);
       body.querySelectorAll('[name="profile"]').forEach((button) => { button.disabled = button.value === resolvedKey; });
+      const activeGearMode = gearMode === 'auto' ? unitDefaultPreviewMode(unit) : gearMode;
+      const gearModeBtn = $('toggle-gear-3d-mode');
+      if (gearModeBtn) {
+        gearModeBtn.textContent = activeGearMode === 'soldier' ? '切看重装' : '切看单兵';
+        gearModeBtn.onclick = () => {
+          gearMode = activeGearMode === 'soldier' ? 'heavy' : 'soldier';
+          update();
+        };
+      }
       const gearCanvas = $('gear-3d-preview');
       if (gearCanvas && preview3DRenderer) {
         const gctx = gearCanvas.getContext('2d');
-        const kind = unitPreviewKind(unit, 'auto');
+        const kind = unitPreviewKind(unit, activeGearMode);
+        const drawGearFrame = (ts, yaw) => {
+          gctx.clearRect(0, 0, gearCanvas.width, gearCanvas.height);
+          gctx.drawImage(
+            preview3DRenderer.frame(unit.side, true, ts, kind, 'march', unit.group || '', yaw),
+            0, 0, gearCanvas.width, gearCanvas.height
+          );
+        };
+        drawGearFrame(performance.now(), gearYaw);
+        let dragging = false;
+        let dragStartX = 0;
+        let dragStartYaw = 0;
+        gearCanvas.onpointerdown = (ev) => {
+          dragging = true;
+          gearManual = true;
+          dragStartX = ev.clientX;
+          dragStartYaw = gearYaw;
+          gearCanvas.style.cursor = 'grabbing';
+          try { gearCanvas.setPointerCapture(ev.pointerId); } catch {}
+        };
+        gearCanvas.onpointermove = (ev) => {
+          if (!dragging) return;
+          gearYaw = dragStartYaw + (ev.clientX - dragStartX) * 0.032;
+          drawGearFrame(performance.now(), gearYaw);
+        };
+        const endDrag = (ev) => {
+          if (!dragging) return;
+          dragging = false;
+          gearCanvas.style.cursor = 'grab';
+          try { gearCanvas.releasePointerCapture(ev.pointerId); } catch {}
+        };
+        gearCanvas.onpointerup = endDrag;
+        gearCanvas.onpointercancel = endDrag;
+        let lastTs = performance.now();
         const drawSpin = (t) => {
           if (!document.body.contains(gearCanvas) || !dialog.open) { gearSpinRaf = 0; return; }
-          gctx.clearRect(0, 0, gearCanvas.width, gearCanvas.height);
-          gctx.drawImage(preview3DRenderer.frame(unit.side, true, t, kind, 'march', unit.group || '', (t / 1400) % (Math.PI * 2)), 0, 0, gearCanvas.width, gearCanvas.height);
+          const dt = Math.min(0.1, Math.max(0, (t - lastTs) / 1000));
+          lastTs = t;
+          if (!gearManual && !dragging) {
+            gearYaw = (gearYaw + dt * 0.85) % (Math.PI * 2);
+          }
+          drawGearFrame(t, gearYaw);
           gearSpinRaf = requestAnimationFrame(drawSpin);
         };
         gearSpinRaf = requestAnimationFrame(drawSpin);
@@ -5186,8 +5408,9 @@
   $('brief-settings').onclick = configurePauses;
   $('latest-event').onclick = () => showBrief(recentBrief || state.log.at(-1));
   $('dialog-close').onclick = () => dialog.close();
-  $('tab-city').onclick = () => { pane = 'city'; renderInspector(); };
-  $('tab-army').onclick = () => { pane = 'army'; renderInspector(); };
+  $('tab-city').onclick = () => { pane = 'city'; renderInspector(true); };
+  $('tab-army').onclick = () => { pane = 'army'; renderInspector(true); };
+  window.addEventListener('pagehide', () => { if (autoSaveTimer) saveAuto(true, true); });
   $('mobile-inspector').onclick = () => {
     const inspector = $('inspector-body').closest('aside');
     setInspectorOpen(inspector.classList.contains('is-hidden') || !inspector.classList.contains('is-open'));
@@ -5370,7 +5593,7 @@
     else if (args.deckClear !== undefined) { selectedUnits = new Set(); render(); }
     else if (args.deckUndo !== undefined) undo();
     else if (args.deckTarget !== undefined) cityPicker(true);
-    else if (args.deckCancel !== undefined) { pendingOrder = undefined; setMapHelp(); render(); }
+    else if (args.deckCancel !== undefined) { pendingOrder = undefined; refreshOrderSelectionUI(); }
   };
   document.querySelectorAll('[data-layer]').forEach((button) => {
     button.onclick = () => {

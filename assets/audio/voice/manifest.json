@@ -202,5 +202,11 @@
     "speaker": "远东联合司令部",
     "role": "联军前线指挥部",
     "text": "海空火力全线支援就位，地面主力按目标走廊展开推进！"
+  },
+  "intro_berlin_charge_ru": {
+    "file": "../assets/audio/voice/intro_comrades_forward_ru.mp3",
+    "speaker": "红军前线指挥官",
+    "role": "柏林突击部队",
+    "text": "Товарищи, вперёд! 同志们，向前冲锋！"
   }
 }
