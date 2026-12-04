@@ -6,6 +6,37 @@
   let masterGain = null;
   let voiceGain = null;
   let noiseBuffer = null;
+  let effectsDuck = null;
+  const sampleKeys = new Set(["airBombing","airIntercept","airOrderConfirm","alert","artilleryBarrage","battleCannon","bugleCharge","bugleRoc","click","engineerFort","explosion","heavyArmor","hover","industryForge","intelMorse","intro_act1_sfx","intro_act2_sfx","intro_act3_sfx","legacy_artillery","legacy_bugle","legacy_click","legacy_nuke","modalClose","modalOpen","navalFleet","navalOrderConfirm","orderAttack","orderDefend","orderMove","policyStamp","radioMic","railSupply","rifleVolley","rocketSalvo","saveLoad","searchKey","selectChange","selectCity","selectUnit","setting","splash","tab","tankMove","timeTick","toggleOff","toggleOn","victory","zoom"]);
+  const sampleBytes = new Map();
+  const sampleBuffers = new Map();
+  const aliases = { bugle: 'bugleCharge', orderAir: 'airBombing', orderNaval: 'navalFleet' };
+
+  function fetchSample(key) {
+    if (!sampleKeys.has(key)) return Promise.resolve(null);
+    if (!sampleBytes.has(key)) {
+      const url = '../assets/audio/sfx/' + key + '.wav';
+      sampleBytes.set(key, fetch(url).then(response => response.ok ? response.arrayBuffer() : null).catch(() => null));
+    }
+    return sampleBytes.get(key);
+  }
+
+  function effectBuffer(key) {
+    key = aliases[key] || key;
+    if (!sampleKeys.has(key)) return Promise.resolve(null);
+    if (!sampleBuffers.has(key)) {
+      sampleBuffers.set(key, fetchSample(key).then(bytes => {
+        const ac = bytes && ensureContext();
+        return ac ? ac.decodeAudioData(bytes.slice(0)) : null;
+      }).catch(() => null));
+    }
+    return sampleBuffers.get(key);
+  }
+
+  function duckEffects(level) {
+    if (!ctx || !effectsDuck) return;
+    effectsDuck.gain.setTargetAtTime(level, ctx.currentTime, 0.035);
+  }
   let muted = false;
   let voiceMuted = false;
   let volume = 0.72;
@@ -37,7 +68,9 @@
       ctx = new AC();
       masterGain = ctx.createGain();
       masterGain.gain.value = muted ? 0 : volume;
-      masterGain.connect(ctx.destination);
+      effectsDuck = ctx.createGain();
+      masterGain.connect(effectsDuck);
+      effectsDuck.connect(ctx.destination);
 
       voiceGain = ctx.createGain();
       voiceGain.gain.value = voiceMuted || muted ? 0 : voiceVolume;
@@ -331,15 +364,27 @@
   delete EFFECTS.airOrder;
 
   function play(kind) {
+    kind = aliases[kind] || kind;
     if (muted) return;
     const fn = EFFECTS[kind] || EFFECTS.click;
     const now = Date.now();
-    const minGap = kind === 'hover' ? 68 : kind === 'searchKey' ? 32 : 42;
+    const minGap = kind === 'hover' ? 110 : kind === 'searchKey' ? 75 : /^(battleCannon|rifleVolley|artilleryBarrage|rocketSalvo)$/.test(kind) ? 650 : 90;
     if (lastPlayedAt[kind] && now - lastPlayedAt[kind] < minGap) return;
     lastPlayedAt[kind] = now;
-    try {
-      fn();
-    } catch {}
+    const ac = ensureContext();
+    if (!ac) return;
+    effectBuffer(kind).then(sample => {
+      if (muted || (Date.now() - now > 500 && kind !== 'radioMic')) return;
+      if (!sample) {
+        if (kind === 'radioMic') noise(0.045, 'bandpass', 1800, 900, 0.08);
+        else fn();
+        return;
+      }
+      const source = ac.createBufferSource();
+      source.buffer = sample;
+      source.connect(masterGain);
+      source.start();
+    }).catch(() => {});
   }
 
   async function loadManifest() {
@@ -381,7 +426,7 @@
         activeAudioEl.currentTime = 0;
       }
       // 播放短促电台开麦声
-      noise(0.045, 'bandpass', 1800, 900, 0.08);
+      play('radioMic');
       const audio = new Audio(item.file);
       audio.volume = voiceVolume;
       activeAudioEl = audio;
@@ -402,7 +447,13 @@
           lp.connect(voiceGain);
         } catch {}
       }
-      audio.play().catch(() => {});
+      audio.addEventListener('playing', () => {
+        if (activeAudioEl === audio) duckEffects(0.36);
+      }, {once:true});
+      const release = () => { if (activeAudioEl === audio) duckEffects(1); };
+      audio.addEventListener('ended', release, {once:true});
+      audio.addEventListener('pause', release, {once:true});
+      audio.play().catch(release);
     } catch {}
   }
 
@@ -428,14 +479,14 @@
     if (id.includes('setting') || id.includes('brief-settings') || /设置|自动暂停|偏好|规则|难度/.test(txt)) return 'setting';
     if (cls.includes('zi-leader-card')) return 'selectUnit';
     if (cls.includes('zi-tab') || cls.includes('tab') || id.startsWith('tab-')) return 'tab';
-    if (id.includes('launch') || /总攻|发起进攻|出征|开战|突击|强攻/.test(txt)) return 'bugleCharge';
-    if (/坦克|装甲|战车/.test(txt)) return 'tankMove';
-    if (/重兵|重装|机械化/.test(txt)) return 'heavyArmor';
-    if (/炮|轰击|喀秋莎/.test(txt)) return 'artilleryBarrage';
+    if (id.includes('launch') || /总攻|发起进攻|出征|开战|突击|强攻/.test(txt)) return 'orderAttack';
+    if (/坦克|装甲|战车/.test(txt)) return 'selectUnit';
+    if (/重兵|重装|机械化/.test(txt)) return 'selectUnit';
+    if (/炮|轰击|喀秋莎/.test(txt)) return 'orderAttack';
     if (/行军|调动|转移|推进|集结/.test(txt)) return 'orderMove';
     if (/防御|固守|死守|筑垒|工事|驻守/.test(txt)) return 'engineerFort';
-    if (/空军|轰炸|空袭|制空|空投/.test(txt)) return 'airBombing';
-    if (/海军|舰队|护航|登陆|渡海|破交/.test(txt)) return 'navalFleet';
+    if (/空军|轰炸|空袭|制空|空投/.test(txt)) return 'airOrderConfirm';
+    if (/海军|舰队|护航|登陆|渡海|破交/.test(txt)) return 'navalOrderConfirm';
     if (/补给|铁路|粮|后勤/.test(txt)) return 'railSupply';
     if (/情报|破译|密电|侦察/.test(txt)) return 'intelMorse';
     if (/生产|科研|编制|工厂|换装/.test(txt)) return 'industryForge';
@@ -564,6 +615,7 @@
   const api = {
     play,
     playVoice,
+    effectBuffer,
     unlock: ensureContext,
     isMuted: () => muted,
     setMuted(val) {
@@ -605,6 +657,7 @@
 
   if (typeof window !== 'undefined') {
     window.WarAudio = api;
+    for (const key of ['click','hover','orderAttack','radioMic','intro_act1_sfx','intro_act2_sfx','intro_act3_sfx']) fetchSample(key);
     bindGlobalEvents();
   }
 })();

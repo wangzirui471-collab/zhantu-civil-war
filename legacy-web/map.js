@@ -2475,6 +2475,9 @@
 
         // 手机竖屏地图只有三百多像素高，立体小人缩成一团红黑点还挡住标签，窄屏只看兵牌与城市点。
         const show3D = Boolean(options.models3d) && Boolean(humanRenderer) && width > 520;
+        const isDetailZoom = zoomLevel() === 'detail';
+        const maxLandSpritesInCity = isDetailZoom ? 4 : 1;
+        let drawnLandSprites = 0;
 
         members.forEach((unit, idx) => {
           // 同城同级的其它部队已经在上面折进这张牌，这里只取折叠结果。
@@ -2524,9 +2527,11 @@
               : uy;
           const gridChannel = isNavyUnit ? 'sea|' : isAirUnit ? 'air|' : 'land|';
           const gridKey = gridChannel + Math.round(spriteUx / 54) + ',' + Math.round(spriteUy / 54);
-          const allowSprite = idx === 0 || isNavyUnit || isAirUnit || focused;
+          // 不再把同城陆军绘制资格绑死在 idx === 0（近景展开下属各师时，排首位的军级司令部扣除下属兵力后 strength === 0，会误将整城实兵师的三维兵模与重装一并清空）
+          const allowSprite = isNavyUnit || isAirUnit || focused || drawnLandSprites < maxLandSpritesInCity;
           if (show3D && strength > 0 && allowSprite && (focused || camera.zoom >= 52 || !spriteGrid.has(gridKey))) {
             spriteGrid.add(gridKey);
+            if (!isNavyUnit && !isAirUnit) drawnLandSprites += 1;
             const battle = state.battles?.[unit.order?.target] || state.battles?.[unit.city];
             const action = globalThis.CivilWarHuman3D.orderAction(unit, Boolean(battle), nightMode);
             const gSet = globalThis.GameSettings || { modelScale: 1, maxModelsMacro: 4 };
@@ -2535,6 +2540,7 @@
             const rawCount = globalThis.CivilWarHuman3D.iconCount(strength);
             // 宏观与中景视角严格限制单队兵模上限，杜绝低地国家/三八线堆出几十排兵模高墙；局部放大后再逐步展开阵型
             const macroCap = Math.max(1, gSet.maxModelsMacro || 4);
+            const multiSpreadInCity = !isNavyUnit && !isAirUnit && isDetailZoom && members.length > 2;
             const count = isNavyUnit
               ? (strength >= 100000 ? 2 : 1)
               : isAirUnit
@@ -2544,9 +2550,9 @@
                   : camera.zoom < 62
                     ? Math.min(rawCount, macroCap)
                     : camera.zoom < 105
-                      ? Math.min(rawCount, Math.min(macroCap, 4))
-                      : Math.min(rawCount, 8);
-            const columns = Math.min(count, 4);
+                      ? Math.min(rawCount, Math.min(macroCap, multiSpreadInCity ? 3 : 4))
+                      : Math.min(rawCount, multiSpreadInCity ? 3 : 8);
+            const columns = Math.min(count, multiSpreadInCity ? 3 : 4);
             const soldierKind = isAirUnit
               ? (unit.aircraftModel || unit.modelKind || 'aircraft')
               : isNavyUnit

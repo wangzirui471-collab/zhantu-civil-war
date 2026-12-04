@@ -1608,7 +1608,9 @@
           window.WarFX?.showBanner(isMine ? '前线捷报 · 攻克重镇' : '战局急报 · 防线变动', capEntry.text || '战线发生重要推进', isMine ? 'victory' : 'warning');
           window.WarFX?.shakeScreen(1.2);
         } else if (battleEntry) {
-          window.WarAudio?.play('battleCannon');
+          const attacking = battleEntry.attackOrigins || [];
+          const infantryOnly = attacking.length && attacking.every(unit => unit?.kind === 'infantry' && !unit.artillery);
+          window.WarAudio?.play(infantryOnly ? 'rifleVolley' : 'battleCannon');
           const mapEl = document.querySelector('#map-canvas, canvas');
           const pt = battleEntry.city ? map.point?.(battleEntry.city) : null;
           if (mapEl && window.WarFX && pt) {
@@ -1832,8 +1834,26 @@
     return keys.every((id) => ids.has(id));
   }
 
+  function eraFitsExact(value, data) {
+    const keys = Object.keys(value?.owners || {});
+    const cities = data?.cities || [];
+    if (!keys.length || keys.length !== cities.length) return false;
+    const ids = new Set(cities.map((city) => city.id));
+    return keys.every((id) => ids.has(id));
+  }
+
   function ensureEra(value, era) {
     if (era) { applyEraData(era); return true; }
+    const hinted = value?.theaterMode;
+    if (hinted) {
+      const hintedData = dataForEra(hinted);
+      if (hintedData && eraFitsExact(value, hintedData)) { applyEraData(hinted); return true; }
+    }
+    if (eraFitsExact(value, Data)) return true;
+    for (const mode of ['korea', 'ww2', 'grand', 'civil']) {
+      const candidate = dataForEra(mode);
+      if (candidate && eraFitsExact(value, candidate)) { applyEraData(mode); return true; }
+    }
     if (eraFits(value, Data)) return true;
     for (const mode of ['korea', 'ww2', 'grand', 'civil']) {
       const candidate = dataForEra(mode);
@@ -1847,6 +1867,9 @@
     ensureEra(parsed.state, era);
     const restored = validateSave(raw);
     if (!restored.state.nationId && fallbackNationId) restored.state.nationId = fallbackNationId;
+    selectedNationId = (currentTheaterMode === 'ww2' || currentTheaterMode === 'grand')
+      ? (restored.state.nationId || null)
+      : null;
     setActive(restored.state, restored.timeline);
     return restored;
   }
@@ -1883,11 +1906,31 @@
       const pattonCorps = created.units.find((u) => u.id === 'usa-3a');
       if (pattonCorps) { pattonCorps.city = 'london'; pattonCorps.area = 'europe'; }
     }
+    // 纠偏所有军级单位开局城市并同步旗下师级、团级子单位坐标，防止层级视图分离
+    const armyById = new Map();
     for (const u of created.units) {
+      if (u.parent) continue;
       if (created.owners[u.city] !== u.side) {
         const home = Data.cities.find((c) => created.owners[c.id] === u.side && c.region === u.area)?.id
           || Data.cities.find((c) => created.owners[c.id] === u.side)?.id;
         if (home) u.city = home;
+      }
+      armyById.set(u.id, u);
+    }
+    const divParentArmy = new Map();
+    for (const u of created.units) {
+      if (u.level === 'division' && armyById.has(u.parent)) {
+        const arm = armyById.get(u.parent);
+        u.city = arm.city;
+        u.area = arm.area;
+        divParentArmy.set(u.id, arm);
+      }
+    }
+    for (const u of created.units) {
+      if (u.level === 'regiment' && divParentArmy.has(u.parent)) {
+        const arm = divParentArmy.get(u.parent);
+        u.city = arm.city;
+        u.area = arm.area;
       }
     }
     const focusObj = citiesById.get(sc.focus) || Data.cities[0];
@@ -1926,7 +1969,8 @@
       const nationPool = sameSide.filter(isNationUnit);
       const searchPool = nationPool.length ? nationPool : sameSide;
       const ww2PreferredUnitId = (leaderName, scenarioKey) => {
-        if (/斯大林|朱可夫|华西列夫斯基|阔日杜布/.test(leaderName)) return 'ussr-west';
+        if (/斯大林|朱可夫|阔日杜布/.test(leaderName)) return 'ussr-west';
+        if (/华西列夫斯基/.test(leaderName)) return scenarioKey === 'ww2-1942-stalingrad' ? 'ussr-stal' : 'ussr-west';
         if (/罗科索夫斯基/.test(leaderName)) return scenarioKey === 'ww2-1942-stalingrad' ? 'ussr-stal' : 'ussr-west';
         if (/科涅夫/.test(leaderName)) return 'ussr-ukr';
         if (/戈沃罗夫/.test(leaderName)) return 'ussr-len';
@@ -2211,7 +2255,7 @@
           window.WarAudio?.playVoice(isRoc ? 'roc_attack' : 'pla_heavy');
           window.WarFX?.spawnChargeWave(x1, y1, x2, y2, isRoc ? '#60a5fa' : '#ff5b42');
         } else {
-          window.WarAudio?.play('bugleCharge');
+          window.WarAudio?.play(isRoc ? 'bugleRoc' : 'bugleCharge');
           window.WarAudio?.playVoice(isRoc ? 'roc_attack' : 'pla_bugle_charge');
           window.WarFX?.spawnChargeWave(x1, y1, x2, y2, isRoc ? '#60a5fa' : '#ff5b42');
           window.WarFX?.showStamp('发起冲锋', 'red');
@@ -2229,17 +2273,16 @@
     }
 
     if (key === 'artilleryFire' || key === 'callSovietSupport') {
-      window.WarAudio?.play('artilleryBarrage');
+      window.WarAudio?.play(key === 'callSovietSupport' ? 'rocketSalvo' : 'artilleryBarrage');
       window.WarAudio?.playVoice(key === 'callSovietSupport' ? 'pla_katyusha' : 'pla_artillery');
       window.WarFX?.spawnKatyushaBarrage(x1, y1, x2, y2);
       window.WarFX?.showStamp('炮火覆盖', 'red');
     } else if (key === 'setAirMission' || key === 'setAirRegion') {
-      const mission = args?.[1] || '';
-      window.WarAudio?.play(/intercept|cap/.test(mission) ? 'airIntercept' : 'airBombing');
+      window.WarAudio?.play('airOrderConfirm');
       window.WarAudio?.playVoice(isRoc ? 'roc_air' : 'pla_air');
       window.WarFX?.spawnBomberSquadron(x1 - 60, y1 + 40, x2, y2);
     } else if (key === 'setNavalMission' || key === 'civilNavalThreeLineBattle') {
-      window.WarAudio?.play('navalFleet');
+      window.WarAudio?.play(key === 'setNavalMission' ? 'navalOrderConfirm' : 'navalFleet');
       window.WarAudio?.playVoice('pla_naval');
       window.WarFX?.spawnNavalSalvo(x2, y2);
     } else if (key === 'buildFort' || key === 'portGarrisonOrder' || key === 'fallbackLineOrder') {
@@ -2316,10 +2359,11 @@
       const before = { state: Engine.snapshot(state), timeline: structuredClone(timeline) };
       const failures = [];
       let issued = 0;
+      let firstIssued;
       for (const unitId of recipients) {
         const result = Timeline.apply(timeline, Engine, Data, state, 'order', [unitId, type, target]);
         if (result?.ok === false) failures.push(result.error);
-        else issued += 1;
+        else { issued += 1; firstIssued ??= unitId; }
       }
       if (!issued) { notify(failures[0] || '所选部队没有可执行的命令。'); return; }
       invalidateRenderCache();
@@ -2327,13 +2371,12 @@
       if (undoStack.length > undoLimit) undoStack.shift();
       lastActionResult = { ok: true, issued, failures };
       commandWarnings = failures.length;
+      triggerCommandAV('order', [firstIssued, type, target]);
     } else if (!action('order', [selectedUnit, type, target])) return;
     if (tutorial?.step === 1 && target === 'jinzhou' && ['advance', 'siege'].includes(type)) {
       tutorial.step = 2;
       tutorial.start = state.date;
     }
-    if (['advance', 'siege', 'support', 'pin'].includes(type)) WarAudio.bugle();
-    else WarAudio.click();
     pendingOrder = undefined;
     setMapHelp();
     saveAuto(true);
@@ -5331,6 +5374,7 @@
         if (undoStack.length > undoLimit) undoStack.shift();
         saveAuto(true);
         render();
+        triggerCommandAV('setNavalMission', []);
         defensePanel('navy');
       }
       notify(failures.length ? (changed ? '部分部署成功；' : '') + failures.join('；') : changed ? '海军海域任务已更新。' : '海域任务没有变化。');
@@ -6061,10 +6105,14 @@
       osc.start(now); osc.stop(now + dur + 0.02);
     };
     return {
-      click: () => tone(520, 0.055, 'triangle', 0.04, 0, 310),
-      bugle: () => { tone(392, 0.16, 'sawtooth', 0.05, 0); tone(523, 0.18, 'sawtooth', 0.06, 0.14); tone(659, 0.32, 'sawtooth', 0.06, 0.30); },
-      artillery: () => { tone(135, 0.36, 'sawtooth', 0.09, 0, 36); tone(95, 0.45, 'sine', 0.11, 0.06, 28); },
+      click: () => {
+        if (window.WarAudio?.effectBuffer) { if (ww2AudioOn) window.WarAudio.play('legacy_click'); return; }
+        tone(520, 0.055, 'triangle', 0.04, 0, 310);
+      },
+      bugle: () => { if (window.WarAudio?.effectBuffer) { if (ww2AudioOn) window.WarAudio.play('legacy_bugle'); return; } tone(392, 0.16, 'sawtooth', 0.05, 0); tone(523, 0.18, 'sawtooth', 0.06, 0.14); tone(659, 0.32, 'sawtooth', 0.06, 0.30); },
+      artillery: () => { if (window.WarAudio?.effectBuffer) { if (ww2AudioOn) window.WarAudio.play('legacy_artillery'); return; } tone(135, 0.36, 'sawtooth', 0.09, 0, 36); tone(95, 0.45, 'sine', 0.11, 0.06, 28); },
       nuke: () => {
+        if (window.WarAudio?.effectBuffer) { if (ww2AudioOn) window.WarAudio.play('legacy_nuke'); return; }
         // 防空警报 + 2.3秒后低频核爆震撼轰鸣
         tone(440, 0.85, 'sawtooth', 0.06, 0, 780);
         tone(780, 0.90, 'sawtooth', 0.05, 0.85, 420);
@@ -7213,6 +7261,8 @@
     }
   });
   document.addEventListener('keydown', (event) => {
+    const introRoot = document.getElementById('zhantu-intro-root');
+    if (introRoot && !introRoot.hidden) return;
     if (event.key === 'Escape' && dialog.open && !$('dialog-close')?.disabled) {
       event.preventDefault();
       dialog.close();

@@ -3,210 +3,280 @@
     "file": "../assets/audio/voice/ccp_launch.mp3",
     "speaker": "毛泽东",
     "role": "中国共产党中央委员会主席",
-    "text": "集中优势兵力，各个歼灭敌人！全军出发！"
+    "text": "全军听令……各部，按计划出发！",
+    "spokenText": "全军听令……各部，按计划出发！",
+    "language": "普通话"
   },
   "ccp_total_attack": {
     "file": "../assets/audio/voice/ccp_total_attack.mp3",
     "speaker": "毛泽东",
     "role": "中国共产党中央委员会主席",
-    "text": "全军发起总攻！打过长江去，解放全中国！"
+    "text": "各部听令！现在开始总攻。",
+    "spokenText": "各部听令！现在开始总攻。",
+    "language": "普通话"
   },
   "ccp_encircle": {
     "file": "../assets/audio/voice/ccp_encircle.mp3",
     "speaker": "朱德",
     "role": "人民解放军总司令",
-    "text": "命令各纵队坚决穿插迂回，合围敌军主力！"
+    "text": "收到合围命令。各部就位。",
+    "spokenText": "收到合围命令。各部就位。",
+    "language": "普通话"
   },
   "ccp_victory": {
     "file": "../assets/audio/voice/ccp_victory.mp3",
     "speaker": "朱德",
     "role": "人民解放军总司令",
-    "text": "前线大捷，传令全军嘉奖，乘胜追击！"
+    "text": "前线传来捷报。同志们，辛苦了。",
+    "spokenText": "前线传来捷报。同志们，辛苦了。",
+    "language": "普通话"
   },
   "pla_bugle_charge": {
     "file": "../assets/audio/voice/pla_bugle_charge.mp3",
     "speaker": "前线纵队司令",
     "role": "主力突击纵队",
-    "text": "司号员，吹冲锋号！全纵队给我压上去！"
+    "text": "冲锋命令收到。各队准备！",
+    "spokenText": "冲锋命令收到。各队准备！",
+    "language": "普通话"
   },
   "pla_artillery": {
     "file": "../assets/audio/voice/pla_artillery.mp3",
     "speaker": "炮兵指挥部",
     "role": "特种炮兵纵队",
-    "text": "炮兵群全线覆盖射击，把敌军工事给我炸平！"
+    "text": "炮兵收到。任务已下达。",
+    "spokenText": "炮兵收到。任务已下达。",
+    "language": "普通话"
   },
   "pla_tank": {
     "file": "../assets/audio/voice/pla_tank.mp3",
     "speaker": "装甲兵团司令",
     "role": "坦克突击集群",
-    "text": "装甲坦克集群全速突破，碾碎敌军防线！"
+    "text": "装甲部队收到。开始行动。",
+    "spokenText": "装甲部队收到。开始行动。",
+    "language": "普通话"
   },
   "pla_heavy": {
     "file": "../assets/audio/voice/pla_heavy.mp3",
     "speaker": "攻坚兵团司令",
     "role": "重装突击兵团",
-    "text": "重装兵团出动！步坦协同，坚决啃下硬骨头！"
+    "text": "攻坚部队收到。开始行动。",
+    "spokenText": "攻坚部队收到。开始行动。",
+    "language": "普通话"
   },
   "pla_defend": {
     "file": "../assets/audio/voice/pla_defend.mp3",
     "speaker": "前线阵地指挥",
     "role": "守备纵队",
-    "text": "工兵立刻抢修工事，死守阵地绝不后退一步！"
+    "text": "收到。各部守住阵地。",
+    "spokenText": "收到。各部守住阵地。",
+    "language": "普通话"
   },
   "pla_air": {
     "file": "../assets/audio/voice/pla_air.mp3",
     "speaker": "航空兵指挥部",
     "role": "前线空军集群",
-    "text": "空军战机起飞，对敌方交通枢纽实施地毯式轰炸！"
+    "text": "航空指挥部收到。任务已更新。",
+    "spokenText": "航空指挥部收到。任务已更新。",
+    "language": "普通话"
   },
   "pla_naval": {
     "file": "../assets/audio/voice/pla_naval.mp3",
     "speaker": "海防纵队司令",
     "role": "渡海突击舰队",
-    "text": "渡海舰队启航，炮火掩护主力抢滩登陆！"
+    "text": "舰队收到。海域任务已更新。",
+    "spokenText": "舰队收到。海域任务已更新。",
+    "language": "普通话"
   },
   "pla_katyusha": {
     "file": "../assets/audio/voice/pla_katyusha.mp3",
     "speaker": "炮兵集群指挥",
     "role": "火箭炮团",
-    "text": "喀秋莎火箭炮齐射，覆盖敌军集结地！"
+    "text": "火箭炮支援已确认。",
+    "spokenText": "火箭炮支援已确认。",
+    "language": "普通话"
   },
   "roc_launch": {
     "file": "../assets/audio/voice/roc_launch.mp3",
     "speaker": "蒋介石",
     "role": "国民政府军事委员会委员长",
-    "text": "精诚团结，固守要点，以优势火力掌握全局！"
+    "text": "各部听令。按既定计划，出发！",
+    "spokenText": "各部听令。按既定计划，出发！",
+    "language": "普通话"
   },
   "roc_attack": {
     "file": "../assets/audio/voice/roc_attack.mp3",
     "speaker": "前线兵团司令",
     "role": "国军整编主力",
-    "text": "整编主力立刻全线反击，空军全力支援！"
+    "text": "进攻命令收到。各部执行。",
+    "spokenText": "进攻命令收到。各部执行。",
+    "language": "普通话"
   },
   "roc_defend": {
     "file": "../assets/audio/voice/roc_defend.mp3",
     "speaker": "战区长官部",
     "role": "主力守备兵团",
-    "text": "命令各师固守既设阵地，绝不可轻易动摇！"
+    "text": "守备命令收到。按令执行。",
+    "spokenText": "守备命令收到。按令执行。",
+    "language": "普通话"
   },
   "roc_air": {
     "file": "../assets/audio/voice/roc_air.mp3",
     "speaker": "空军作战司令部",
     "role": "航空大队",
-    "text": "出动轰炸机群，对敌军前沿与铁路线实施空袭！"
+    "text": "航队收到。任务已更新。",
+    "spokenText": "航队收到。任务已更新。",
+    "language": "普通话"
   },
   "roc_tank": {
     "file": "../assets/audio/voice/roc_tank.mp3",
     "speaker": "装甲兵指挥部",
     "role": "国军战车部队",
-    "text": "战车营火速投入反突击，稳住战线！"
+    "text": "战车部队收到。开始行动。",
+    "spokenText": "战车部队收到。开始行动。",
+    "language": "普通话"
   },
   "staff_move": {
     "file": "../assets/audio/voice/staff_move.mp3",
     "speaker": "前线参谋处",
     "role": "加密电台",
-    "text": "报告司令，部队已按命令开拔，正全速向目标集结！"
+    "text": "收到。命令已经下达。",
+    "spokenText": "收到。命令已经下达。",
+    "language": "普通话"
   },
   "staff_supply": {
     "file": "../assets/audio/voice/staff_supply.mp3",
     "speaker": "后勤总站",
     "role": "军需电台",
-    "text": "报告，铁路补给线已抢通，前线弹药粮秣充足！"
+    "text": "后勤调度已确认。",
+    "spokenText": "后勤调度已确认。",
+    "language": "普通话"
   },
   "staff_policy": {
     "file": "../assets/audio/voice/staff_policy.mp3",
     "speaker": "总参谋部",
     "role": "机要室",
-    "text": "报告，最新国策与军令已盖印下发各战区执行！"
+    "text": "军令已经登记。",
+    "spokenText": "军令已经登记。",
+    "language": "普通话"
   },
   "staff_intel": {
     "file": "../assets/audio/voice/staff_intel.mp3",
     "speaker": "情报破译处",
     "role": "特密电台",
-    "text": "报告司令，我方情报网已成功破译敌军核心密电！"
+    "text": "情报任务已下达。",
+    "spokenText": "情报任务已下达。",
+    "language": "普通话"
   },
   "staff_industry": {
     "file": "../assets/audio/voice/staff_industry.mp3",
     "speaker": "军工生产局",
     "role": "后方工厂",
-    "text": "报告，新式武器装备已列装完毕，部队整训就绪！"
+    "text": "军工安排已更新。",
+    "spokenText": "军工安排已更新。",
+    "language": "普通话"
   },
   "staff_alert": {
     "file": "../assets/audio/voice/staff_alert.mp3",
     "speaker": "前哨观察所",
     "role": "紧急频道",
-    "text": "警报！前线防线吃紧，友军请求紧急火炮与兵力增援！"
+    "text": "报告！前线告急，请看战报。",
+    "spokenText": "报告！前线告急，请看战报。",
+    "language": "普通话"
   },
   "staff_recruit": {
     "file": "../assets/audio/voice/staff_recruit.mp3",
     "speaker": "整训总处",
     "role": "预备役兵团",
-    "text": "报告，新编纵队已组建完成，随时听候调遣！"
+    "text": "整训命令已确认。",
+    "spokenText": "整训命令已确认。",
+    "language": "普通话"
   },
   "ww2_uk": {
     "file": "../assets/audio/voice/ww2_uk.mp3",
     "speaker": "温斯顿·丘吉尔",
     "role": "大英帝国首相",
-    "text": "我们将在海滩上战斗，在登陆场上战斗，永不投降！"
+    "text": "这里是司令部。按计划行动。",
+    "spokenText": "This is headquarters. Proceed as planned.",
+    "language": "英式英语"
   },
   "ww2_usa": {
     "file": "../assets/audio/voice/ww2_usa.wav",
     "speaker": "富兰克林·罗斯福",
     "role": "美国总统",
-    "text": "我们唯一要恐惧的，就是恐惧本身！全速出击！"
+    "text": "这里是司令部。各部出发。",
+    "spokenText": "This is headquarters. All units, move out.",
+    "language": "美式英语"
   },
   "ww2_fra": {
     "file": "../assets/audio/voice/ww2_fra.wav",
     "speaker": "夏尔·戴高乐",
     "role": "自由法国统帅",
-    "text": "法国输掉了一场战役，但法国绝不会输掉整场战争！"
+    "text": "司令部已就绪。各部向前。",
+    "spokenText": "Le commandement est prêt. Toutes les unités, en avant.",
+    "language": "法语"
   },
   "ww2_ita": {
-    "file": "../assets/audio/voice/ww2_ger.wav",
+    "file": "../assets/audio/voice/ww2_ita.wav",
     "speaker": "意大利王国前线司令部",
     "role": "地中海与北非战区",
-    "text": "意军海岸炮台与北非装甲纵队已就位，全线封锁地中海航线！"
+    "text": "司令部已就绪。各部向前。",
+    "spokenText": "Comando pronto. Tutte le unità, avanti.",
+    "language": "意大利语"
   },
   "ww2_ussr": {
     "file": "../assets/audio/voice/ww2_ussr.wav",
     "speaker": "苏军最高统帅部",
     "role": "苏维埃社会主义共和国联盟",
-    "text": "为了保卫祖国，绝不后退一步！红军全线发起反攻！"
+    "text": "司令部已就绪。各部出发。",
+    "spokenText": "Штаб готов. Всем частям — выдвигаться.",
+    "language": "俄语"
   },
   "ww2_ger": {
     "file": "../assets/audio/voice/ww2_ger.wav",
     "speaker": "前线集团军群司令部",
     "role": "装甲突击集团",
-    "text": "装甲集群全速突破防线，按预定战役计划展开闪电突击！"
+    "text": "司令部已就绪。各部向前。",
+    "spokenText": "Das Kommando ist bereit. Alle Einheiten, vorrücken.",
+    "language": "德语"
   },
   "ww2_jpn": {
     "file": "../assets/audio/voice/ww2_jpn.wav",
     "speaker": "太平洋作战本部",
     "role": "联合舰队司令部",
-    "text": "海空联合编队出航，按预定战略方针夺取制海制空权！"
+    "text": "司令部已就绪。各部出发。",
+    "spokenText": "司令部、準備完了。各部隊、出発せよ。",
+    "language": "日语"
   },
   "korea_pva": {
     "file": "../assets/audio/voice/korea_pva.wav",
     "speaker": "中国人民志愿军司令部",
     "role": "抗美援朝前线",
-    "text": "雄赳赳气昂昂跨过鸭绿江！保家卫国，穿插分割打退敌军攻势！"
+    "text": "司令部准备完毕。各部按令出发。",
+    "spokenText": "司令部准备完毕。各部按令出发。",
+    "language": "普通话"
   },
   "korea_kpa": {
-    "file": "../assets/audio/voice/korea_pva.wav",
+    "file": "../assets/audio/voice/korea_kpa.wav",
     "speaker": "朝鲜人民军最高司令部",
     "role": "朝鲜半岛前线",
-    "text": "保卫祖国每一寸山河！沿半岛东西两翼联合协防反击！"
+    "text": "司令部已就绪。各部出发。",
+    "spokenText": "사령부 준비 완료. 각 부대, 출발하라.",
+    "language": "朝鲜语"
   },
   "korea_un": {
     "file": "../assets/audio/voice/korea_un.wav",
     "speaker": "远东联合司令部",
     "role": "联军前线指挥部",
-    "text": "海空火力全线支援就位，地面主力按目标走廊展开推进！"
+    "text": "司令部已就绪。各部待命。",
+    "spokenText": "Command is ready. All units, stand by.",
+    "language": "英语"
   },
   "intro_berlin_charge_ru": {
     "file": "../assets/audio/voice/intro_comrades_forward_ru.mp3",
     "speaker": "红军前线指挥官",
     "role": "柏林突击部队",
-    "text": "Товарищи, вперёд! 同志们，向前冲锋！"
+    "text": "同志们，向前！",
+    "spokenText": "Товарищи! Вперёд!",
+    "language": "俄语"
   }
 }

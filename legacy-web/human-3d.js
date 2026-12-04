@@ -551,9 +551,25 @@
     };
   }
 
-  // ==================== 派系战服解析（含全国各野战军与地方军阀国军特征） ====================
+  // ==================== 派系战服解析（含全国各野战军、地方军阀与二战/朝战各国专属装具） ====================
   function resolveUniformStyle(side, variant = '') {
     const v = String(variant || '');
+    // 二战 & 朝鲜战争各国专属单兵涂装与装备须最先匹配，防止被 side === 'ccp' 短路退化
+    if (v === 'usa') return { tunic: MAT.usaOlive, pants: MAT.usaPants, hat: 'usa_m1', gun: 'gun_m1_garand', nation: 'usa', gaiters: true };
+    if (v === 'usa_usmc') return { tunic: MAT.usmcCamo, pants: MAT.usaOlive, hat: 'usmc_camo_m1', gun: 'gun_thompson', nation: 'usa_usmc', gaiters: true, frogCamo: true };
+    if (v === 'ussr') return { tunic: MAT.ussrKhaki, pants: MAT.ussrKhaki, hat: 'ussr_ssh40', gun: 'gun_ppsh41', nation: 'ussr', isRed: true };
+    if (v === 'uk') return { tunic: MAT.ukBrown, pants: MAT.ukBrown, hat: 'uk_brodie', gun: 'gun_enfield', nation: 'uk', gaiters: true };
+    if (v === 'uk_desert') return { tunic: MAT.ukDesert, pants: MAT.ukDesert, hat: 'uk_desert_hat', gun: 'gun_enfield', nation: 'uk_desert', gaiters: true };
+    if (v === 'france') return { tunic: MAT.fraKhaki, pants: MAT.fraKhaki, hat: 'fra_adrian', gun: 'gun_zhongzheng', nation: 'france', gaiters: true };
+    if (v === 'japan') return { tunic: MAT.jpnKhaki, pants: MAT.jpnKhaki, hat: 'jpn_helm', gun: 'gun_type38', nation: 'japan', gaiters: true };
+    if (v === 'jpn_pacific') return { tunic: MAT.jpnJungle, pants: MAT.jpnJungle, hat: 'jpn_cap_flap', gun: 'gun_type38', nation: 'jpn_pacific', gaiters: true };
+    if (v === 'germany') return { tunic: MAT.gerFeldgrau, pants: MAT.gerFeldgrau, hat: 'ger_m35', gun: 'gun_k98', nation: 'germany', gasMaskCan: true };
+    if (v === 'ger_dak') return { tunic: MAT.dakSand, pants: MAT.dakSand, hat: 'ger_dak_cap', gun: 'gun_mp40', nation: 'ger_dak', gasMaskCan: true };
+    if (v === 'ita_africa') return { tunic: MAT.itaGreen, pants: MAT.itaGreen, hat: 'ita_pith', gun: 'gun_carcano', nation: 'ita_africa', gaiters: true };
+    if (v === 'china_ww2') return { tunic: MAT.rocCentral, pants: MAT.rocCentral, hat: 'roc_m35', gun: 'gun_zhongzheng', nation: 'china', broadsword: true };
+    if (v === 'pva' || v === 'china_kw') return { tunic: MAT.pvaCotton, pants: MAT.pvaCotton, hat: 'ccp_ushanka', gun: 'gun_ppsh41', nation: 'pva', isRed: true };
+    if (v === 'kpa') return { tunic: MAT.kpaKhaki, pants: MAT.kpaKhaki, hat: 'ussr_ssh40', gun: 'gun_mosin', nation: 'kpa', isRed: true };
+
     if (side === 'ccp') {
       if (v === 'dongye' || v === 'sov') {
         return { tunic: MAT.ccpWinter, pants: MAT.ccpWinter, hat: 'ccp_ushanka', gun: 'gun_ppsh41', quilted: true };
@@ -591,21 +607,6 @@
     if (v === 'jinsui' || v === 'suiyuan') {
       return { tunic: MAT.rocJinWool, pants: MAT.rocJinWool, hat: 'roc_m35', gun: 'gun_type38', redTab: true };
     }
-    // 二战 & 朝鲜战争各国专属单兵涂装与装备（含非洲/太平洋战区特色装具与精准历史枪械）
-    if (variant === 'usa') return { tunic: MAT.usaOlive, pants: MAT.usaPants, hat: 'usa_m1', gun: 'gun_m1_garand', nation: 'usa', gaiters: true };
-    if (variant === 'usa_usmc') return { tunic: MAT.usmcCamo, pants: MAT.usaOlive, hat: 'usmc_camo_m1', gun: 'gun_thompson', nation: 'usa_usmc', gaiters: true, frogCamo: true };
-    if (variant === 'ussr') return { tunic: MAT.ussrKhaki, pants: MAT.ussrKhaki, hat: 'ussr_ssh40', gun: 'gun_ppsh41', nation: 'ussr', isRed: true };
-    if (variant === 'uk') return { tunic: MAT.ukBrown, pants: MAT.ukBrown, hat: 'uk_brodie', gun: 'gun_enfield', nation: 'uk', gaiters: true };
-    if (variant === 'uk_desert') return { tunic: MAT.ukDesert, pants: MAT.ukDesert, hat: 'uk_desert_hat', gun: 'gun_enfield', nation: 'uk_desert', gaiters: true };
-    if (variant === 'france') return { tunic: MAT.fraKhaki, pants: MAT.fraKhaki, hat: 'fra_adrian', gun: 'gun_zhongzheng', nation: 'france', gaiters: true };
-    if (variant === 'japan') return { tunic: MAT.jpnKhaki, pants: MAT.jpnKhaki, hat: 'jpn_helm', gun: 'gun_type38', nation: 'japan', gaiters: true };
-    if (variant === 'jpn_pacific') return { tunic: MAT.jpnJungle, pants: MAT.jpnJungle, hat: 'jpn_cap_flap', gun: 'gun_type38', nation: 'jpn_pacific', gaiters: true };
-    if (variant === 'germany') return { tunic: MAT.gerFeldgrau, pants: MAT.gerFeldgrau, hat: 'ger_m35', gun: 'gun_k98', nation: 'germany', gasMaskCan: true };
-    if (variant === 'ger_dak') return { tunic: MAT.dakSand, pants: MAT.dakSand, hat: 'ger_dak_cap', gun: 'gun_mp40', nation: 'ger_dak', gasMaskCan: true };
-    if (variant === 'ita_africa') return { tunic: MAT.itaGreen, pants: MAT.itaGreen, hat: 'ita_pith', gun: 'gun_carcano', nation: 'ita_africa', gaiters: true };
-    if (variant === 'china_ww2') return { tunic: MAT.rocCentral, pants: MAT.rocCentral, hat: 'roc_m35', gun: 'gun_zhongzheng', nation: 'china', broadsword: true };
-    if (variant === 'pva') return { tunic: MAT.pvaCotton, pants: MAT.pvaCotton, hat: 'ccp_ushanka', gun: 'gun_ppsh41', nation: 'pva', isRed: true };
-    if (variant === 'kpa') return { tunic: MAT.kpaKhaki, pants: MAT.kpaKhaki, hat: 'ussr_ssh40', gun: 'gun_mosin', nation: 'kpa', isRed: true };
 
     // 胡宗南集团及中央军嫡系
     return { tunic: MAT.rocCentral, pants: MAT.rocCentral, hat: 'roc_cap', gun: 'gun_zhongzheng', redTab: true };
@@ -647,6 +648,7 @@
 
     const isCCP = side === 'ccp';
     const style = resolveUniformStyle(side, variant);
+    const isDomesticCCP = isCCP && !style.nation;
     const tunicMat = style.tunic;
     const pantsMat = style.pants;
     const gunId = weapon || style.gun;
@@ -896,7 +898,7 @@
       style.fleeceCollar ? MAT.sheepFleece : tunicMat, 18);
     for (const sx of [-1, 1]) {
       const [epX, epY, epZ] = spinePt(0.50);
-      b.box(epX + sx * 0.165, epY + 0.012, epZ + 0.008, 0.096, 0.016, 0.046, isCCP ? MAT.ccpTrim : style.nation ? MAT.leatherDark : tunicMat, lean, 0, sx * -0.14);
+      b.box(epX + sx * 0.165, epY + 0.012, epZ + 0.008, 0.096, 0.016, 0.046, isDomesticCCP ? MAT.ccpTrim : style.nation ? MAT.leatherDark : tunicMat, lean, 0, sx * -0.14);
       b.ellipsoid(epX + sx * 0.128, epY + 0.022, epZ + 0.012, 0.007, 0.006, 0.007, MAT.brass);
     }
     if (style.redTab) {
@@ -904,7 +906,7 @@
         b.box(colX + sx, colY + 0.018, colZ + 0.074, 0.032, 0.019, 0.016, MAT.ccpStarRed, lean, sx * 0.38, 0);
       }
     }
-    if (isCCP) {
+    if (isDomesticCCP) {
       const [chX, chY, chZ] = spinePt(0.39);
       b.box(chX + 0.092, chY, chZ + 0.128, 0.072, 0.032, 0.009, MAT.ccpStarRed, lean, 0, 0);
       b.box(chX + 0.092, chY, chZ + 0.132, 0.064, 0.024, 0.009, MAT.rocSunWhite, lean, 0, 0);
@@ -915,7 +917,7 @@
       b.ellipsoid(bx, by, bz + 0.128, 0.008, 0.008, 0.007, MAT.brass);
     }
     // 四兜袋盖与袋扣（双胸袋 + 双下摆兜）
-    const pktMat = isCCP ? MAT.ccpTrim : tunicMat;
+    const pktMat = isDomesticCCP ? MAT.ccpTrim : tunicMat;
     for (const sx of [-0.098, 0.098]) {
       const [upX, upY, upZ] = spinePt(0.35);
       b.box(upX + sx, upY, upZ + 0.124, 0.076, 0.078, 0.018, pktMat, lean, 0, 0);
@@ -940,7 +942,7 @@
       b.box(wX + ax, wY - 0.004, wZ + 0.178, 0.082, 0.056, 0.036, style.nation === 'uk' || style.nation === 'uk_desert' || style.nation === 'usa' || style.nation === 'usa_usmc' ? MAT.rocWebbing : MAT.leatherDark, lean, ax * 0.25, 0);
     }
     b.cyl(wX + 0.178, wY - 0.02, wZ - 0.04, wX + 0.195, wY - 0.26, wZ - 0.14, 0.014, 0.010, MAT.bluedSteel, 8);
-    b.ellipsoid(wX - 0.172, wY - 0.03, wZ - 0.04, 0.036, 0.056, 0.046, isCCP ? MAT.ccpTrim : MAT.armorGrn, Math.PI, lean, 0, 0, 8, 12);
+    b.ellipsoid(wX - 0.172, wY - 0.03, wZ - 0.04, 0.036, 0.056, 0.046, isDomesticCCP ? MAT.ccpTrim : MAT.armorGrn, Math.PI, lean, 0, 0, 8, 12);
 
     // 越肩闭环贴体背带（严格经过衣领与肩球之间 x=±0.132，全程在胸背曲面外侧，零穿模！）
     const addFullHarnessStrap = (xFront, xShoulder, r, mat) => {
@@ -958,7 +960,7 @@
     };
 
     const [bpX, bpY, bpZ] = spinePt(0.30);
-    if (isCCP) {
+    if (isDomesticCCP) {
       addFullHarnessStrap(0.135, -0.130, 0.022, MAT.ccpRation);
       addFullHarnessStrap(-0.135, 0.130, 0.015, MAT.ccpTrim);
       // 软质帆布背包 + 顶部军毯卷
@@ -1199,7 +1201,7 @@
       b.cyl(ik.elbow[0], ik.elbow[1], ik.elbow[2], ik.wrist[0], ik.wrist[1], ik.wrist[2], 0.051, 0.041, tunicMat, 14);
       const fDir = vNorm(vSub(ik.wrist, ik.elbow));
       const cuffStart = vSub(ik.wrist, vScale(fDir, 0.036));
-      b.cyl(cuffStart[0], cuffStart[1], cuffStart[2], ik.wrist[0], ik.wrist[1], ik.wrist[2], 0.045, 0.043, isCCP ? MAT.ccpTrim : tunicMat, 14);
+      b.cyl(cuffStart[0], cuffStart[1], cuffStart[2], ik.wrist[0], ik.wrist[1], ik.wrist[2], 0.045, 0.043, isDomesticCCP ? MAT.ccpTrim : tunicMat, 14);
       b.hand(ik.wrist, fDir, sgn, fingerCurl, triggerMode);
     }
   }

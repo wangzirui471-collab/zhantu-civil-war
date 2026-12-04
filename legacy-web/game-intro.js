@@ -458,7 +458,7 @@
       { name: '哈尔西', nationKey: 'usa', nation: '南太平洋舰队 / 第3舰队司令 · 海军五星上将', theater: '瓜达尔卡纳尔 · 所罗门海战', quote: '“猛打、快打、打到底！”', summary: '在瓜达尔卡纳尔战役最危急时刻接掌南太平洋司令部，率航母与战列舰特混编队扭转所罗门战局。', side: 'usa', scen: 'ww2-1942-guadalcanal' },
       { name: '斯普鲁恩斯', nationKey: 'usa', nation: '第5舰队司令 · 海军上将', theater: '中途岛 · 马里亚纳塞班岛', quote: '“以精密航空索敌与战术纪律夺取制海权。”', summary: '指挥美军特混舰队在中途岛击沉四艘日军主力航母，后统率第5舰队赢下吉尔伯特与塞班岛马里亚纳海战。', side: 'usa', scen: 'ww2-1944-saipan' },
       { name: '科涅夫', nationKey: 'ussr', nation: '乌克兰第1方面军司令 · 苏联元帅', theater: '库尔斯克 · 柏林战役', quote: '“以强攻与炮兵集群碾碎防线！”', summary: '苏联名将，与朱可夫并肩先后赢得库尔斯克、维斯瓦-奥得河战役并从南翼合围解放布拉格与柏林。', side: 'ussr', scen: 'ww2_1941' },
-      { name: '华西列夫斯基', nationKey: 'ussr', nation: '苏军总参谋长 · 远东总司令', theater: '斯大林格勒 · 远东八月风暴', quote: '“精密的战略合围决胜全局。”', summary: '策划斯大林格勒天王星反攻，1945年8月统率苏联远东军区百万大军发起八月风暴横扫关东军。', side: 'ussr', scen: 'ww2-1945-manchuria' },
+      { name: '华西列夫斯基', nationKey: 'ussr', nation: '苏军总参谋长 · 苏联元帅', theater: '斯大林格勒 · 远东反攻', quote: '“精密的战略合围决胜全局。”', summary: '策划斯大林格勒天王星反攻，1945年8月统率苏联远东军区百万大军横扫关东军。', side: 'ussr', scen: 'ww2-1942-stalingrad' },
       { name: '戈沃罗夫', nationKey: 'ussr', nation: '列宁格勒方面军司令 · 苏联元帅', theater: '列宁格勒保卫战', quote: '“以钢铁炮火打破九百天围困！”', summary: '炮兵科班出身的苏联元帅，擅长反炮兵与破防作战，统率列宁格勒方面军彻底解除九百天围困。', side: 'ussr', scen: 'ww2_1941' },
       { name: '阔日杜布', nationKey: 'ussr', nation: '苏联空军王牌 · 驻朝第64航空军司令', theater: '东线空战 · 米格走廊', quote: '“制空权属于敢于迎头冲锋的雄鹰！”', summary: '二战同盟国头号空战击坠王牌，后来又率第64歼击航空兵军在朝鲜上空驾驶喷气战机激战制空。', side: 'ussr', scen: 'ww2_1941' },
       { name: '亚历山大', nationKey: 'uk', nation: '地中海战区盟军最高司令 · 英国元帅', theater: '阿拉曼 · 突尼斯 · 西西里登陆', quote: '“联合英美诸军扫清北非与地中海航道！”', summary: '先后统率中东与地中海盟军总司令部，协调蒙哥马利与巴顿实现突尼斯合围并挥师西西里登陆意大利。', side: 'uk', scen: 'ww2-1943-sicily' },
@@ -605,15 +605,35 @@
       src.stop(t + dur + 0.03);
     }
 
+    function playIntroSample(act, fallback) {
+      const ac = ensureCtx();
+      if (!window.WarAudio?.effectBuffer) { fallback(); return; }
+      if (!ac || window.WarAudio.isMuted?.()) return;
+      const requested = performance.now();
+      window.WarAudio.effectBuffer('intro_act' + act + '_sfx').then(buffer => {
+        if (disposed || ctx !== ac || window.WarAudio.isMuted?.()) return;
+        if (!buffer) { fallback(); return; }
+        const offset = Math.max(0, (performance.now() - requested) / 1000);
+        if (offset >= buffer.duration) return;
+        const cue = ac.createBufferSource();
+        const gain = ac.createGain();
+        gain.gain.value = window.WarAudio.getVolume?.() ?? 0.72;
+        cue.buffer = buffer;
+        cue.connect(gain).connect(master);
+        cue.start(0, offset);
+      }).catch(() => {});
+    }
+
     function playAct1() {
       if (played.act1 || disposed) return;
       const ac = ensureCtx();
       if (!ac || ac.state !== 'running') return;
       played.act1 = true;
-      // 战鼓重击
-      [0, 0.36, 0.72].forEach((d, idx) => {
-        addTone(idx === 2 ? 105 : 86, 32, 0.36, 'sine', 0.36, d);
-        addNoise(0.18, 'lowpass', 360, 90, 0.22, d);
+      playIntroSample(1, () => {
+        // 战鼓重击
+        [0, 0.36, 0.72].forEach((d, idx) => {
+          addTone(idx === 2 ? 105 : 86, 32, 0.36, 'sine', 0.36, d);
+          addNoise(0.18, 'lowpass', 360, 90, 0.22, d);
       });
       // 苏式高亮铜管冲锋军号
       const bugle = [
@@ -638,24 +658,26 @@
       addNoise(0.06, 'bandpass', 1950, 760, 0.13, 1.32);
       addTone(96, 30, 0.42, 'sine', 0.24, 1.55);
       addNoise(0.32, 'lowpass', 620, 110, 0.18, 1.55);
+      });
     }
 
     function playAct2() {
       if (played.act2 || disposed) return;
       played.act2 = true;
       const ac = ensureCtx();
-      if (ac && ac.state === 'running') {
+      playIntroSample(2, () => {
+        if (!ac || ac.state !== 'running') return;
         addTone(92, 34, 0.38, 'sine', 0.22, 0.05);
         addNoise(0.45, 'lowpass', 580, 130, 0.14, 0.05);
-      }
+        addNoise(0.9, 'bandpass', 620, 1280, 0.11, 1.05, 0.9);
+        addNoise(0.08, 'bandpass', 2200, 900, 0.12, 1.25);
+        addNoise(0.08, 'bandpass', 1900, 820, 0.12, 1.52);
+      });
+      if (window.WarAudio?.isMuted?.() || window.WarAudio?.isVoiceMuted?.()) return;
       try {
         if (voiceEl) { voiceEl.pause(); voiceEl.currentTime = 0; }
         const audio = preloadedVoice || new Audio('../assets/audio/voice/intro_comrades_forward_ru.mp3');
         audio.currentTime = 0;
-        audio.preservesPitch = false;
-        audio.mozPreservesPitch = false;
-        audio.webkitPreservesPitch = false;
-        audio.playbackRate = 0.85;
         audio.volume = 0.96;
         voiceEl = audio;
         if (ac && master && !audio.dataset?.wiredCtx) {
@@ -701,11 +723,6 @@
           });
         }
       } catch {}
-      if (ac && ac.state === 'running') {
-        addNoise(0.9, 'bandpass', 620, 1280, 0.11, 1.05, 0.9);
-        addNoise(0.08, 'bandpass', 2200, 900, 0.12, 1.25);
-        addNoise(0.08, 'bandpass', 1900, 820, 0.12, 1.52);
-      }
     }
 
     function playAct3() {
@@ -713,14 +730,15 @@
       const ac = ensureCtx();
       if (!ac || ac.state !== 'running') return;
       played.act3 = true;
-      // 旗杆猛力插进石台定音鼓击 + 礼炮三响
-      addTone(98, 28, 0.56, 'sine', 0.4, 0.04);
-      addNoise(0.28, 'lowpass', 520, 95, 0.26, 0.04);
-      addTone(680, 320, 0.12, 'triangle', 0.12, 0.04);
-      // 辉煌胜利铜管大三和弦凯旋长音
-      const chord = [261.63, 392.0, 523.25, 659.25, 783.99];
-      chord.forEach((f, idx) => {
-        addTone(f, f * 1.003, 1.38, idx < 2 ? 'sawtooth' : 'triangle', 0.072, 0.12);
+      playIntroSample(3, () => {
+        // 旗杆猛力插进石台定音鼓击 + 礼炮三响
+        addTone(98, 28, 0.56, 'sine', 0.4, 0.04);
+        addNoise(0.28, 'lowpass', 520, 95, 0.26, 0.04);
+        addTone(680, 320, 0.12, 'triangle', 0.12, 0.04);
+        // 辉煌胜利铜管大三和弦凯旋长音
+        const chord = [261.63, 392.0, 523.25, 659.25, 783.99];
+        chord.forEach((f, idx) => {
+          addTone(f, f * 1.003, 1.38, idx < 2 ? 'sawtooth' : 'triangle', 0.072, 0.12);
       });
       // 三声胜利礼炮与猎猎风声
       [0.22, 0.54, 0.90].forEach((d) => {
@@ -728,6 +746,7 @@
         addNoise(0.28, 'lowpass', 880, 120, 0.18, d);
       });
       addNoise(1.25, 'bandpass', 380, 740, 0.085, 0.2, 0.7);
+      });
     }
 
     function scheduleFrom(elapsedMs) {
@@ -1370,12 +1389,11 @@
         stopHolo?.();
         root.hidden = true;
         if (window.WarAudio) {
-          window.WarAudio.play('bugleCharge');
+          window.WarAudio.play(selected.nationKey === 'ccp' ? 'bugleCharge' : selected.nationKey === 'roc' ? 'bugleRoc' : 'orderAttack');
           const vKey = resolveVoiceKey(selected);
           window.WarAudio.playVoice(vKey, {
             speaker: selected.name,
             role: selected.nation,
-            text: (selected.quote || '').replace(/^[“"]|[”"]$/g, ''),
             portrait: selected.portrait,
           });
         }
@@ -1398,6 +1416,8 @@
       tabsEl.querySelectorAll('.zi-tab').forEach((btn) => {
         btn.onclick = () => {
           activeGroup = btn.dataset.group;
+          queryText = '';
+          if (searchEl) searchEl.value = '';
           const items = ALL_ROSTER.filter((x) => x.group === activeGroup);
           if (items.length && !items.some((x) => x.id === selected.id)) selected = items[0];
           renderTabsAndGrid();
@@ -1435,6 +1455,14 @@
 
     searchEl.addEventListener('input', () => {
       queryText = searchEl.value || '';
+      const q = queryText.trim().toLowerCase();
+      if (q) {
+        const hits = ALL_ROSTER.filter((x) => `${x.name} ${x.nation} ${x.theater}`.toLowerCase().includes(q));
+        if (hits.length && !hits.some((x) => x.id === selected.id)) {
+          selected = hits[0];
+          renderDetail();
+        }
+      }
       renderTabsAndGrid();
     });
 
@@ -1518,8 +1546,8 @@
               subRu.textContent = '';
               subZh.textContent = '1945 · 柏林战役外围 · 冲锋号响';
             } else if (act === 2) {
-              subRu.textContent = '«Товарищи, вперёд! Ура!»';
-              subZh.textContent = '“同志们，向前冲锋！”';
+              subRu.textContent = "«Товарищи! Вперёд!»";
+              subZh.textContent = "“同志们，向前！”";
             } else if (act === 3) {
               subRu.textContent = '';
               subZh.textContent = '红旗直插柏林国会大厦屋顶 · 胜利之旗迎风招展';
@@ -1593,7 +1621,13 @@
       goLobbyFast();
     });
     window.addEventListener('keydown', (e) => {
-      if (!enteredLobby && !e.metaKey && !e.ctrlKey && !e.altKey) goLobbyFast();
+      if (enteredLobby || root.hidden || splash.style.display === 'none') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = String(e.key || '');
+      if (/^(?:F\d+|Shift|Control|Alt|Meta|CapsLock|Tab|NumLock|ScrollLock|PrintScreen|ContextMenu|Pause|Insert|Audio.*|Media.*|Volume.*|Launch.*|Browser.*)$/.test(k)) {
+        return;
+      }
+      goLobbyFast();
     });
 
     if (!opts.skipSplash) {

@@ -494,7 +494,10 @@
     const keySeaLinks = [
       ['us_norfolk', 'gibraltar', 'sea'], ['us_miami', 'cu_havana', 'sea'], ['cu_havana', 'pa_panama', 'sea'],
       ['pa_panama', 'us_san_diego', 'sea'], ['pa_panama', 'co_bogota', 'sea'], ['br_recife', 'af_dakar', 'sea'],
-      ['af_cape_town', 'in_bombay', 'sea'], ['au_perth', 'in_colombo', 'sea'], ['au_sydney', 'nz_auckland', 'sea'],
+      ['af_cape_town', 'bombay', 'sea'], ['au_perth', 'lk_colombo', 'sea'], ['sydney', 'nz_auckland', 'sea'],
+      ['af_addis', 'af_nairobi', 'land'], ['me_aden', 'af_mombasa', 'sea'], ['af_cape_town', 'af_dakar', 'sea'],
+      ['bombay', 'in_hyderabad', 'rail'], ['bombay', 'in_bangalore', 'rail'], ['calcutta', 'in_madras', 'rail'],
+      ['lk_colombo', 'singapore', 'sea'], ['lk_colombo', 'af_mombasa', 'sea'],
       ['pac_guam', 'pac_saipan', 'sea'], ['pac_saipan', 'iwo_jima', 'sea'], ['pac_guam', 'manila', 'sea'],
       ['pac_truk', 'rabaul', 'sea'], ['pac_truk', 'pac_saipan', 'sea'], ['pac_wake', 'midway', 'sea'],
       ['pac_wake', 'pac_saipan', 'sea'], ['is_reykjavik', 'edinburgh', 'sea'], ['is_reykjavik', 'halifax', 'sea'],
